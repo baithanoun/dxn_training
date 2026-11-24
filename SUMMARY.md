@@ -1,140 +1,133 @@
-تم إنجاز ما يلي بناءً على طلبك
+# DXN Interactive Training — Technical Overview
 
-## التحديث الأخير: دمج متطلبات DXN Training v3.0 + تحسينات QA/UI-UX + ربط Backend API
+> **المصدر المعتمد للحقيقة (Single Source of Truth).**
+> أي وثيقة تتعارض مع هذا الملف تُعتبر قديمة (راجع `docs/archive/`).
 
-تم تحديث التطبيق ولوحة الإدارة ليتوافقا مع **SRS v3.0**، ثم تم تطبيق تحسينات ضمان الجودة وتجربة المستخدم بناءً على المراجعة النقدية.
+---
 
-### 1. تطبيق Android (DXNTrainingApp)
+## 1. ما هو النظام؟
 
-- تحديث هوية الألوان لتتوافق مع DXN.
-- تحديث البيانات الوهمية إلى **5 أقسام تدريبية** مبنية على الحقائب الخمس.
-- إصلاح منطق القفل التسلسلي: القسم التالي لا يُفتح إلا بعد **إكمال القسم السابق وإصدار شهادته**.
-- إضافة **اختبار إتمام القسم** (final quiz) كشرط لإصدار الشهادة (`passedFinalQuiz`).
-- تحديث `HomeScreen`:
-  - بطاقات الأقسام مع حالة القفل والشهادة.
-  - عرض Snackbar يوضح للمستخدم القسم المطلوب عند الضغط على قسم مقفل.
-- تحديث `LearnScreen` لتصفية المستويات حسب الأقسام المفتوحة فقط.
-- تحسين **Touch Targets** للمهارات والمستويات لتكون 48dp/56dp.
-- تحديث `CompletionScreen`:
-  - إظهار رسالة واضحة عند الرسوب.
-  - عرض الشهادة عند إكمال القسم.
-  - تعطيل زر "المستوى التالي" حتى النجاح.
-- تحسين **Error Handling** في Lesson/Quiz/ChatBattle/MatchPairs/OrderSequence لعرض "المستوى غير متاح" بدلاً من crash.
-- إصلاح `ChatBattleScreen`:
-  - إعادة تعيين المحادثة عند تغيير `levelId`.
-  - استدعاء `updateLevelProgress` لضمن منح الشهادة عندما يكون Chat Battle هو final quiz.
-- تحديث `HomeScreen`:
-  - فتح أول مستوى في القسم تلقائياً عند الضغط على قسم متاح لأول مرة.
-- **ربط تطبيق Android بـ Backend API**:
-  - إضافة Retrofit + Gson + OkHttp Logging Interceptor.
-  - عنوان السيرفر قابل للتغيير من `app/build.gradle.kts` (`BASE_URL`).
-  - `ApiService` مع endpoints: `/api/sections/tree`, `/api/users/{userId}/progress`, `/api/users/{userId}/sections-progress`, `/api/levels/{levelId}/complete`, `/api/users/{userId}/profile`.
-  - `NetworkModels.kt` يحول استجابات JSON إلى نماذج التطبيق.
-  - `ContentRepository` يحاول جلب البيانات من السيرفر أولاً، ثم يعود إلى `MockData` عند الفشل.
-  - `HomeViewModel` يحمّل البيانات تلقائياً عند الإطلاق ويعرض حالات التحميل/الخطأ.
-  - `ProfileViewModel` يحمّل بيانات المستخدم من API.
-  - جميع شاشات الألعاب تستخدم نفس instance من `ContentRepository` عبر `AppNavigation`.
-- **تم بناء APK debug بنجاح**.
-- **إصلاحات مراجعة QA (Android)**:
-  - معالجة `CancellationException` (structured concurrency).
-  - إصلاح Mock fallback (تقرير حالة الشبكة الفعلية).
-  - حماية من مسح التقدم (guard empty server responses).
-  - دمج تقدم السيرفر (merge بدلاً من replace).
-  - تفعيل `submitLevelCompletion` (مزامنة مع API).
-  - استخدام `MutableStateFlow.update` (atomic).
-  - Singleton `ContentRepository` (تجنب split-brain при config change).
-  - توجيه `Level.type` (جعل 4 شاشات ألعاب قابلة للوصول).
-  - إصلاح `OrderSequenceScreen` (إعادة ترتيب + تمرير `passThreshold`).
-  - إصلاح `passThreshold` (ChatBattle، CompletionScreen).
+نظام تدريب تفاعلي بأسلوب Duolingo، مع Gamification (XP، Streak، شارات، قلوب).
+يتكوّن من ثلاثة تطبيقات مستقلة تتخاطب عبر REST API واحد.
 
-### 2. لوحة إدارة الويب (dxn-admin-web)
+---
 
-- تحديث `tailwind.config.js` بألوان DXN الجديدة.
-- تحديث `mockData.ts` إلى 5 أقسام + حقائب + شهادات + قواعد القفل.
-- تحديث `Content.tsx`:
-  - عرض الحقيبة والشهادة والشرط السابق للقفل.
-  - إضافة **Empty State** عند عدم وجود أقسام.
-- تحديث `Overview.tsx`:
-  - تقدم الحقائب الخمس محسوب من بيانات الشهادات (بدلاً من `Math.random()`).
-  - الشهادات الصادرة حسب القسم.
-- تحديث `Users.tsx`:
-  - تقدم الحقائب الخمس محسوب بشكل ثابت من XP.
-  - الشهادات تظهر "منجزة / قيد التقدم / مقفل" بدلاً من قيمة عشوائية.
-- تحديث `ScenarioBuilder.tsx`:
-  - درج إعدادات (linked bag/section/skill + حد الاجتياز).
-  - Validation تلقائي + **حماية من XSS** (`hasXss`).
-  - **تأكيد قبل النشر/إلغاء النشر وحذف الخيار** (`window.confirm`).
-- تحديث `AdminLayout.tsx` بشعار DXN النصي والألوان الجديدة.
-- تحديث `Teams.tsx` بألوان التقدم المحسّنة.
-- **إصلاحات مراجعة QA (Web)**:
-  - إصلاح `selectedLevel` stale (إعادة تعيين при تغيير القسم/المهارة).
-  - إضافة fallback عند عدم العثور على المستوى.
-  - إضافة `key={level.id}` (منع stale form values).
-  - إصلاح `iconMap[stat.icon]` (fallback إلى `Users`).
-  - تغيير `key={idx}` إلى `key={stat.title}`.
-  - تغيير `lang="en"` إلى `lang="ar" dir="rtl"` في index.html.
-- **تم بناء الموقع بنجاح**.
-- **تم التقاط لقطات شاشة** لصفحات الويب الرئيسية.
+## 2. المعمارية
 
-## مجلدات المشروع
+- **Android App** — تطبيق أصلي (Kotlin + Jetpack Compose) يستخدمه المتعلم.
+- **Admin Web** — لوحة تحكم SPA (React + TypeScript) لإدارة المحتوى والمستخدمين والتحليلات.
+- **DXN API** — خادم Laravel يوفّر REST API ويستخدم Sanctum للمصادقة.
 
-- `designs/` — رسمات الشاشات الأولية (16 صورة PNG).
-- `DXNTrainingApp/` — مشروع Android Studio الكامل.
-- `dxn-admin-web/` — موقع إدارة الويب الكامل.
-- `srs_v3_clean.md` — نص SRS v3.0 المستخرج.
-- `DXN_Training_v3.0_Merge_Plan.md` — خطة الدمج والفجوات.
-- `web_*.png` — لقطات شاشة من الويب.
+```
+Android App  ──┐
+               ├──► DXN API (Laravel/PHP) ──► MySQL
+Admin Web ─────┘
+```
 
-## الشاشات المنجزة في موقع الإدارة
+---
 
-- نظرة عامة (Overview Dashboard) مع KPIs ورسوم بيانية وشهادات.
-- إدارة المحتوى التدريبي (شجرة الأقسام والحقائب والشهادات والقفل).
-- منشئ السيناريوهات المرئي (Visual Scenario Builder) مع معاينة حية وإعدادات وتحقق.
-- المستخدمون (إدارة الحسابات وتفاصيل التقدم والشهادات).
-- الفرق (متابعة أداء القادة والأعضاء).
-- التحليلات (Funnel، Retention، أكثر الأسئلة رسوباً، تصدير).
-- الإعدادات (عامة، تلعيب، إشعارات، أمان).
+## 3. التقنيات
 
-## الشاشات المنجزة في التطبيق
+| المكوّن | التقنيات |
+|---|---|
+| Backend API | PHP 8.3, Laravel 13, Laravel Sanctum, PHPUnit |
+| Database | MySQL 8.4 (تطوير و CI واختبار) |
+| Admin Web | React 19, TypeScript, Vite, Tailwind CSS, Recharts, oxlint |
+| Android | Kotlin 1.9, Jetpack Compose (Material3), Retrofit, Gson, OkHttp |
+| CI/CD | GitHub Actions, Docker |
 
-- شاشة البداية (Splash) بهوية DXN.
-- Onboarding (3 صفحات) بألوان DXN.
-- تسجيل الدخول / إنشاء حساب.
-- الرئيسية (مسار التدريب — 5 أقسام + قفل + شهادات).
-- التعلم (متابعة المستويات حسب الأقسام المفتوحة).
-- الدرس (بطاقات Micro-Learning).
-- اختبار الاختيار من متعدد (MCQ).
-- محاكي المحادثة الحي (Chat Battle) مع Trust Bar.
-- مطابقة البطاقات (Match Pairs).
-- ترتيب الخطوات (Order Sequence).
-- شاشة النتيجة والمكافآت.
-- الملف الشخصي.
-- لوحة متابعة الفريق.
-- لوحة الإدارة — نظرة عامة.
+---
 
-## كيفية التشغيل
+## 4. التشغيل السريع (Quick Start)
 
-### Android
+### المتطلبات الأساسية
+- PHP 8.3 + Composer
+- MySQL 8.4
+- Node.js 20+ و npm
+- JDK 17 (مضبوط عبر `JAVA_HOME` أو Gradle Toolchain)
+- Android Studio (للتطبيق المحمول)
 
-1. افتح Android Studio.
-2. اختر **Open** وحدد مجلد `DXNTrainingApp`.
-3. تأكد من استخدام JDK 17+ (تم إعداد `local.properties` لاستخدام JDK محلي في `D:\webserver\appp\jdk17`).
-4. شغّل `./gradlew :app:assembleDebug` أو استخدم زر Run.
+### أ) Backend API
+```bash
+cd dxn-api
+composer install
+cp .env.example .env
+php artisan key:generate
+# أنشئ قاعدة بيانات MySQL باسم dxn_training
+php artisan migrate --seed
+php artisan serve --host=0.0.0.0 --port=8000
+# اختبارات:
+php artisan test
+```
 
-### الويب
+### ب) Admin Web
+```bash
+cd dxn-admin-web
+npm ci
+cp .env.example .env.local
+# اضبط VITE_API_URL=http://127.0.0.1:8000
+npm run dev        # http://127.0.0.1:5173
+npm run build
+npm run lint
+```
 
-1. انتقل إلى `dxn-admin-web/`.
-2. شغّل `npm install` ثم `npm run dev`.
-3. افتح `http://127.0.0.1:5173/`.
+### ج) Android
+```bash
+cd DXNTrainingApp
+# افتح المشروع في Android Studio
+# تأكد أن JAVA_HOME يشير إلى JDK 17
+# في وضع debug يتصل التطبيق بـ http://10.0.2.2:8000
+./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest
+```
 
-## التقنيات المستخدمة
+ملاحظة: لا تُدرج مسارات مطلقة في أي ملف. استخدم متغيرات البيئة
+(`JAVA_HOME`, `VITE_API_URL`, `DB_*`) بدلًا من مسارات محلية.
 
-- Kotlin 1.9.24
-- Jetpack Compose (Material3)
-- Navigation Compose
-- StateFlow / ViewModel
-- Retrofit 2 + Gson + OkHttp Logging Interceptor
-- React + TypeScript + Vite + Tailwind CSS
-- Recharts
-- RTL بالكامل
-- بيانات Mock محلية مع Backend API fallback
+---
+
+## 5. الميزات
+
+- إدارة المحتوى: الأقسام، الحقائب، المهارات، المستويات.
+- باني السيناريوهات المرئي: إنشاء الدروس/الاختبارات مع معاينة حية.
+- أنواع الألعاب: MCQ، Chat Battle، Match Pairs، Order Sequence.
+- إدارة المستخدمين والفرق: تتبع التقدّم والشهادات.
+- التحليلات: مؤشرات KPIs وأداء المتعلمين.
+- Gamification: XP، Streak، شهادات رقمية، نظام Hearts.
+- الخصوصية: سياسة خصوصية/شروط، حذف الحساب (anonymize).
+
+---
+
+## 6. استراتيجية المنصات (Platform Strategy)
+
+- Android: منفَّذ أصليًا (Kotlin).
+- iOS: قرار مؤجَّل. عند الحاجة، يُطرح خياران: تطبيق iOS أصلي (SwiftUI) أو إطار متعدد المنصات.
+  لا يُفترض دعم iOS حتى اعتماد القرار.
+
+---
+
+## 7. الاختبارات والجودة
+
+| الطبقة | الأداة | الحالة |
+|---|---|---|
+| API | PHPUnit على MySQL/SQLite | ✅ مفعّل |
+| Admin Web | Vitest (مخطط) | 🔜 |
+| Android | Unit (JUnit) | ✅ في CI |
+| CI | GitHub Actions | ✅ |
+
+---
+
+## 8. وثائق مؤرشفة
+
+- `docs/archive/التطبيق-مهجور.md` — تصميم أولي (Flutter/NestJS/PostgreSQL) لا يطابق الواقع.
+- `docs/superpowers/` — خطط ومواصفات المشروع (binding).
+- `deploy/README.md` — دليل النشر.
+
+---
+
+## 9. متطلبات Google Play (2026)
+
+- new apps must target API 36+ (Android 16). `targetSdk=36`, `compileSdk=36`.
+- حذف الحساب: رابط ويب `/account/delete` متوفر.
+- سياسة الخصوصية: `/privacy`.
+```
