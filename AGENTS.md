@@ -33,7 +33,7 @@ One git repo, three independent apps; there is no root build. Work is driven by 
 - No mock data / NestJS backend: all pages call Laravel through `src/lib/api.ts`.
 
 ## DXNTrainingApp (Kotlin / Compose / Retrofit)
-- Build: set `JAVA_HOME=D:\webserver\appp\jdk17\extracted\jdk-17.0.12+7`, then `.\gradlew.bat :app:assembleDebug` (wrapper 8.7). `local.properties` is gitignored but already points at that JDK and the Android SDK.
+- Build: set `JAVA_HOME` to any locally installed JDK 17, then `.\gradlew.bat :app:assembleDebug` (wrapper 8.9). `local.properties` is gitignored and must point at the locally installed Android SDK; never commit it.
 - `BASE_URL` is in `app/build.gradle.kts` `buildTypes`: debug = `http://10.0.2.2:8000/`, release = placeholder `https://<domain>/` that the owner must replace before publishing. Emulator reaches the host at `10.0.2.2:8000`; cleartext is allowed only in `app/src/debug/AndroidManifest.xml`.
 - `ContentRepository` is a singleton; `MockData` is only an offline display fallback, not a source of truth. XP/streak/certificates/unlocks come from the server.
 

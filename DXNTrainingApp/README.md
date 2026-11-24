@@ -4,9 +4,9 @@
 
 ## المتطلبات
 
-- Android Studio Hedgehog (2023.1.1) أو أحدث، و Android SDK 34.
-- JDK 17 (على هذا الجهاز: `D:\webserver\appp\jdk17\extracted\jdk-17.0.12+7`).
-- Kotlin 1.9+ و Gradle wrapper 8.7. ملف `local.properties` (يحتوي مسارات JDK/SDK) مستبعد من Git ويجب أن يشير إلى SDK المثبّت محلياً.
+- Android Studio Hedgehog (2023.1.1) أو أحدث، و Android SDK 36.
+- JDK 17 (اضبط `JAVA_HOME` إلى أي تثبيت محلي لـ JDK 17).
+- Kotlin 1.9+ و Gradle wrapper 8.9. ملف `local.properties` (يحتوي مسار SDK) مستبعد من Git ويجب إنشاؤه محلياً؛ لا تُرفع مسارات مطلقة إلى المستودع.
 - API يعمل على `http://10.0.2.2:8000/` من المحاكي (راجع `../dxn-api/README.md`).
 
 ## فتح المشروع والتشغيل
@@ -39,17 +39,17 @@
    $env:DXN_RELEASE_BASE_URL = "https://your-real-domain.example/"
    .\gradlew.bat :app:bundleRelease
    ```
-   R8/ProGuard مفعّل، وقواعد `app/proguard-rules.pro` تحافظ على نماذج Gson/Retrofit. إن لم يوجد `keystore.properties` يُوقَّع الإصدار بمفتاح debug مؤقتاً — **لا تنشر APK موقّعاً بمفتاح debug**.
+   R8/ProGuard مفعّل، وقواعد `app/proguard-rules.pro` تحافظ على نماذج Gson/Retrofit. إن لم يوجد `keystore.properties` يفشل بناء release عمداً — **لا تنشر APK موقّعاً بمفتاح debug**.
 
 ## البناء من سطر الأوامر
 
 ```powershell
-$env:JAVA_HOME = "D:\webserver\appp\jdk17\extracted\jdk-17.0.12+7"
+$env:JAVA_HOME = "<path-to-local-jdk-17>"
 cd DXNTrainingApp
 .\gradlew.bat :app:assembleDebug --no-daemon
 ```
 
-آخر تحقق (2026-11-23): `BUILD SUCCESSFUL in 15s` مع JDK 17.0.12. ملف APK الناتج في `app/build/outputs/apk/debug/` (مُستبعد من Git).
+ملف APK الناتج في `app/build/outputs/apk/debug/` (مُستبعد من Git).
 
 ## المصادقة والجلسة
 
