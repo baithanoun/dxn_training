@@ -38,7 +38,3 @@ val Leaf = Color(0xFF5E8C61)
 val LeafText = Color(0xFF466B49)
 val LeafContainer = Color(0xFFEEF4EE)
 
-// Dark-theme-only tokens: kept here so no screen needs raw hex colors.
-val DarkBackground = Color(0xFF1E0D16)
-val DarkSurface = Color(0xFF2A1420)
-val DarkLeaf = Color(0xFF9CC49F)
