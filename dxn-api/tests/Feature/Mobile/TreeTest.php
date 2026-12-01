@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Mobile;
 
+use App\Models\LessonCard;
 use App\Models\Level;
 use App\Models\Section;
 use App\Models\Skill;
@@ -79,5 +80,51 @@ class TreeTest extends TestCase
 
         $this->assertCount(10, $ids);
         $this->assertNotContains((string) $level->id, $ids);
+    }
+
+    public function test_tree_media_url_relative_becomes_absolute(): void
+    {
+        $card = LessonCard::firstOrFail();
+        $card->update(['media_url' => '/content-images/x.png']);
+
+        $tree = $this->getJson('/api/sections/tree')->assertOk()->json();
+        $mediaUrl = $this->mediaUrlForCard($tree, $card);
+
+        $this->assertNotNull($mediaUrl);
+        $this->assertStringStartsWith('http', $mediaUrl);
+        $this->assertStringEndsWith('/content-images/x.png', $mediaUrl);
+    }
+
+    public function test_tree_media_url_absolute_unchanged(): void
+    {
+        $card = LessonCard::firstOrFail();
+        $card->update(['media_url' => 'https://cdn.example.org/x.png']);
+
+        $tree = $this->getJson('/api/sections/tree')->assertOk()->json();
+
+        $this->assertSame('https://cdn.example.org/x.png', $this->mediaUrlForCard($tree, $card));
+    }
+
+    public function test_tree_media_url_null_stays_null(): void
+    {
+        $card = LessonCard::firstOrFail();
+        $card->update(['media_url' => null]);
+
+        $tree = $this->getJson('/api/sections/tree')->assertOk()->json();
+
+        $this->assertNull($this->mediaUrlForCard($tree, $card));
+    }
+
+    private function mediaUrlForCard(array $tree, LessonCard $card): mixed
+    {
+        $returnedCard = collect($tree)
+            ->flatMap(fn ($s) => $s['skills'])
+            ->flatMap(fn ($k) => $k['levels'])
+            ->flatMap(fn ($l) => $l['cards'])
+            ->firstWhere('id', (string) $card->id);
+
+        $this->assertNotNull($returnedCard);
+
+        return $returnedCard['mediaUrl'];
     }
 }

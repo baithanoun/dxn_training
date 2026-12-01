@@ -132,7 +132,7 @@ class ContentCrudTest extends TestCase
             ->assertJsonPath('cards.0.orderIndex', 1)
             ->assertJsonPath('cards.1.title', 'B')
             ->assertJsonPath('cards.1.orderIndex', 2)
-            ->assertJsonPath('cards.1.mediaUrl', '/storage/x.png')
+            ->assertJsonPath('cards.1.mediaUrl', url('/storage/x.png'))
             ->assertJsonPath('rounds', []);
 
         $this->admin()->putJson("/api/admin/levels/{$l->id}/cards", ['cards' => [['title' => 'A']]])

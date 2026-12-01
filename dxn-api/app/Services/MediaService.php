@@ -8,6 +8,22 @@ use Illuminate\Support\Facades\Storage;
 class MediaService
 {
     /**
+     * Turn a stored media path into an absolute URL for API responses.
+     */
+    public static function absoluteUrl(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (str_starts_with($value, 'http://') || str_starts_with($value, 'https://')) {
+            return $value;
+        }
+
+        return url('/'.ltrim($value, '/'));
+    }
+
+    /**
      * Delete a stored public-disk file when no lesson card references it anymore.
      */
     public function deleteIfUnreferenced(?string $url): void

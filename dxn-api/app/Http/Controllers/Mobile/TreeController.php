@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Mobile;
 
 use App\Http\Controllers\Controller;
 use App\Models\Section;
+use App\Services\MediaService;
 use App\Services\ProgressService;
 use Illuminate\Http\Request;
 
@@ -16,8 +17,8 @@ class TreeController extends Controller
             ->with(['skills' => fn ($q) => $q->where('status', 'published')->orderBy('order_index')
                 ->with(['levels' => fn ($q2) => $q2->where('status', 'published')->orderBy('order_index')
                     ->with(['cards' => fn ($q3) => $q3->orderBy('order_index'),
-                            'rounds' => fn ($q4) => $q4->orderBy('order_index')
-                                ->with(['options' => fn ($q5) => $q5->orderBy('order_index')])])])])
+                        'rounds' => fn ($q4) => $q4->orderBy('order_index')
+                            ->with(['options' => fn ($q5) => $q5->orderBy('order_index')])])])])
             ->get();
 
         $out = [];
@@ -33,7 +34,7 @@ class TreeController extends Controller
                             'title' => $c->title,
                             'body' => $c->body,
                             'tip' => $c->tip,
-                            'mediaUrl' => $c->media_url,
+                            'mediaUrl' => MediaService::absoluteUrl($c->media_url),
                         ];
                     }
                     $rounds = [];

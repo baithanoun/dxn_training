@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Admin;
 
+use App\Services\MediaService;
 use Illuminate\Http\Request;
 
 /** Expects cards and rounds.options to be loaded (see LevelController::detail). */
@@ -15,7 +16,7 @@ class LevelDetailResource extends LevelResource
                 'title' => $c->title,
                 'body' => $c->body,
                 'tip' => $c->tip,
-                'mediaUrl' => $c->media_url,
+                'mediaUrl' => MediaService::absoluteUrl($c->media_url),
                 'orderIndex' => $c->order_index,
             ])->all(),
             'rounds' => $this->rounds->map(fn ($r) => [
