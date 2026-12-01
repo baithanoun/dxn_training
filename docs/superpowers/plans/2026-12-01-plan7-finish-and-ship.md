@@ -24,33 +24,33 @@
 
 ### F1: عزل اختبار الإعدادات عن مجلد التنزيلات (I-1)
 **Files:** `dxn-api/tests/Feature/AppConfigTest.php`.
-- [ ] في `test_download_link_defaults_to_null` (وأي اختبار في الملف يفترض عدم وجود APK): قبل الطلب `$this->app->usePublicPath($tmp)` حيث `$tmp` مجلد مؤقت فارغ يُحذف في النهاية (نفس نمط `tests/Feature/AppLatestApkTest.php::setUp/tearDown`).
-- [ ] تحقق: `php artisan test` → **161/161** و`dxn-api/public/downloads/latest.json` موجود ولم يُلمس.
-- [ ] Commit `test(api): isolate app config tests from the published APK`
+- [x] في `test_download_link_defaults_to_null` (وأي اختبار في الملف يفترض عدم وجود APK): قبل الطلب `$this->app->usePublicPath($tmp)` حيث `$tmp` مجلد مؤقت فارغ يُحذف في النهاية (نفس نمط `tests/Feature/AppLatestApkTest.php::setUp/tearDown`).
+- [x] تحقق: `php artisan test` → **161/161** و`dxn-api/public/downloads/latest.json` موجود ولم يُلمس.
+- [x] Commit `test(api): isolate app config tests from the published APK`
 
 ### F2: مصدر واحد لقراءة الـ APK المنشور + متحكّم للدعوة (I-2)
 **Files:** `dxn-api/app/Http/Controllers/AppConfigController.php`، Create `dxn-api/app/Http/Controllers/JoinController.php`، `dxn-api/routes/web.php`، `dxn-api/tests/Feature/JoinPageTest.php`.
-- [ ] `AppConfigController::latestApk()` → `public static function latestApk(): ?array` (نفس المنطق، بلا تغيير).
-- [ ] `JoinController::show(string $dxnId)`: نفس سلوك الـ closure الحالي، يستخدم `AppConfigController::latestApk()` لرابط التحميل عند غياب `app_download_url`. احذف الـ closure من `web.php` واستبدله بـ `Route::get('/join/{dxnId}', [JoinController::class, 'show'])`.
-- [ ] تحقق: `JoinPageTest` يمر؛ `php artisan route:cache` محلياً بلا أخطاء ثم `route:clear`.
-- [ ] Commit `refactor(api): join page reuses the published-APK lookup`
+- [x] `AppConfigController::latestApk()` → `public static function latestApk(): ?array` (نفس المنطق، بلا تغيير).
+- [x] `JoinController::show(string $dxnId)`: نفس سلوك الـ closure الحالي، يستخدم `AppConfigController::latestApk()` لرابط التحميل عند غياب `app_download_url`. احذف الـ closure من `web.php` واستبدله بـ `Route::get('/join/{dxnId}', [JoinController::class, 'show'])`.
+- [x] تحقق: `JoinPageTest` يمر؛ `php artisan route:cache` محلياً بلا أخطاء ثم `route:clear`.
+- [x] Commit `refactor(api): join page reuses the published-APK lookup`
 
 ### F3: إزالة التهريب المزدوج في صفحة الدعوة (I-3)
 **Files:** `dxn-api/resources/views/join.blade.php`، `dxn-api/tests/Feature/JoinPageTest.php`.
-- [ ] استبدل كل `{{ e($x) }}` بـ `{{ $x }}` (الأسطر 6، 22، 24، 31، 35).
-- [ ] اختبار جديد `test_join_page_escapes_once`: اضبط `team_name = 'A & B "C"'` و`app_download_url = 'https://example.org/app?a=1&b=2'` → الاستجابة تحتوي `A &amp; B &quot;C&quot;` (مرة واحدة) و`href="https://example.org/app?a=1&amp;b=2"`، ولا تحتوي `&amp;amp;`.
-- [ ] Commit `fix(api): escape join page values once`
+- [x] استبدل كل `{{ e($x) }}` بـ `{{ $x }}` (الأسطر 6، 22، 24، 31، 35).
+- [x] اختبار جديد `test_join_page_escapes_once`: اضبط `team_name = 'A & B "C"'` و`app_download_url = 'https://example.org/app?a=1&b=2'` → الاستجابة تحتوي `A &amp; B &quot;C&quot;` (مرة واحدة) و`href="https://example.org/app?a=1&amp;b=2"`، ولا تحتوي `&amp;amp;`.
+- [x] Commit `fix(api): escape join page values once`
 
 ### F4: روابط صور مطلقة من الـ API (I-4، قرار المالك 7)
 **Files:** `dxn-api/app/Http/Controllers/Mobile/TreeController.php` (`'mediaUrl' => $c->media_url`)، و`dxn-api/app/Http/Resources/Admin/LevelDetailResource.php` إن كانت اللوحة تعرض المعاينة من نفس القيمة (verify)، اختبار في `dxn-api/tests/Feature/Mobile/TreeTest.php`.
-- [ ] دالة صغيرة واحدة (مثلاً في `MediaService`): `public static function absoluteUrl(?string $value): ?string` — `null`/فارغ → `null`؛ يبدأ بـ `http://` أو `https://` → كما هو؛ غير ذلك → `url('/'.ltrim($value, '/'))`.
-- [ ] `TreeController` يستخدمها لـ `mediaUrl`.
-- [ ] Tests: `test_tree_media_url_relative_becomes_absolute` (`/content-images/x.png` → يبدأ بـ `http` وينتهي بالمسار)، `test_tree_media_url_absolute_unchanged`، `test_tree_media_url_null_stays_null`.
-- [ ] Commit `fix(api): always send absolute lesson image URLs`
+- [x] دالة صغيرة واحدة (مثلاً في `MediaService`): `public static function absoluteUrl(?string $value): ?string` — `null`/فارغ → `null`؛ يبدأ بـ `http://` أو `https://` → كما هو؛ غير ذلك → `url('/'.ltrim($value, '/'))`.
+- [x] `TreeController` يستخدمها لـ `mediaUrl`.
+- [x] Tests: `test_tree_media_url_relative_becomes_absolute` (`/content-images/x.png` → يبدأ بـ `http` وينتهي بالمسار)، `test_tree_media_url_absolute_unchanged`، `test_tree_media_url_null_stays_null`.
+- [x] Commit `fix(api): always send absolute lesson image URLs`
 
 ### F5 (اختياري، Minor M-1): تقليل استعلامات لوحة القائد
-- [ ] فقط إن كان سهلاً: احسب الأقسام والمستويات المنشورة مرة واحدة خارج الحلقة في `LeaderTeamController` ومرّرها لـ `memberSummary`. اختبارات `LeaderTeamTest` تبقى خضراء.
-- [ ] Commit `perf(api): compute leader team summaries with fewer queries`
+- [x] فقط إن كان سهلاً: احسب الأقسام والمستويات المنشورة مرة واحدة خارج الحلقة في `LeaderTeamController` ومرّرها لـ `memberSummary`. اختبارات `LeaderTeamTest` تبقى خضراء.
+- [x] Commit `perf(api): compute leader team summaries with fewer queries`
 
 ### ⏸ نقطة توقف F
 تقرير `docs/superpowers/reviews/2026-12-01-plan7-checkpoint-F.md`: commits، نتيجة `php artisan test` (161+ مع وجود `latest.json`)، `gradlew :app:testDebugUnitTest`، `npm run build`.
