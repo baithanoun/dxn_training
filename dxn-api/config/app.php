@@ -15,6 +15,10 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // First admin account, created on container start by AdminSeeder (see deploy/entrypoint.sh).
+    'admin_email' => env('ADMIN_EMAIL', 'admin@dxn.local'),
+    'admin_password' => env('ADMIN_PASSWORD'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment
