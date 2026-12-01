@@ -1,5 +1,9 @@
 package com.dxn.training.ui.screens
 
+import com.dxn.training.ui.components.PasswordToggle
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -75,13 +79,16 @@ fun RegisterScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        AuthField(value = name, onValueChange = { name = it }, label = "الاسم الكامل")
+        val error = state as? AuthUiState.Error
+        fun errorFor(vararg keys: String) = error?.takeIf { it.field in keys }?.message
+        AuthField(value = name, onValueChange = { name = it }, label = "الاسم الكامل", error = errorFor("fullName"))
         Spacer(modifier = Modifier.height(12.dp))
         AuthField(
             value = contact,
             onValueChange = { contact = it },
             label = "البريد/الهاتف",
-            keyboardType = KeyboardType.Email
+            keyboardType = KeyboardType.Email,
+            error = errorFor("email", "phone")
         )
         Spacer(modifier = Modifier.height(12.dp))
         AuthField(
@@ -89,15 +96,18 @@ fun RegisterScreen(
             onValueChange = { password = it },
             label = "كلمة المرور",
             keyboardType = KeyboardType.Password,
-            visualTransformation = PasswordVisualTransformation()
+            isPassword = true,
+            error = errorFor("password")
         )
         Spacer(modifier = Modifier.height(12.dp))
-        AuthField(value = dxnId, onValueChange = { dxnId = it }, label = "رقم عضوية DXN")
+        AuthField(value = dxnId, onValueChange = { dxnId = it }, label = "رقم عضوية DXN", error = errorFor("dxnId"))
         Spacer(modifier = Modifier.height(12.dp))
         AuthField(
             value = leaderDxnId,
             onValueChange = { leaderDxnId = it },
-            label = "رقم عضوية القائد (اختياري)"
+            label = "رقم عضوية القائد (اختياري)",
+            imeAction = ImeAction.Done,
+            error = errorFor("leaderDxnId")
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
@@ -124,7 +134,7 @@ fun RegisterScreen(
             )
         }
 
-        (state as? AuthUiState.Error)?.let { error ->
+        error?.takeIf { it.field == null || it.field in setOf("gender", "acceptTerms") }?.let { error ->
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = error.message,
@@ -135,10 +145,12 @@ fun RegisterScreen(
         }
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(value = acceptTerms, role = Role.Checkbox, onValueChange = { acceptTerms = it }),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Checkbox(checked = acceptTerms, onCheckedChange = { acceptTerms = it })
+            Checkbox(checked = acceptTerms, onCheckedChange = null)
             Column {
                 Text(
                     text = "أوافق على سياسة الخصوصية والشروط",
@@ -178,8 +190,11 @@ private fun AuthField(
     onValueChange: (String) -> Unit,
     label: String,
     keyboardType: KeyboardType = KeyboardType.Text,
-    visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None
+    isPassword: Boolean = false,
+    imeAction: ImeAction = ImeAction.Next,
+    error: String? = null
 ) {
+    var visible by remember { mutableStateOf(false) }
     Column {
         Text(
             text = label,
@@ -195,9 +210,14 @@ private fun AuthField(
             colors = dxTextFieldColors(),
             keyboardOptions = KeyboardOptions(
                 keyboardType = keyboardType,
-                imeAction = ImeAction.Next
+                imeAction = imeAction
             ),
-            visualTransformation = visualTransformation,
+            visualTransformation = if (isPassword && !visible) PasswordVisualTransformation() else VisualTransformation.None,
+            trailingIcon = if (isPassword) {
+                { PasswordToggle(visible) { visible = !visible } }
+            } else null,
+            isError = error != null,
+            supportingText = error?.let { { Text(it, color = Error) } },
             singleLine = true
         )
     }
@@ -223,7 +243,8 @@ private fun GenderChoice(
     ) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
                 .padding(horizontal = 12.dp),
             contentAlignment = Alignment.Center
         ) {

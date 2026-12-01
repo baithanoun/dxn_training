@@ -23,7 +23,8 @@ import retrofit2.Response
 sealed class AuthUiState {
     object Idle : AuthUiState()
     object Loading : AuthUiState()
-    data class Error(val message: String) : AuthUiState()
+    /** [field] is the request key the server rejected (422), shown under that input. */
+    data class Error(val message: String, val field: String? = null) : AuthUiState()
     object LoggedIn : AuthUiState()
 }
 
@@ -130,26 +131,22 @@ class AuthViewModel(
                 _state.value = AuthUiState.Error("تعذر الاتصال بالخادم")
             }
         } else {
-            _state.value = AuthUiState.Error(errorMessage(response.errorBody()?.string()) ?: fallback)
+            val (field, message) = errorMessage(response.errorBody()?.string())
+            _state.value = AuthUiState.Error(message ?: fallback, field)
         }
     }
 
-    private fun errorMessage(raw: String?): String? {
-        if (raw.isNullOrBlank()) return null
+    private fun errorMessage(raw: String?): Pair<String?, String?> {
+        if (raw.isNullOrBlank()) return null to null
         return try {
             val json = JSONObject(raw)
-            val message = json.optString("message").takeIf { it.isNotBlank() }
-            message ?: json.optJSONObject("errors")?.let { errors ->
-                val keys = errors.keys()
-                if (keys.hasNext()) {
-                    val firstKey = keys.next()
-                    errors.optJSONArray(firstKey)?.optString(0)?.takeIf { it.isNotBlank() }
-                } else {
-                    null
-                }
-            }
+            val errors = json.optJSONObject("errors")
+            val firstKey = errors?.keys()?.takeIf { it.hasNext() }?.next()
+            val fieldMessage = firstKey?.let { key -> errors.optJSONArray(key)?.optString(0)?.takeIf { it.isNotBlank() } }
+            if (fieldMessage != null) firstKey to fieldMessage
+            else null to json.optString("message").takeIf { it.isNotBlank() }
         } catch (e: Exception) {
-            null
+            null to null
         }
     }
 }

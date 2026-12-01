@@ -1,5 +1,7 @@
 package com.dxn.training.ui.screens
 
+import com.dxn.training.ui.components.PasswordToggle
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -69,8 +71,9 @@ fun LoginScreen(
             value = password,
             onValueChange = { password = it },
             label = "كلمة المرور",
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardType = KeyboardType.Password
+            isPassword = true,
+            keyboardType = KeyboardType.Password,
+            imeAction = ImeAction.Done
         )
 
         (state as? AuthUiState.Error)?.let { error ->
@@ -107,9 +110,11 @@ private fun AuthTextField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
-    visualTransformation: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None,
-    keyboardType: KeyboardType = KeyboardType.Text
+    isPassword: Boolean = false,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    imeAction: ImeAction = ImeAction.Next
 ) {
+    var visible by remember { mutableStateOf(false) }
     Column {
         Text(
             text = label,
@@ -123,10 +128,13 @@ private fun AuthTextField(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
             colors = dxTextFieldColors(),
-            visualTransformation = visualTransformation,
+            visualTransformation = if (isPassword && !visible) PasswordVisualTransformation() else VisualTransformation.None,
+            trailingIcon = if (isPassword) {
+                { PasswordToggle(visible) { visible = !visible } }
+            } else null,
             keyboardOptions = KeyboardOptions(
                 keyboardType = keyboardType,
-                imeAction = ImeAction.Next
+                imeAction = imeAction
             ),
             singleLine = true
         )

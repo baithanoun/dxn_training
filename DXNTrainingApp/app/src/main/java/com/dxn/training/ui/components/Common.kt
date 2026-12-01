@@ -1,5 +1,7 @@
 package com.dxn.training.ui.components
 
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.ui.unit.sp
 import com.dxn.training.ui.text.daysLabel
 import androidx.compose.material.icons.rounded.LocalFireDepartment
@@ -263,5 +265,16 @@ fun AvatarPlaceholder(modifier: Modifier = Modifier, size: Int = 48, name: Strin
                     .background(TextMuted)
             )
         }
+    }
+}
+
+@Composable
+fun PasswordToggle(visible: Boolean, onToggle: () -> Unit) {
+    IconButton(onClick = onToggle) {
+        Icon(
+            imageVector = if (visible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+            contentDescription = if (visible) "إخفاء كلمة المرور" else "إظهار كلمة المرور",
+            tint = TextMuted
+        )
     }
 }
