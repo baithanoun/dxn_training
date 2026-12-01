@@ -2,6 +2,8 @@ package com.dxn.training.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -40,6 +42,8 @@ fun LoginScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Surface)
+            .verticalScroll(rememberScrollState())
+            .imePadding()
             .padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -94,13 +98,7 @@ fun LoginScreen(
                 style = MaterialTheme.typography.bodyLarge
             )
         }
-        Text(
-            text = g("أو سجّل عبر Google / Apple", "أو سجّلي عبر Google / Apple"),
-            color = TextMuted,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
