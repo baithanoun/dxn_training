@@ -15,7 +15,7 @@ class AppConfigController extends Controller
             return Setting::get($key, Setting::DEFAULTS[$key]);
         };
 
-        $latest = $this->latestApk();
+        $latest = self::latestApk();
 
         return response()->json([
             'appName' => $value('app_name'),
@@ -33,7 +33,7 @@ class AppConfigController extends Controller
     }
 
     /** @return array{versionCode:int, versionName:string, file:string}|null */
-    private function latestApk(): ?array
+    public static function latestApk(): ?array
     {
         $path = public_path(self::LATEST_APK_MANIFEST);
         if (! is_file($path)) {
