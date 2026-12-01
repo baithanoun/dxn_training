@@ -75,27 +75,12 @@ fun LessonScreen(
         val card = cards[currentIndex]
         DxCard(modifier = Modifier.padding(horizontal = 16.dp)) {
             val mediaUrl = card.mediaUrl
-            if (mediaUrl.isNullOrBlank()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
-                        .clip(MaterialTheme.shapes.large)
-                        .background(BrandRose50),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "DXN",
-                        style = MaterialTheme.typography.displayMedium,
-                        color = BrandRose600
-                    )
-                }
-            } else {
+            if (!mediaUrl.isNullOrBlank()) {
                 // الخلفية العاجية تظهر أثناء التحميل وعند فشل الصورة؛ لا يُعرض أي تنبيه خطأ.
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(220.dp)
+                        .aspectRatio(16f / 9f)
                         .clip(MaterialTheme.shapes.large)
                         .background(BrandIvory)
                 ) {
@@ -106,8 +91,8 @@ fun LessonScreen(
                         modifier = Modifier.fillMaxSize()
                     )
                 }
+                Spacer(modifier = Modifier.height(16.dp))
             }
-            Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = card.title,
                 style = MaterialTheme.typography.headlineMedium,
