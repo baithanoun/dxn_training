@@ -89,8 +89,8 @@ export default function Overview() {
   }, [load])
 
   return (
-    <div className="p-8 space-y-6">
-      <header className="flex items-center justify-between gap-3">
+    <div className="p-4 sm:p-8 space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-brand-plum-500">نظرة عامة</h1>
           <p className="text-muted-foreground">ملخص أداء التطبيق والمتدربين</p>

@@ -137,7 +137,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="p-8 space-y-6">
+    <div className="p-4 sm:p-8 space-y-6">
       <header>
         <h1 className="text-2xl font-bold text-brand-plum-500">الإعدادات</h1>
         <p className="text-muted-foreground">إعدادات التطبيق العامة والأمان والتلعيب</p>
@@ -152,14 +152,14 @@ export default function SettingsPage() {
         </div>
       )}
 
-      <div className="flex gap-4 border-b border-gray-200">
+      <div className="flex gap-4 border-b border-gray-200 overflow-x-auto">
         {tabs.map((tab) => {
           const Icon = tab.icon
           return (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+              className={`flex shrink-0 items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === tab.id
                   ? "border-brand-plum-500 text-brand-plum-500"
                   : "border-transparent text-gray-500 hover:text-gray-700"

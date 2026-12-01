@@ -521,7 +521,7 @@ export default function ScenarioBuilder() {
 
   if (!levelId) {
     return (
-      <div className="p-8 space-y-6 overflow-y-auto">
+      <div className="p-4 sm:p-8 space-y-6 overflow-y-auto">
         <div>
           <h1 className="text-2xl font-bold text-brand-plum-500">منشئ السيناريوهات</h1>
           <p className="text-muted-foreground">اختر مستوى (غير درس) لبدء تحرير السيناريو</p>
