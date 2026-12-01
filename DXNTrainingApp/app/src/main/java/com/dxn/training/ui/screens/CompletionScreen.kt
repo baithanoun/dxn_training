@@ -149,12 +149,6 @@ fun CompletionScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "${response.score}%",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = scoreColor
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
                             text = if (response.passed) {
                                 g("اجتزتَ المستوى", "اجتزتِ المستوى")
                             } else {
@@ -297,8 +291,9 @@ private fun ResultBadge(passed: Boolean) {
 private fun ScreenTitle(title: String) {
     Text(
         text = title,
-        style = MaterialTheme.typography.bodyLarge,
+        style = MaterialTheme.typography.titleLarge,
         color = BrandPlum700,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         modifier = Modifier.fillMaxWidth()
     )
 }
