@@ -1,3 +1,4 @@
+import { formatNumber } from "@/lib/utils"
 import { useCallback, useEffect, useState } from "react"
 import {
   UsersRound,
@@ -271,7 +272,7 @@ function TeamDetailPanel({ id, onClose }: { id: string; onClose: () => void }) {
                         <TableCell>
                           <Badge variant={roleVariants[m.role]}>{roleLabels[m.role]}</Badge>
                         </TableCell>
-                        <TableCell>{m.totalXp.toLocaleString("ar-SA")}</TableCell>
+                        <TableCell>{formatNumber(m.totalXp)}</TableCell>
                         <TableCell className="min-w-[120px]">
                           <div className="flex items-center gap-2">
                             <ProgressBar value={m.progressPercent} />
