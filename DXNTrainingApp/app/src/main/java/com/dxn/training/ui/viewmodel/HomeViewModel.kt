@@ -23,7 +23,8 @@ class HomeViewModel(
         val userName: String = "",
         val totalXp: Int = 0,
         val streak: Int = 0,
-        val dailyProgress: Float = 0.55f,
+        val completedLevels: Int = 0,
+        val totalLevels: Int = 0,
         val sections: List<Section> = emptyList(),
         val progress: Map<String, UserProgress> = emptyMap(),
         val sectionProgress: Map<String, SectionProgress> = emptyMap(),
@@ -59,7 +60,8 @@ class HomeViewModel(
             userName = user.fullName.substringBefore(" "),
             totalXp = user.totalXp,
             streak = user.currentStreak,
-            dailyProgress = 0.55f,
+            completedLevels = completedLevelCount(sections, progress),
+            totalLevels = sections.sumOf { s -> s.skills.sumOf { it.levels.size } },
             sections = sections,
             progress = progress,
             sectionProgress = sectionProgress,
@@ -114,5 +116,15 @@ class HomeViewModel(
 
     fun clearError() {
         _error.value = null
+    }
+}
+
+/** Levels the user has completed among the published content currently loaded. */
+fun completedLevelCount(
+    sections: List<com.dxn.training.data.model.Section>,
+    progress: Map<String, UserProgress>
+): Int = sections.sumOf { section ->
+    section.skills.sumOf { skill ->
+        skill.levels.count { progress[it.id]?.status == com.dxn.training.data.model.LevelStatus.COMPLETED }
     }
 }

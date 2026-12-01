@@ -29,6 +29,7 @@ import com.dxn.training.ui.components.DxCard
 import com.dxn.training.ui.components.DxProgressBar
 import com.dxn.training.ui.components.ScreenHeader
 import com.dxn.training.ui.theme.*
+import com.dxn.training.ui.text.daysLabel
 import com.dxn.training.ui.text.g
 import com.dxn.training.ui.viewmodel.HomeViewModel
 
@@ -159,23 +160,20 @@ fun HomeScreen(
 private fun DailyProgressCard(uiState: HomeViewModel.HomeUiState) {
     DxCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Text(
-            text = "تقدمك اليومي",
+            text = "تقدمك في التدريب",
             style = MaterialTheme.typography.bodyLarge,
             color = BrandPlum700
         )
         Spacer(modifier = Modifier.height(12.dp))
-        DxProgressBar(progress = uiState.dailyProgress, color = Leaf)
+        val fraction = if (uiState.totalLevels > 0) uiState.completedLevels.toFloat() / uiState.totalLevels else 0f
+        DxProgressBar(progress = fraction, color = Leaf)
         Spacer(modifier = Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
-        ) {
-            Text(
-                text = "${uiState.streak} أيام متتالية  |  XP ${uiState.totalXp}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextMuted
-            )
-        }
+        Text(
+            text = "${uiState.completedLevels} من ${uiState.totalLevels} مستوى  ·  " +
+                "${daysLabel(uiState.streak)} متتالية  ·  ${uiState.totalXp} XP",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextMuted
+        )
     }
 }
 
