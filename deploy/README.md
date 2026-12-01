@@ -23,7 +23,7 @@
 - أبقينا على مسار `/` الترحيبي الأصلي كما هو (لا يؤثر على الواجهة) لتفادي كسر أي رابط موجود.
 - استخدمنا متحكّماً `AdminSpaController` بدلاً من closure حرفي كما في الخطة، لأن `php artisan route:cache` لا يستطيع تسلسل closures؛ المتحكّم يؤدي الوظيفة نفسها ويسمح بت caches المسارات في الصورة.
 - أضفنا `dxn-admin-web/.env.production` بقيمة `VITE_API_URL=` فارغة: ملفات الوضع (`production`) تتقدّم على `.env.local` أثناء البناء، فلا تتسرّب URL التطوير إلى الإنتاج. ملف `.env.local` مستبعد من صورة Docker عبر `.dockerignore`.
-- الملفات: `deploy/Dockerfile`، `deploy/apache-vhost.conf`، `deploy/entrypoint.sh`، `deploy/.env.production.example`، `.dockerignore` في جذر المستودع.
+- الملفات: `Dockerfile` في جذر المستودع، `deploy/apache-vhost.conf`، `deploy/entrypoint.sh`، `deploy/.env.production.example`، `.dockerignore` في جذر المستودع.
 
 ## 3. خطوات المالك
 
@@ -31,11 +31,8 @@
 2. ولّد `APP_KEY` مرة واحدة على جهازك: `php artisan key:generate --show`، ثم الصق القيمة (`base64:...`) في Variables. **لا تغيّرها بعد النشر**، وإلا سُجّل المستخدمون خارج حساباتهم.
 3. اربط قاعدة MySQL 8.0 مُدارة من المضيف؛ تُحقن `DB_HOST/DB_DATABASE/DB_USERNAME/DB_PASSWORD` تلقائياً. جدول `sessions` موجود في الـ migrations الأصلية، و`SESSION_DRIVER=database` يعمل بدون عمل إضافي.
 4. إن أردت رفع الوسائط: فعّل **Persistent storage** في Settings واجعل نقطة التركيب `/var/www/html/storage/app/public`. رابط `public/storage` ينشئه `entrypoint.sh` تلقائياً عند كل بدء.
-5. انشر التطبيق من جذر المستودع. المضيف سيبني الصورة من `deploy/Dockerfile` ويوجّه المنفذ 80 إلى النطاق العام.
-6. **بعد أول نشر فقط**، من قشرة التطبيق/SSH على الحاوية نفّذ يدوياً:
-   - `php artisan db:seed --class=AdminSeeder`
-   - `php artisan db:seed --class=ContentSeeder`
-  ثم احذف `ADMIN_PASSWORD` (وإن أردت `ADMIN_EMAIL`) من Variables. لا تُشغّل `db:seed` تلقائياً في الصورة مطلقاً. `ContentSeeder` آمن لإعادة تشغيله، لكن `AdminSeeder` يعتمد على كلمة المرور المؤقتة.
+5. انشر التطبيق من جذر المستودع. المضيف سيبني الصورة من `Dockerfile` في جذر المستودع (اختر المجلد الجذر بنوع Docker، لا `deploy/`) ويوجّه المنفذ 80 إلى النطاق العام.
+6. **حساب المدير والمحتوى تلقائيان:** عند كل تشغيل للحاوية ينفّذ `entrypoint.sh` الـ `ContentSeeder` (يتجاهل إن كان المحتوى موجوداً)، و`AdminSeeder` ما دام `ADMIN_PASSWORD` موجوداً. القيم تُنظَّف من المسافات وعلامات الاقتباس، وتُرفض القيم غير الصالحة أو القوالب مثل `<…>`. ابحث في **Runtime logs** عن سطر `[bootstrap] admin …` لتعرف النتيجة (`created` أو `password reset` أو `not changed: السبب`). بعد أول دخول ناجح غيّر كلمة المرور من اللوحة ثم **احذف `ADMIN_PASSWORD`** من Variables وأعد النشر، وإلا أُعيدت كلمة المرور إلى قيمته مع كل نشر.
 7. حدّث `DXNTrainingApp/app/build.gradle.kts`: استبدل `https://<domain>/` في `release` بعنوان HTTPS الحقيقي قبل نشر التطبيق على المتاجر. مسار debug يبقى `http://10.0.2.2:8000/` وcleartext مسموح في debug فقط.
 8. افتح `https://<domain>/admin/` وسجّل الدخول بحساب المدير الذي أنشأته. التأكد من أن `/admin/login` و`/admin/content` تعيدان صفحة React (SPA fallback).
 
@@ -54,7 +51,7 @@ npm run build -- --outDir ../dxn-api/public/admin --emptyOutDir
 cd ../dxn-api; php artisan test
 
 # صورة Docker (إن كان Docker مثبتاً؛ من جذر المستودع)
-docker build -f deploy/Dockerfile .
+docker build .
 ```
 
 `dxn-api/public/admin/` مستبعد من Git (`built in the image`)؛ لا تلتزم ملفات البناء.

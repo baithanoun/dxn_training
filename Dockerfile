@@ -1,8 +1,6 @@
-# Root build entry for DockHosting: the host builds a Dockerfile with its own folder as context,
-# and this image needs dxn-api/ + dxn-admin-web/, so it must live at the repo root.
-# Keep in sync with deploy/Dockerfile (same content, root-relative paths).
 # syntax=docker/dockerfile:1
-# Build context is the repository root: docker build -f deploy/Dockerfile .
+# The only Dockerfile. DockHosting builds a Dockerfile with its own folder as the context, and
+# this image needs dxn-api/ + dxn-admin-web/, so it lives at the repo root (build: docker build .).
 
 # Stage 1 — React admin. VITE_API_URL="" => fetch() calls same-origin /api/*.
 FROM node:22-alpine AS admin-build

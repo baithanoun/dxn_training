@@ -73,4 +73,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build image
-        run: docker build -f deploy/Dockerfile .
+        run: docker build .
