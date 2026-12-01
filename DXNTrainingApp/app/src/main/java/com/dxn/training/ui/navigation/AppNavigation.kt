@@ -290,7 +290,8 @@ fun AppNavigation(
                         }
                     },
                     onBack = { navController.popBackStack() },
-                    contentRepository = contentRepository
+                    contentRepository = contentRepository,
+                    streak = profile.currentStreak
                 )
             }
 
@@ -304,11 +305,12 @@ fun AppNavigation(
                     onComplete = { answers ->
                         completionViewModel.submit(levelId, answers)
                         navController.navigate(Screen.Completion.createRoute(levelId)) {
-                            popUpTo(Screen.Quiz.route) { inclusive = true }
+                            popUpTo(Screen.Lesson.route) { inclusive = true }
                         }
                     },
                     onBack = { navController.popBackStack() },
-                    contentRepository = contentRepository
+                    contentRepository = contentRepository,
+                    streak = profile.currentStreak
                 )
             }
 
@@ -322,7 +324,7 @@ fun AppNavigation(
                     onComplete = { answers ->
                         completionViewModel.submit(levelId, answers)
                         navController.navigate(Screen.Completion.createRoute(levelId)) {
-                            popUpTo(Screen.ChatBattle.route) { inclusive = true }
+                            popUpTo(Screen.Lesson.route) { inclusive = true }
                         }
                     },
                     onBack = { navController.popBackStack() },
@@ -340,11 +342,12 @@ fun AppNavigation(
                     onComplete = { answers ->
                         completionViewModel.submit(levelId, answers)
                         navController.navigate(Screen.Completion.createRoute(levelId)) {
-                            popUpTo(Screen.MatchPairs.route) { inclusive = true }
+                            popUpTo(Screen.Lesson.route) { inclusive = true }
                         }
                     },
                     onBack = { navController.popBackStack() },
-                    contentRepository = contentRepository
+                    contentRepository = contentRepository,
+                    streak = profile.currentStreak
                 )
             }
 
@@ -358,11 +361,12 @@ fun AppNavigation(
                     onComplete = { answers ->
                         completionViewModel.submit(levelId, answers)
                         navController.navigate(Screen.Completion.createRoute(levelId)) {
-                            popUpTo(Screen.OrderSequence.route) { inclusive = true }
+                            popUpTo(Screen.Lesson.route) { inclusive = true }
                         }
                     },
                     onBack = { navController.popBackStack() },
-                    contentRepository = contentRepository
+                    contentRepository = contentRepository,
+                    streak = profile.currentStreak
                 )
             }
 
@@ -379,7 +383,12 @@ fun AppNavigation(
                             popUpTo(Screen.Main.route) { inclusive = true }
                         }
                     },
-                    onReview = { navController.popBackStack(Screen.Lesson.route, false) },
+                    // The lesson was removed from the back stack so Back returns home; reopen it to review.
+                    onReview = {
+                        navController.navigate(Screen.Lesson.createRoute(levelId)) {
+                            popUpTo(Screen.Completion.route) { inclusive = true }
+                        }
+                    },
                     onShowCertificate = { sectionId ->
                         navController.navigate(Screen.Certificate.createRoute(sectionId))
                     },
