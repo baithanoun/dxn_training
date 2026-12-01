@@ -5,11 +5,29 @@ namespace Tests\Feature;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class AppConfigTest extends TestCase
 {
     use RefreshDatabase;
+
+    private string $publicDir;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Keep the tests independent of any real published APK in public/downloads.
+        $this->publicDir = sys_get_temp_dir().'/dxn-config-public-'.uniqid();
+        File::ensureDirectoryExists($this->publicDir.'/downloads');
+        $this->app->usePublicPath($this->publicDir);
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory($this->publicDir);
+        parent::tearDown();
+    }
 
     public function test_config_is_public(): void
     {
