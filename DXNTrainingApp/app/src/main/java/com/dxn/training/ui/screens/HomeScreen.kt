@@ -204,10 +204,8 @@ private fun SectionCard(
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .clickable(enabled = true) { onContinue(!isLocked) },
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isLocked) Surface else statusColor.copy(alpha = 0.08f)
-        ),
-        border = if (isCompleted) null else androidx.compose.foundation.BorderStroke(1.dp, statusColor.copy(alpha = 0.3f)),
+        colors = CardDefaults.cardColors(containerColor = Surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (isLocked) BrandPlum100 else statusColor.copy(alpha = 0.5f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -216,7 +214,7 @@ private fun SectionCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                     Box(
                         modifier = Modifier
                             .size(40.dp)
@@ -273,7 +271,9 @@ private fun SectionCard(
                 Text(
                     text = section.description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = TextMuted
+                    color = TextMuted,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
             }
 
