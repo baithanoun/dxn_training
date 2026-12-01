@@ -127,6 +127,47 @@ class LeaderTeamTest extends TestCase
         $this->assertSame(['first_section'], $entry['badges']);
     }
 
+    public function test_member_without_published_content_or_certificate_has_no_badges(): void
+    {
+        $leader = User::factory()->create(['role' => 'leader']);
+        $member = User::factory()->create(['role' => 'trainee', 'sponsor_id' => $leader->id]);
+
+        $team = $this->actingAs($leader, 'sanctum')->getJson('/api/leader/team')->assertOk()->json();
+        $entry = collect($team)->firstWhere('id', (string) $member->id);
+
+        $this->assertSame([], $entry['badges']);
+        $this->assertSame([], $entry['sections']);
+    }
+
+    public function test_streak_badge_requires_seven_days(): void
+    {
+        $leader = User::factory()->create(['role' => 'leader']);
+        $sixDays = User::factory()->create(['sponsor_id' => $leader->id, 'current_streak' => 6]);
+        $sevenDays = User::factory()->create(['sponsor_id' => $leader->id, 'current_streak' => 7]);
+
+        $team = $this->actingAs($leader, 'sanctum')->getJson('/api/leader/team')->assertOk()->json();
+        $byId = collect($team)->keyBy('id');
+
+        $this->assertSame([], $byId[(string) $sixDays->id]['badges']);
+        $this->assertSame(['streak_7'], $byId[(string) $sevenDays->id]['badges']);
+    }
+
+    public function test_all_complete_badge_withheld_when_a_level_is_incomplete(): void
+    {
+        $leader = User::factory()->create(['role' => 'leader']);
+        $member = User::factory()->create(['role' => 'trainee', 'sponsor_id' => $leader->id]);
+        [$firstSection, $firstLevel] = $this->publishedContent(1);
+        [$secondSection] = $this->publishedContent(2);
+        $this->completeLevel($member, $firstLevel);
+        $this->issueCertificate($member, $firstSection, 'DXN-CERT-1');
+        $this->issueCertificate($member, $secondSection, 'DXN-CERT-2');
+
+        $team = $this->actingAs($leader, 'sanctum')->getJson('/api/leader/team')->assertOk()->json();
+        $entry = collect($team)->firstWhere('id', (string) $member->id);
+
+        $this->assertSame(['first_section'], $entry['badges']);
+    }
+
     /** @return array{Section, Level} */
     private function publishedContent(int $order): array
     {
