@@ -22,6 +22,16 @@ class ProgressService
             ->flatMap(fn ($skill) => $skill->levels);
     }
 
+    /** Use preloaded published skills/levels when available to avoid per-member queries. */
+    private function summaryLevels(Section $section): Collection
+    {
+        if ($section->relationLoaded('skills')) {
+            return $section->skills->flatMap(fn ($skill) => $skill->relationLoaded('levels') ? $skill->levels : collect());
+        }
+
+        return $this->orderedLevels($section);
+    }
+
     /** Final level of a section: flagged is_final_quiz, else last in order. */
     public function finalLevel(Section $section): ?Level
     {
@@ -116,7 +126,7 @@ class ProgressService
      *
      * @return array{badges: list<string>, sections: list<array{title: string, completedLevels: int, totalLevels: int, certificate: bool}>}
      */
-    public function memberSummary(User $user): array
+    public function memberSummary(User $user, ?Collection $publishedSections = null): array
     {
         $certificateSectionIds = Certificate::where('user_id', $user->id)->pluck('section_id')->flip();
         $completedLevelIds = UserLevelProgress::where('user_id', $user->id)
@@ -124,11 +134,11 @@ class ProgressService
             ->pluck('level_id')
             ->flip();
 
-        $sections = Section::where('status', 'published')->orderBy('order_index')->get();
+        $sections = $publishedSections ?? Section::where('status', 'published')->orderBy('order_index')->get();
         $sectionSummaries = [];
         $publishedLevelIds = collect();
         foreach ($sections as $section) {
-            $levels = $this->orderedLevels($section);
+            $levels = $this->summaryLevels($section);
             $publishedLevelIds = $publishedLevelIds->merge($levels->pluck('id'));
             $sectionSummaries[] = [
                 'title' => $section->title,

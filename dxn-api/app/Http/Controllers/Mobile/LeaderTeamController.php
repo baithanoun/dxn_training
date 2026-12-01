@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Mobile;
 
 use App\Http\Controllers\Controller;
-use App\Models\Level;
+use App\Models\Section;
 use App\Models\User;
 use App\Models\UserLevelProgress;
 use App\Services\ProgressService;
@@ -19,11 +19,18 @@ class LeaderTeamController extends Controller
         }
 
         $members = User::where('sponsor_id', $leader->id)->where('is_active', true)->get();
-        $totalPublished = Level::where('status', 'published')->count();
+        $publishedSections = Section::where('status', 'published')
+            ->orderBy('order_index')
+            ->with(['skills' => fn ($q) => $q->where('status', 'published')->orderBy('order_index')
+                ->with(['levels' => fn ($q2) => $q2->where('status', 'published')->orderBy('order_index')])])
+            ->get();
+        $totalPublished = $publishedSections->sum(
+            fn (Section $section) => $section->skills->sum(fn ($skill) => $skill->levels->count())
+        );
 
         $out = [];
         foreach ($members as $m) {
-            $summary = $progress->memberSummary($m);
+            $summary = $progress->memberSummary($m, $publishedSections);
             $completed = UserLevelProgress::where('user_id', $m->id)->where('status', 'completed')->count();
             $progressPercent = $totalPublished > 0 ? (int) round($completed / $totalPublished * 100) : 0;
             $lastActiveDays = $m->last_activity_date
