@@ -208,8 +208,13 @@ fun AppNavigation(
                                 navController.navigate(Screen.Onboarding.createRoute(page + 1))
                             } else {
                                 navController.navigate(Screen.Login.route) {
-                                    popUpTo(Screen.Onboarding.route) { inclusive = true }
+                                    popUpTo(navController.graph.id) { inclusive = true }
                                 }
+                            }
+                        },
+                        onSignIn = {
+                            navController.navigate(Screen.Login.route) {
+                                popUpTo(navController.graph.id) { inclusive = true }
                             }
                         }
                     )

@@ -1,5 +1,6 @@
 package com.dxn.training.ui.screens
 
+import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -27,7 +28,7 @@ import com.dxn.training.ui.components.DxButton
 import com.dxn.training.ui.theme.*
 
 @Composable
-fun OnboardingScreen(page: Int, config: AppConfigResponse, onNext: () -> Unit) {
+fun OnboardingScreen(page: Int, config: AppConfigResponse, onNext: () -> Unit, onSignIn: () -> Unit = {}) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -39,13 +40,16 @@ fun OnboardingScreen(page: Int, config: AppConfigResponse, onNext: () -> Unit) {
 
         if (page == 1) {
             BrandMark(size = BrandMarkSize.Large)
-            Spacer(modifier = Modifier.height(20.dp))
-            Text(
-                text = config.teamName,
-                style = MaterialTheme.typography.headlineMedium,
-                color = BrandPlum700,
-                textAlign = TextAlign.Center
-            )
+            // BrandMark already shows the app name; only repeat a different team name.
+            if (config.teamName.isNotBlank() && config.teamName != "حكاية تميّز") {
+                Spacer(modifier = Modifier.height(20.dp))
+                Text(
+                    text = config.teamName,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = BrandPlum700,
+                    textAlign = TextAlign.Center
+                )
+            }
             config.teamTagline?.takeIf { it.isNotBlank() }?.let { tagline ->
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -108,9 +112,8 @@ fun OnboardingScreen(page: Int, config: AppConfigResponse, onNext: () -> Unit) {
             }
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(280.dp)
-                    .clip(RoundedCornerShape(20.dp))
+                    .size(180.dp)
+                    .clip(CircleShape)
                     .background(if (page == 2) XpContainer else LeafContainer),
                 contentAlignment = Alignment.Center
             ) {
@@ -190,6 +193,9 @@ fun OnboardingScreen(page: Int, config: AppConfigResponse, onNext: () -> Unit) {
                 onClick = onNext
             )
         }
-        Spacer(modifier = Modifier.height(24.dp))
+        TextButton(onClick = onSignIn, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(text = "لديّ حساب — تسجيل الدخول", color = BrandPlum, style = MaterialTheme.typography.bodyMedium)
+        }
+        Spacer(modifier = Modifier.height(8.dp))
     }
 }
