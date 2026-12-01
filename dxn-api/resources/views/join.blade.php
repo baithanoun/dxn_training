@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>انضم للفريق — {{ e($teamName) }}</title>
+    <title>انضم للفريق — {{ $teamName }}</title>
     <style>
         body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #faf7f2; color: #2b1d3a; margin: 0; padding: 24px; line-height: 1.8; }
         .wrap { max-width: 760px; margin: 0 auto; background: #fff; padding: 32px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
@@ -19,20 +19,20 @@
 </head>
 <body>
 <div class="wrap">
-    <div class="team">{{ e($teamName) }}</div>
+    <div class="team">{{ $teamName }}</div>
     @if(filled($teamTagline))
-        <div class="tagline">{{ e($teamTagline) }}</div>
+        <div class="tagline">{{ $teamTagline }}</div>
     @endif
 
     <h1>انضم إلى الفريق</h1>
 
     <div class="invite">
         <div>انضم عبر القائد</div>
-        <div class="leader-id">{{ e($dxnId) }}</div>
+        <div class="leader-id">{{ $dxnId }}</div>
     </div>
 
     @if(filled($downloadUrl))
-        <a class="download" href="{{ e($downloadUrl) }}">تحميل التطبيق</a>
+        <a class="download" href="{{ $downloadUrl }}">تحميل التطبيق</a>
     @else
         <span class="download" role="link" aria-disabled="true">تحميل التطبيق</span>
     @endif
