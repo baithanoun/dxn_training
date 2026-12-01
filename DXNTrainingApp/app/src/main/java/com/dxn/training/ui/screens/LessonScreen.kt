@@ -22,7 +22,8 @@ fun LessonScreen(
     onStartQuiz: () -> Unit,
     onFinishLesson: () -> Unit,
     onBack: () -> Unit,
-    contentRepository: ContentRepository = ContentRepository.getInstance()
+    contentRepository: ContentRepository = ContentRepository.getInstance(),
+    streak: Int = 0
 ) {
     val level = remember(levelId) { contentRepository.getLevel(levelId) }
     val cards = level?.cards ?: emptyList()
@@ -38,7 +39,7 @@ fun LessonScreen(
         ScreenHeader(
             title = level?.title ?: "درس",
             onClose = onBack,
-            streak = 5
+            streak = streak
         )
 
         if (level == null) {

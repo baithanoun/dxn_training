@@ -21,7 +21,8 @@ fun OrderSequenceScreen(
     levelId: String,
     onComplete: (List<AnswerDto>) -> Unit,
     onBack: () -> Unit,
-    contentRepository: ContentRepository = ContentRepository.getInstance()
+    contentRepository: ContentRepository = ContentRepository.getInstance(),
+    streak: Int = 0
 ) {
     val level = remember(levelId) { contentRepository.getLevel(levelId) }
     val rounds = level?.rounds ?: emptyList()
@@ -49,7 +50,7 @@ fun OrderSequenceScreen(
             .fillMaxSize()
             .background(BrandIvory)
     ) {
-        ScreenHeader(title = level.title, onClose = onBack, streak = 5)
+        ScreenHeader(title = level.title, onClose = onBack, streak = streak)
 
         Row(
             modifier = Modifier
