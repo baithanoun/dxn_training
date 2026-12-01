@@ -5,8 +5,6 @@ import {
   ChevronLeft,
   ChevronUp,
   Plus,
-  Search,
-  Filter,
   Layers,
   BookOpen,
   FileQuestion,
@@ -177,21 +175,13 @@ export default function Content() {
   }
 
   return (
-    <div className="p-8 space-y-6 h-screen flex flex-col">
-      <header className="flex items-center justify-between">
+    <div className="p-4 sm:p-8 space-y-6 lg:h-screen flex flex-col">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-brand-plum-500">المحتوى التدريبي</h1>
           <p className="text-muted-foreground">إدارة الأقسام المبنية على الحقائب التدريبية والشهادات</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" className="gap-2">
-            <Search size={16} />
-            بحث
-          </Button>
-          <Button variant="outline" className="gap-2">
-            <Filter size={16} />
-            فلتر
-          </Button>
           <Button className="gap-2" onClick={() => startCreate({ kind: "section" })}>
             <Plus size={16} />
             إضافة قسم
@@ -222,9 +212,9 @@ export default function Content() {
           )}
         </div>
       ) : (
-        <div className="flex-1 grid grid-cols-12 gap-6 min-h-0">
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-0">
           {/* Tree */}
-          <Card className="col-span-4 border-0 shadow-sm flex flex-col">
+          <Card className="lg:col-span-5 xl:col-span-4 border-0 shadow-sm flex flex-col">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg">شجرة المحتوى</CardTitle>
@@ -258,7 +248,7 @@ export default function Content() {
                       >
                         {isOpen ? <ChevronDown size={16} /> : <ChevronLeft size={16} />}
                         <Layers size={16} />
-                        <span className="truncate">{section.title}</span>
+                        <span className="line-clamp-2 break-words" title={section.title}>{section.title}</span>
                         <Badge variant={statusColors[section.status]} className="mr-auto shrink-0">
                           {statusLabel(section.status)}
                         </Badge>
@@ -366,7 +356,7 @@ export default function Content() {
           </Card>
 
           {/* Details */}
-          <Card className="col-span-8 border-0 shadow-sm flex flex-col">
+          <Card className="lg:col-span-7 xl:col-span-8 border-0 shadow-sm flex flex-col">
             <CardHeader className="pb-3 border-b border-gray-100">
               <div className="flex items-start justify-between">
                 <div>
@@ -516,7 +506,14 @@ export default function Content() {
                   setExpanded((p) => ({ ...p, [id]: true }))
                 }} />
               ) : (
-                <div className="text-center py-20 text-muted-foreground">اختر قسماً أو مهارة أو مستوى من الشجرة لعرض التفاصيل</div>
+                <div className="flex flex-col items-center justify-center gap-3 py-16 text-center text-muted-foreground">
+                  <Layers size={40} className="text-brand-plum-500/40" />
+                  <p>اختر قسماً أو مهارة أو مستوى من الشجرة لعرض التفاصيل</p>
+                  <Button variant="outline" className="gap-2" onClick={() => startCreate({ kind: "section" })}>
+                    <Plus size={16} />
+                    إضافة قسم
+                  </Button>
+                </div>
               )}
             </CardContent>
           </Card>

@@ -6,13 +6,12 @@ import {
   Award,
   TrendingUp,
   TrendingDown,
-  Send,
   Layers,
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { cn } from "@/lib/utils"
+import { cn, formatNumber } from "@/lib/utils"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import {
   LineChart,
@@ -107,10 +106,6 @@ export default function Overview() {
             <option value={30}>آخر 30 يوماً</option>
             <option value={90}>آخر 90 يوماً</option>
           </select>
-          <Button className="gap-2">
-            <Send size={16} />
-            إرسال تذكير جماعي
-          </Button>
         </div>
       </header>
 
@@ -328,7 +323,7 @@ export default function Overview() {
                         <TableCell className="font-medium">{user.name}</TableCell>
                         <TableCell>{roleLabels[user.role] ?? user.role}</TableCell>
                         <TableCell>{user.lastActive ?? "—"}</TableCell>
-                        <TableCell>{user.xp.toLocaleString("ar-SA")}</TableCell>
+                        <TableCell>{formatNumber(user.xp)}</TableCell>
                         <TableCell>
                           <Badge variant="warning">متوقف</Badge>
                         </TableCell>
