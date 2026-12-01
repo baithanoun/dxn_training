@@ -1,5 +1,8 @@
 package com.dxn.training.ui.components
 
+import androidx.compose.ui.unit.sp
+import com.dxn.training.ui.text.daysLabel
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -198,7 +201,7 @@ fun ScreenHeader(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -222,14 +225,14 @@ fun ScreenHeader(
                     .padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "🔥",
-                    color = Streak,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(end = 4.dp)
+                Icon(
+                    Icons.Rounded.LocalFireDepartment,
+                    contentDescription = null,
+                    tint = Streak,
+                    modifier = Modifier.size(18.dp).padding(end = 2.dp)
                 )
                 Text(
-                    text = "$streak أيام",
+                    text = daysLabel(streak),
                     color = Streak,
                     style = MaterialTheme.typography.bodyMedium
                 )
@@ -241,19 +244,24 @@ fun ScreenHeader(
 }
 
 @Composable
-fun AvatarPlaceholder(modifier: Modifier = Modifier, size: Int = 48) {
+fun AvatarPlaceholder(modifier: Modifier = Modifier, size: Int = 48, name: String = "") {
+    val initial = name.trim().firstOrNull()?.toString()
     Box(
         modifier = modifier
             .size(size.dp)
             .clip(CircleShape)
-            .background(Disabled),
+            .background(if (initial != null) BrandPlum50 else Disabled),
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size((size * 0.5).dp)
-                .clip(CircleShape)
-                .background(TextMuted)
-        )
+        if (initial != null) {
+            Text(initial, color = BrandPlum700, fontSize = (size * 0.42).sp)
+        } else {
+            Box(
+                modifier = Modifier
+                    .size((size * 0.5).dp)
+                    .clip(CircleShape)
+                    .background(TextMuted)
+            )
+        }
     }
 }

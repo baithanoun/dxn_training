@@ -1,5 +1,8 @@
 package com.dxn.training.ui.screens
 
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -229,7 +232,7 @@ private fun SectionCard(
                                 modifier = Modifier.size(20.dp)
                             )
                         } else if (isCompleted) {
-                            Text("✓", color = Surface, style = MaterialTheme.typography.titleLarge)
+                            Icon(Icons.Rounded.Check, contentDescription = "مكتمل", tint = Surface, modifier = Modifier.size(22.dp))
                         } else {
                             Text("${index + 1}", color = Surface, style = MaterialTheme.typography.titleMedium)
                         }
@@ -277,7 +280,7 @@ private fun SectionCard(
             if (isCompleted && isCertificateIssued) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "🎓 ${section.certificateTitle}",
+                    text = section.certificateTitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = XpText,
                     fontWeight = FontWeight.SemiBold
@@ -331,16 +334,12 @@ private fun SkillNode(
                     .background(iconColor),
                 contentAlignment = Alignment.Center
             ) {
-                val icon = when (status) {
-                    LevelStatus.COMPLETED -> "✓"
-                    LevelStatus.UNLOCKED -> ">"
-                    LevelStatus.LOCKED -> "L"
+                val (icon, label) = when (status) {
+                    LevelStatus.COMPLETED -> Icons.Rounded.Check to "مكتمل"
+                    LevelStatus.UNLOCKED -> Icons.Rounded.PlayArrow to "متاح"
+                    LevelStatus.LOCKED -> Icons.Rounded.Lock to "مقفل"
                 }
-                Text(
-                    text = icon,
-                    color = Surface,
-                    style = MaterialTheme.typography.bodyLarge
-                )
+                Icon(icon, contentDescription = label, tint = Surface, modifier = Modifier.size(22.dp))
             }
             Spacer(modifier = Modifier.width(12.dp))
             Text(

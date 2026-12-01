@@ -1,5 +1,9 @@
 package com.dxn.training.ui.screens
 
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.rounded.WorkspacePremium
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -81,7 +85,7 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                AvatarPlaceholder(size = 90)
+                AvatarPlaceholder(size = 90, name = user.fullName)
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = user.fullName.ifBlank { "..." },
@@ -103,9 +107,9 @@ fun ProfileScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
-            StatBox(value = user.currentStreak.toString(), label = "Streak", icon = "★")
-            StatBox(value = user.totalXp.toString(), label = "XP", icon = "●")
-            StatBox(value = certificates.size.toString(), label = "شهادة", icon = "▮")
+            StatBox(value = user.currentStreak.toString(), label = "أيام متتالية", icon = Icons.Rounded.LocalFireDepartment, tint = Streak)
+            StatBox(value = user.totalXp.toString(), label = "XP", icon = Icons.Rounded.Bolt, tint = Xp)
+            StatBox(value = certificates.size.toString(), label = "شهادة", icon = Icons.Rounded.WorkspacePremium, tint = Leaf)
         }
 
         DxCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -406,7 +410,7 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun StatBox(value: String, label: String, icon: String) {
+private fun StatBox(value: String, label: String, icon: ImageVector, tint: androidx.compose.ui.graphics.Color) {
     Card(
         modifier = Modifier.size(100.dp, 90.dp),
         shape = RoundedCornerShape(12.dp),
@@ -417,11 +421,7 @@ private fun StatBox(value: String, label: String, icon: String) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                text = icon,
-                color = Xp,
-                style = MaterialTheme.typography.bodyLarge
-            )
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodyLarge,

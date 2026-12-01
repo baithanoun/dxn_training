@@ -1,5 +1,15 @@
 package com.dxn.training.ui.components
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.WorkspacePremium
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -18,22 +28,22 @@ import com.dxn.training.ui.theme.XpContainer
 import com.dxn.training.ui.theme.XpText
 
 internal data class BadgePresentation(
-    val icon: String,
+    val icon: ImageVector,
     val maleLabel: String,
     val femaleLabel: String
 )
 
 /** Single source of truth for the three server-computed badge ids (D5 option أ). */
 internal fun badgePresentation(id: String): BadgePresentation? = when (id) {
-    "first_section" -> BadgePresentation("🎓", "أول قسم", "أول قسم")
-    "streak_7" -> BadgePresentation("🔥", "سلسلة ٧ أيام", "سلسلة ٧ أيام")
-    "all_complete" -> BadgePresentation("★", "إكمال كامل", "إكمال كامل")
+    "first_section" -> BadgePresentation(Icons.Rounded.WorkspacePremium, "أول قسم", "أول قسم")
+    "streak_7" -> BadgePresentation(Icons.Rounded.LocalFireDepartment, "سلسلة ٧ أيام", "سلسلة ٧ أيام")
+    "all_complete" -> BadgePresentation(Icons.Rounded.EmojiEvents, "إكمال كامل", "إكمال كامل")
     else -> null
 }
 
 @Composable
 fun BadgeChips(badgeIds: List<String>, modifier: Modifier = Modifier) {
-    val badges = badgeIds.mapNotNull(::badgePresentation)
+    val badges = badgeIds.mapNotNull { id -> badgePresentation(id)?.let { id to it } }
     if (badges.isEmpty()) {
         Text(
             text = g("لا توجد أوسمة بعد", "لا توجد أوسمة بعد"),
@@ -45,18 +55,25 @@ fun BadgeChips(badgeIds: List<String>, modifier: Modifier = Modifier) {
     }
 
     Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        badges.forEach { badge ->
-            val isCompletion = badge.icon == "★"
+        badges.forEach { (id, badge) ->
+            val isCompletion = id == "all_complete"
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = if (isCompletion) XpContainer else BrandPlum50
             ) {
-                Text(
-                    text = "${badge.icon} ${g(badge.maleLabel, badge.femaleLabel)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (isCompletion) XpText else BrandPlum700,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                )
+                val tint = if (isCompletion) XpText else BrandPlum700
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(badge.icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = g(badge.maleLabel, badge.femaleLabel),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = tint
+                    )
+                }
             }
         }
     }

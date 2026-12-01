@@ -1,5 +1,6 @@
 package com.dxn.training.ui.screens
 
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -115,7 +116,7 @@ fun OnboardingScreen(page: Int, config: AppConfigResponse, onNext: () -> Unit) {
             ) {
                 if (page == 2) {
                     Box(modifier = Modifier.size(120.dp), contentAlignment = Alignment.Center) {
-                        Text(text = "★", style = MaterialTheme.typography.displayLarge, color = Xp)
+                        Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = Xp, modifier = Modifier.size(96.dp))
                     }
                 } else {
                     Row {

@@ -1,5 +1,8 @@
 package com.dxn.training.ui.screens
 
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -281,10 +284,11 @@ private fun ResultBadge(passed: Boolean) {
             .background(if (passed) LeafContainer else ErrorContainer),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = "★",
-            style = MaterialTheme.typography.displayLarge,
-            color = if (passed) LeafText else Error
+        Icon(
+            imageVector = if (passed) Icons.Rounded.EmojiEvents else Icons.Rounded.Refresh,
+            contentDescription = if (passed) "ناجح" else "حاول مجدداً",
+            tint = if (passed) LeafText else Error,
+            modifier = Modifier.size(56.dp)
         )
     }
 }

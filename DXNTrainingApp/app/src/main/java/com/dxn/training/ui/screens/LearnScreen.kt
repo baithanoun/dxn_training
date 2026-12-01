@@ -1,5 +1,8 @@
 package com.dxn.training.ui.screens
 
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -142,7 +145,7 @@ private fun LevelRow(
                 )
             }
             when (status) {
-                LevelStatus.COMPLETED -> Text("✓", color = LeafText)
+                LevelStatus.COMPLETED -> Icon(Icons.Rounded.CheckCircle, contentDescription = "مكتمل", tint = Leaf)
                 LevelStatus.UNLOCKED -> Button(
                     onClick = onClick,
                     modifier = Modifier.defaultMinSize(minWidth = 88.dp, minHeight = 48.dp),
@@ -150,7 +153,7 @@ private fun LevelRow(
                 ) {
                     Text(g("ابدأ", "ابدئي"), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                 }
-                LevelStatus.LOCKED -> Text("L", color = Locked)
+                LevelStatus.LOCKED -> Icon(Icons.Rounded.Lock, contentDescription = "مقفل", tint = Locked)
             }
         }
     }
