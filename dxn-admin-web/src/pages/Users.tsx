@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { api, ApiError, TOKEN_KEY } from "@/lib/api"
-import { cn } from "@/lib/utils"
+import { cn, formatNumber } from "@/lib/utils"
 import type {
   AdminUser,
   AdminUserDetail,
@@ -63,6 +63,8 @@ function errMessage(e: unknown) {
 // Same active/inactive/disabled split the API uses for status filtering and CSV export.
 function statusOf(u: AdminUser): { label: string; variant: StatusVariant } {
   if (!u.isActive) return { label: "معطّل", variant: "muted" }
+  // Admins do not train, so "stopped" would be misleading.
+  if (u.role === "ADMIN") return { label: "—", variant: "muted" }
   const cutoff = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
   if (u.lastActivityDate && u.lastActivityDate >= cutoff) return { label: "نشط", variant: "success" }
   return { label: "متوقف", variant: "warning" }
@@ -238,7 +240,7 @@ export default function Users() {
             setPage(1)
           }}
         >
-          <option value="">الكل</option>
+          <option value="">كل الأدوار</option>
           <option value="trainee">متدرب</option>
           <option value="leader">قائد</option>
           <option value="admin">مدير</option>
@@ -252,7 +254,7 @@ export default function Users() {
             setPage(1)
           }}
         >
-          <option value="">الكل</option>
+          <option value="">كل الحالات</option>
           <option value="active">نشط</option>
           <option value="inactive">متوقف</option>
           <option value="disabled">معطّل</option>
@@ -266,7 +268,7 @@ export default function Users() {
             setPage(1)
           }}
         >
-          <option value="">الكل</option>
+          <option value="">كل الأجناس</option>
           <option value="male">ذكر</option>
           <option value="female">أنثى</option>
         </select>
@@ -309,7 +311,7 @@ export default function Users() {
                     </TableCell>
                     <TableCell>{genderLabel(user.gender)}</TableCell>
                     <TableCell>{user.leaderName ?? "—"}</TableCell>
-                    <TableCell>{user.totalXp.toLocaleString("ar-SA")}</TableCell>
+                    <TableCell>{formatNumber(user.totalXp)}</TableCell>
                     <TableCell>{user.lastActivityDate ?? "—"}</TableCell>
                     <TableCell>
                       <Badge variant={status.variant}>{status.label}</Badge>
@@ -617,7 +619,7 @@ function UserPanel({
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">إجمالي XP</span>
-            <span className="font-medium">{detail.totalXp.toLocaleString("ar-SA")}</span>
+            <span className="font-medium">{formatNumber(detail.totalXp)}</span>
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-muted-foreground">الـ Streak الحالي</span>
