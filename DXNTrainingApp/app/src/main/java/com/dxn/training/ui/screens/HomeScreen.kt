@@ -172,8 +172,8 @@ private fun DailyProgressCard(uiState: HomeViewModel.HomeUiState) {
         DxProgressBar(progress = fraction, color = Leaf)
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "${uiState.completedLevels} من ${uiState.totalLevels} مستوى  ·  " +
-                "${daysLabel(uiState.streak)} متتالية  ·  ${uiState.totalXp} XP",
+            text = "المستويات: ${uiState.completedLevels} من ${uiState.totalLevels}  ·  " +
+                "السلسلة: ${daysLabel(uiState.streak)}  ·  ${uiState.totalXp} نقطة",
             style = MaterialTheme.typography.bodyMedium,
             color = TextMuted
         )
