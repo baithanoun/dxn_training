@@ -28,8 +28,8 @@ Branch `feat/plan8-ui-ux` (worktree `D:\webserver\appp-plan8`), based on local `
 - Admin web: `npm run build` pass; `npm run lint` — no new warnings (pre-existing set-state-in-effect warnings in Users/Content remain).
 - API: no changes in this branch; suite not re-run.
 - Browser (local Vite + local API, SQLite scratch DB): 375px — no horizontal scroll on Overview, Content, Scenario, Users, Teams, Analytics, Settings; drawer opens/closes on navigation. 1024px — fixed sidebar, no top bar.
-- Emulator check of the Android changes (light/dark, keyboards): **NOT RUN**.
+- Emulator (2026-12-02, system dark mode on, local API): onboarding, login (keyboard scroll, eye toggle), home, lesson without image, quiz, result, Back → home, profile — all light and correct. Found and fixed a bidi bug in the progress line (d2cfa8d). Registration form and gesture vs 3-button nav: NOT RUN.
 
 ## Waiting on owner
-- Release 1.2.2 (versionCode 8) after an emulator check.
+- Release 1.2.2 (versionCode 8) built and committed (9f526a4): same signing cert as 1.2.1; upgrade from 1.2.1 installs on the emulator. Goes live only after push + DockHosting redeploy.
 - Push/merge of this branch and of local main commits 1f7844b, 4cda39a.
