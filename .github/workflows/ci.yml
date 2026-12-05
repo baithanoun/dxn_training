@@ -25,6 +25,8 @@ jobs:
         run: |
           cp .env.example .env
           php artisan key:generate
+      - name: Check formatting
+        run: vendor/bin/pint --test
       - name: Run tests
         run: php artisan test
 
@@ -49,6 +51,10 @@ jobs:
         run: npm run build
       - name: Lint
         run: npm run lint
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Run E2E tests
+        run: npx playwright test
 
   android:
     name: Android (debug)
@@ -63,9 +69,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: Make gradlew executable
         run: chmod +x DXNTrainingApp/gradlew
-      - name: Build debug APK
+      - name: Build and test debug
         working-directory: DXNTrainingApp
-        run: ./gradlew :app:assembleDebug
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug
 
   docker:
     name: Docker image (build only)
