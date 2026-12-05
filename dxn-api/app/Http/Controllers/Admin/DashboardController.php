@@ -8,11 +8,13 @@ use App\Models\Certificate;
 use App\Models\GameRound;
 use App\Models\Level;
 use App\Models\Section;
+use App\Models\Skill;
 use App\Models\User;
 use App\Models\UserLevelProgress;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 
 class DashboardController extends Controller
 {
@@ -20,14 +22,41 @@ class DashboardController extends Controller
     {
         $from = $request->input('from', now()->subDays(30)->toDateString());
         $to = $request->input('to', now()->toDateString());
+
+        return response()->json(Cache::remember(
+            "dashboard:overview:{$from}:{$to}",
+            now()->addSeconds(120),
+            fn (): array => $this->overviewData($from, $to),
+        ));
+    }
+
+    private function overviewData(string $from, string $to): array
+    {
         $days = (int) abs(now()->parse($from)->diffInDays(now()->parse($to)));
         $prevTo = now()->parse($from)->subDay()->toDateString();
         $prevFrom = now()->parse($from)->subDays($days + 1)->toDateString();
 
-        // Stats
-        $trainees = User::where('role', 'trainee')->get();
-        $avgCompletion = $trainees->count() > 0 ? round($trainees->avg(fn ($u) => app(\App\Services\ProgressService::class)->completionPercent($u)), 1) : 0;
-        $avgStreak = $trainees->count() > 0 ? round($trainees->avg('current_streak'), 1) : 0;
+        // Stats: aggregate completion and streak in SQL instead of one or two queries per trainee.
+        $traineeCount = User::where('role', 'trainee')->count();
+        $publishedLevelCount = Level::where('status', 'published')->count();
+        $avgStreak = $traineeCount > 0 ? round((float) User::where('role', 'trainee')->avg('current_streak'), 1) : 0;
+
+        $avgCompletion = 0;
+        if ($traineeCount > 0 && $publishedLevelCount > 0) {
+            $completedByUser = UserLevelProgress::query()
+                ->join('users', 'users.id', '=', 'user_level_progress.user_id')
+                ->where('users.role', 'trainee')
+                ->where('user_level_progress.status', 'completed')
+                ->selectRaw('user_level_progress.user_id, COUNT(*) as aggregate')
+                ->groupBy('user_level_progress.user_id')
+                ->pluck('aggregate', 'user_level_progress.user_id');
+
+            $sum = 0;
+            foreach ($completedByUser as $completed) {
+                $sum += round((int) $completed / $publishedLevelCount * 100);
+            }
+            $avgCompletion = round($sum / $traineeCount, 1);
+        }
 
         // shortcut: completion/streak are current snapshots with no stored history, so the previous
         // period reuses their current averages; when to upgrade: persist per-trainee progress snapshots.
@@ -49,8 +78,8 @@ class DashboardController extends Controller
 
         $statMeta = [
             ['title' => 'المستخدمون النشطون اليوم', 'format' => fn ($v) => $v, 'icon' => 'Users'],
-            ['title' => 'معدل الإكمال العام', 'format' => fn ($v) => $v . '%', 'icon' => 'BarChart3'],
-            ['title' => 'متوسط طول الـ Streak', 'format' => fn ($v) => $v . ' يوم', 'icon' => 'Flame'],
+            ['title' => 'معدل الإكمال العام', 'format' => fn ($v) => $v.'%', 'icon' => 'BarChart3'],
+            ['title' => 'متوسط طول الـ Streak', 'format' => fn ($v) => $v.' يوم', 'icon' => 'Flame'],
             ['title' => 'الشهادات الصادرة اليوم', 'format' => fn ($v) => $v, 'icon' => 'Award'],
         ];
 
@@ -68,26 +97,63 @@ class DashboardController extends Controller
             ];
         }
 
-        // Activity per day
+        // Activity per day: two grouped queries for the whole window instead of two per day.
+        $rangeStart = Carbon::parse($from)->startOfDay();
+        $rangeEnd = Carbon::parse($to)->endOfDay();
+        $sessionsByDay = AnalyticsEvent::where('event_name', 'app_opened')
+            ->whereBetween('created_at', [$rangeStart, $rangeEnd])
+            ->selectRaw('DATE(created_at) as day, COUNT(*) as aggregate')
+            ->groupBy('day')
+            ->pluck('aggregate', 'day');
+        $activeByDay = AnalyticsEvent::whereBetween('created_at', [$rangeStart, $rangeEnd])
+            ->whereNotNull('user_id')
+            ->selectRaw('DATE(created_at) as day, COUNT(DISTINCT user_id) as aggregate')
+            ->groupBy('day')
+            ->pluck('aggregate', 'day');
+
         $activity = [];
         $period = new \DatePeriod(new \DateTime($from), new \DateInterval('P1D'), (new \DateTime($to))->modify('+1 day'));
         foreach ($period as $date) {
             $d = $date->format('Y-m-d');
-            $sessions = AnalyticsEvent::where('event_name', 'app_opened')->whereDate('created_at', $d)->count();
-            $activeUsers = AnalyticsEvent::whereDate('created_at', $d)->distinct('user_id')->count('user_id');
-            $activity[] = ['date' => $d, 'sessions' => $sessions, 'activeUsers' => $activeUsers];
+            $activity[] = [
+                'date' => $d,
+                'sessions' => (int) ($sessionsByDay[$d] ?? 0),
+                'activeUsers' => (int) ($activeByDay[$d] ?? 0),
+            ];
         }
 
-        // Failed skills (top 5)
+        // Failed skills (top 5): one grouped query over published levels.
+        $levelSkillIds = Level::query()
+            ->join('skills', 'skills.id', '=', 'levels.skill_id')
+            ->where('skills.status', 'published')
+            ->where('levels.status', 'published')
+            ->select('levels.id as level_id', 'skills.id as skill_id')
+            ->pluck('skill_id', 'level_id');
+        $eventCounts = AnalyticsEvent::query()
+            ->whereIn('level_id', $levelSkillIds->keys())
+            ->whereIn('event_name', ['level_completed', 'level_failed'])
+            ->selectRaw('level_id, event_name, COUNT(*) as aggregate')
+            ->groupBy('level_id', 'event_name')
+            ->get();
+
+        $perSkill = [];
+        foreach ($eventCounts as $row) {
+            $skillId = $levelSkillIds[$row->level_id] ?? null;
+            if ($skillId !== null) {
+                $perSkill[$skillId][$row->event_name] = (int) $row->aggregate;
+            }
+        }
+        $skillTitles = Skill::where('status', 'published')->pluck('title', 'id');
         $failedSkills = [];
-        $skills = \App\Models\Skill::where('status', 'published')->get();
-        foreach ($skills as $skill) {
-            $levelIds = $skill->levels()->where('status', 'published')->pluck('id');
-            $completed = AnalyticsEvent::whereIn('level_id', $levelIds)->where('event_name', 'level_completed')->count();
-            $failed = AnalyticsEvent::whereIn('level_id', $levelIds)->where('event_name', 'level_failed')->count();
+        foreach ($perSkill as $skillId => $counts) {
+            $completed = $counts['level_completed'] ?? 0;
+            $failed = $counts['level_failed'] ?? 0;
             $total = $completed + $failed;
             if ($total > 0) {
-                $failedSkills[] = ['name' => $skill->title, 'failureRate' => round($failed / $total * 100)];
+                $failedSkills[] = [
+                    'name' => $skillTitles[$skillId] ?? '',
+                    'failureRate' => round($failed / $total * 100),
+                ];
             }
         }
         usort($failedSkills, fn ($a, $b) => $b['failureRate'] <=> $a['failureRate']);
@@ -97,7 +163,7 @@ class DashboardController extends Controller
         $inactiveUsers = User::where('role', 'trainee')
             ->where(function ($q) {
                 $q->whereNull('last_activity_date')
-                  ->orWhere('last_activity_date', '<', now()->subDays(3)->toDateString());
+                    ->orWhere('last_activity_date', '<', now()->subDays(3)->toDateString());
             })
             ->orderBy('last_activity_date')
             ->limit(10)
@@ -110,43 +176,65 @@ class DashboardController extends Controller
                 'role' => strtoupper($u->role),
             ])->values()->toArray();
 
-        // Certificates by section
-        $certificatesBySection = [];
-        foreach (Section::where('status', 'published')->get() as $s) {
-            $certificatesBySection[] = [
-                'sectionId' => (string) $s->id,
-                'title' => $s->title,
-                'issuedCount' => Certificate::where('section_id', $s->id)->count(),
-            ];
-        }
+        // Load published sections once, then use grouped counts for certificates and bags.
+        $sections = Section::where('status', 'published')
+            ->orderBy('order_index')
+            ->with(['skills' => fn ($q) => $q->with(['levels' => fn ($q2) => $q2->where('status', 'published')])])
+            ->get();
 
-        // Bags progress
+        $certificateCounts = Certificate::query()
+            ->selectRaw('section_id, COUNT(*) as aggregate')
+            ->groupBy('section_id')
+            ->pluck('aggregate', 'section_id');
+        $certificatesBySection = $sections->map(fn (Section $section) => [
+            'sectionId' => (string) $section->id,
+            'title' => $section->title,
+            'issuedCount' => (int) ($certificateCounts[$section->id] ?? 0),
+        ])->values()->toArray();
+
+        $completedBySection = UserLevelProgress::query()
+            ->join('levels', 'levels.id', '=', 'user_level_progress.level_id')
+            ->join('skills', 'skills.id', '=', 'levels.skill_id')
+            ->where('user_level_progress.status', 'completed')
+            ->where('levels.status', 'published')
+            ->selectRaw('skills.section_id as section_id, COUNT(*) as aggregate')
+            ->groupBy('skills.section_id')
+            ->pluck('aggregate', 'section_id');
+
         $bagsProgress = [];
-        foreach (Section::where('status', 'published')->get() as $s) {
-            $levels = $s->skills()->with('levels')->get()->flatMap(fn ($sk) => $sk->levels)->filter(fn ($l) => $l->status === 'published');
-            $total = $levels->count();
-            $completed = $total > 0 ? UserLevelProgress::whereIn('level_id', $levels->pluck('id'))->where('status', 'completed')->count() : 0;
-            $percent = $total > 0 ? (int) round($completed / ($total * max(1, User::where('role', 'trainee')->count())) * 100) : 0;
+        foreach ($sections as $section) {
+            $total = $section->skills->sum(fn ($skill) => $skill->levels->count());
+            $completed = (int) ($completedBySection[$section->id] ?? 0);
+            $percent = $total > 0 ? (int) round($completed / ($total * max(1, $traineeCount)) * 100) : 0;
             $bagsProgress[] = [
-                'sectionId' => (string) $s->id,
-                'title' => $s->title,
+                'sectionId' => (string) $section->id,
+                'title' => $section->title,
                 'percent' => min(100, $percent),
             ];
         }
 
-        return response()->json([
+        return [
             'stats' => $stats,
             'activity' => $activity,
             'failedSkills' => $failedSkills,
             'inactiveUsers' => $inactiveUsers,
             'certificatesBySection' => $certificatesBySection,
             'bagsProgress' => $bagsProgress,
-        ]);
+        ];
     }
 
     public function analytics(Request $request)
     {
-        return response()->json($this->analyticsData($request));
+        $cacheKey = 'dashboard:analytics:'.md5(json_encode([
+            $request->input('from'), $request->input('to'),
+            $request->input('sectionId'), $request->input('leaderId'),
+        ]));
+
+        return response()->json(Cache::remember(
+            $cacheKey,
+            now()->addSeconds(60),
+            fn (): array => $this->analyticsData($request),
+        ));
     }
 
     public function analyticsExport(Request $request)
@@ -162,7 +250,7 @@ class DashboardController extends Controller
                 $this->csvSafe($question['id']),
                 $this->csvSafe($question['question']),
                 $this->csvSafe((string) $question['attempts']),
-                $this->csvSafe($question['errorRate'] . '%'),
+                $this->csvSafe($question['errorRate'].'%'),
                 $this->csvSafe($question['avgTime']),
                 '',
             ]);
@@ -185,10 +273,15 @@ class DashboardController extends Controller
 
     public function certificates()
     {
+        $counts = Certificate::query()
+            ->selectRaw('section_id, COUNT(*) as aggregate')
+            ->groupBy('section_id')
+            ->pluck('aggregate', 'section_id');
+
         $certificates = Section::orderBy('order_index')->get()->map(fn (Section $section) => [
             'sectionId' => (string) $section->id,
             'title' => $section->title,
-            'issuedCount' => Certificate::where('section_id', $section->id)->count(),
+            'issuedCount' => (int) ($counts[$section->id] ?? 0),
             'isActive' => $section->status === 'published',
         ])->values();
 
@@ -290,7 +383,7 @@ class DashboardController extends Controller
             $query->whereIn('user_id', User::where('sponsor_id', $leaderId)->pluck('id'));
         }
 
-        return $query->get();
+        return $query->get(['user_id', 'event_name', 'level_id', 'payload', 'created_at']);
     }
 
     /** Global order rank per level id; optionally restricted to one section. */
@@ -332,7 +425,7 @@ class DashboardController extends Controller
             if ($event->event_name !== 'question_answered' || ! is_numeric($event->payload['timeMs'] ?? null)) {
                 continue;
             }
-            $key = ($event->user_id ?? 'anon') . ':' . ($event->level_id ?? 'none');
+            $key = ($event->user_id ?? 'anon').':'.($event->level_id ?? 'none');
             $sessions[$key] = ($sessions[$key] ?? 0) + (float) $event->payload['timeMs'];
         }
         $averageTime = count($sessions) > 0 ? array_sum($sessions) / count($sessions) / 1000 : null;
@@ -397,8 +490,13 @@ class DashboardController extends Controller
         // when to upgrade: when cohorts must include registrations older than the selected range.
         $users = User::whereBetween('created_at', [$from, $to])->get(['id', 'created_at']);
         $activeDays = [];
-        foreach (AnalyticsEvent::whereBetween('created_at', [$from, $to])->get(['user_id', 'created_at']) as $event) {
-            $activeDays[$event->user_id][$event->created_at->toDateString()] = true;
+        $activeRows = AnalyticsEvent::whereBetween('created_at', [$from, $to])
+            ->whereNotNull('user_id')
+            ->selectRaw('user_id, DATE(created_at) as day')
+            ->distinct()
+            ->get();
+        foreach ($activeRows as $event) {
+            $activeDays[$event->user_id][$event->day] = true;
         }
 
         $result = [];
@@ -411,7 +509,7 @@ class DashboardController extends Controller
                 return isset($activeDays[$u->id][$target]);
             })->count();
             $result[] = [
-                'day' => 'اليوم ' . $day,
+                'day' => 'اليوم '.$day,
                 'rate' => $cohort->count() > 0 ? round($kept / $cohort->count() * 100) : 0,
             ];
         }
@@ -421,12 +519,12 @@ class DashboardController extends Controller
 
     private function percent(float $value): string
     {
-        return round($value) . '%';
+        return round($value).'%';
     }
 
     private function formatSeconds(float $seconds): string
     {
-        return (int) round($seconds) . ' ث';
+        return (int) round($seconds).' ث';
     }
 
     /** Neutralize spreadsheet formula injection before fputcsv quotes the cell. */
@@ -434,6 +532,6 @@ class DashboardController extends Controller
     {
         $value = $v ?? '';
 
-        return $value !== '' && str_contains('=+-@', $value[0]) ? "'" . $value : $value;
+        return $value !== '' && str_contains('=+-@', $value[0]) ? "'".$value : $value;
     }
 }
