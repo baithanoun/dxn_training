@@ -82,7 +82,7 @@ export default function AdminLayout() {
 
         <div className="px-4 py-4 border-b border-gray-100">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-brand-rose-600/20 text-brand-rose-600 flex items-center justify-center font-bold">{user?.fullName.charAt(0)}</div>
+            <div className="w-10 h-10 rounded-full bg-brand-rose-600/20 text-brand-rose-600 flex items-center justify-center font-bold">{user?.fullName?.charAt(0) ?? ""}</div>
             <div>
               <p className="text-sm font-semibold">{user?.fullName}</p>
               <p className="text-xs text-muted-foreground">مدير</p>
