@@ -28,4 +28,3 @@ mysqldump \
   "$DB_DATABASE" | gzip > "$OUT_FILE"
 
 echo "Backup written to $OUT_FILE"
-```
