@@ -1,6 +1,7 @@
 package com.dxn.training.data.repository
 
 import android.util.Log
+import com.dxn.training.data.local.ContentCache
 import com.dxn.training.data.local.SessionStore
 import com.dxn.training.data.model.*
 import com.dxn.training.data.remote.ApiClient
@@ -9,7 +10,9 @@ import com.dxn.training.data.remote.AnswerDto
 import com.dxn.training.data.remote.LevelCompletionRequest
 import com.dxn.training.data.remote.LevelCompletionResponse
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 private const val TAG = "ContentRepository"
@@ -24,7 +27,8 @@ sealed class CompletionResult {
 class ContentRepository private constructor(
     private val api: ApiService,
     private val sessionStore: SessionStore?,
-    private val userRepository: UserRepository
+    private val userRepository: UserRepository,
+    private val contentCache: ContentCache? = null
 ) {
     companion object {
         @Volatile
@@ -33,13 +37,15 @@ class ContentRepository private constructor(
         fun getInstance(
             api: ApiService? = null,
             sessionStore: SessionStore? = ApiClient.getSessionStore(),
-            userRepository: UserRepository? = null
+            userRepository: UserRepository? = null,
+            contentCache: ContentCache? = null
         ): ContentRepository {
             return instance ?: synchronized(this) {
                 instance ?: ContentRepository(
                     api = api ?: ApiClient.api,
                     sessionStore = sessionStore ?: ApiClient.getSessionStore(),
-                    userRepository = userRepository ?: UserRepository()
+                    userRepository = userRepository ?: UserRepository(),
+                    contentCache = contentCache
                 ).also { instance = it }
             }
         }
@@ -117,13 +123,17 @@ class ContentRepository private constructor(
             if (sectionsResponse.isSuccessful) {
                 val body = sectionsResponse.body()
                 if (body != null && body.isNotEmpty()) {
-                    _sections.value = body.map { it.toDomain() }
+                    val sections = body.map { it.toDomain() }
+                    _sections.value = sections
                     sectionsLoadedFromNetwork = true
+                    withContext(Dispatchers.IO) { contentCache?.save(sections) }
                 } else {
                     Log.w(TAG, "getSectionsTree returned empty body; keeping local sections")
                 }
             } else {
-                logError("getSectionsTree", sectionsResponse.code())
+                Log.w(TAG, "getSectionsTree failed with HTTP ${sectionsResponse.code()}")
+                _lastError.value = loadCachedSections()
+                    ?: "خطأ في الخادم (${sectionsResponse.code()}). يُعرض المحتوى التجريبي."
             }
 
             // 2) تقدم المستويات — استبدال كامل بحالة السيرفر
@@ -155,7 +165,8 @@ class ContentRepository private constructor(
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Network error while loading content", e)
-            _lastError.value = "تعذر الاتصال بالخادم. يُعرض المحتوى المحلي كاحتياط."
+            _lastError.value = loadCachedSections()
+                ?: "تعذر الاتصال بالخادم. يُعرض المحتوى التجريبي كاحتياط."
         } finally {
             _isLoading.value = false
         }
@@ -209,6 +220,17 @@ class ContentRepository private constructor(
     }
 
     // ===================  مساعدون  ===================
+
+    /**
+     * يعرض آخر محتوى ناجح محفوظ على القرص عند انقطاع الشبكة.
+     * @return رسالة للمستخدم، أو null إن لم يوجد كاش فيُستخدم المحتوى التجريبي.
+     */
+    private suspend fun loadCachedSections(): String? {
+        val cached = withContext(Dispatchers.IO) { contentCache?.load() } ?: return null
+        _sections.value = cached
+
+        return "تعذر الاتصال بالخادم. يُعرض آخر محتوى تم تحميله."
+    }
 
     private fun logError(endpoint: String, code: Int) {
         Log.w(TAG, "$endpoint failed with HTTP $code")

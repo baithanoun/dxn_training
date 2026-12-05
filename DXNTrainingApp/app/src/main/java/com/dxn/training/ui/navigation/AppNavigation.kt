@@ -22,6 +22,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.dxn.training.data.local.ContentCache
 import com.dxn.training.data.local.SessionStore
 import com.dxn.training.data.remote.ApiClient
 import com.dxn.training.data.remote.ApiService
@@ -112,7 +113,8 @@ fun AppNavigation(
     val api = ApiClient.api
     val sessionStore = remember { ApiClient.getSessionStore() ?: SessionStore(context.applicationContext) }
     val userRepository = remember { UserRepository(api) }
-    val contentRepository = remember { ContentRepository.getInstance(api, sessionStore, userRepository) }
+    val contentCache = remember { ContentCache(context.applicationContext) }
+    val contentRepository = remember { ContentRepository.getInstance(api, sessionStore, userRepository, contentCache) }
     val appConfigRepository = remember { AppConfigRepository(ApiClient.api, context.applicationContext) }
     var appConfig by remember { mutableStateOf<AppConfigResponse?>(null) }
     val completionViewModel: CompletionViewModel = viewModel(
