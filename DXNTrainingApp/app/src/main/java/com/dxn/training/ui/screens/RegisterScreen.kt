@@ -134,10 +134,10 @@ fun RegisterScreen(
             )
         }
 
-        error?.takeIf { it.field == null || it.field in setOf("gender", "acceptTerms") }?.let { error ->
+        error?.takeIf { it.field == null || it.field in setOf("gender", "acceptTerms") }?.let { fieldError ->
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = error.message,
+                text = fieldError.message,
                 color = Error,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center
