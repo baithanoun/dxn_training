@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class Setting extends Model
 {
+    private const CACHE_KEY = 'settings:all';
+
     public const DEFAULTS = [
         'app_name' => 'حكاية تميّز',
         'team_name' => 'حكاية تميّز',
@@ -43,10 +46,32 @@ class Setting extends Model
         'value' => 'json',
     ];
 
+    protected static function booted(): void
+    {
+        // Invalidate the settings cache whenever a row changes.
+        static::saved(fn () => Cache::forget(self::CACHE_KEY));
+        static::deleted(fn () => Cache::forget(self::CACHE_KEY));
+    }
+
+    /**
+     * Every stored setting as key => decoded value, loaded once per cache window.
+     *
+     * @return array<string, mixed>
+     */
+    public static function values(): array
+    {
+        return Cache::rememberForever(self::CACHE_KEY, function (): array {
+            return static::query()
+                ->get(['key', 'value'])
+                ->mapWithKeys(fn (self $setting): array => [$setting->key => $setting->value])
+                ->all();
+        });
+    }
+
     public static function get(string $key, mixed $default = null): mixed
     {
-        $row = static::find($key);
+        $values = static::values();
 
-        return $row ? $row->value : $default;
+        return array_key_exists($key, $values) ? $values[$key] : $default;
     }
 }

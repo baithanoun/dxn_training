@@ -36,8 +36,9 @@ class SettingsController extends Controller
     public function index()
     {
         $out = [];
+        $stored = Setting::values();
         foreach (Setting::DEFAULTS as $key => $default) {
-            $out[$key] = Setting::get($key, $default);
+            $out[$key] = array_key_exists($key, $stored) ? $stored[$key] : $default;
         }
 
         return response()->json($out);
