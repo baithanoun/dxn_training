@@ -28,11 +28,15 @@ class Setting extends Model
         'notify_leaders' => true,
         'session_minutes' => 60,
         'quiz_rate_limit_per_minute' => 10,
+        'analytics_retention_days' => 180,
     ];
 
     protected $primaryKey = 'key';
+
     public $incrementing = false;
+
     protected $keyType = 'string';
+
     protected $fillable = ['key', 'value'];
 
     protected $casts = [
@@ -42,6 +46,7 @@ class Setting extends Model
     public static function get(string $key, mixed $default = null): mixed
     {
         $row = static::find($key);
+
         return $row ? $row->value : $default;
     }
 }

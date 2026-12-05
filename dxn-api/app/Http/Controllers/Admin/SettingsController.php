@@ -30,6 +30,7 @@ class SettingsController extends Controller
         'notify_leaders' => 'boolean',
         'session_minutes' => 'integer|min:15|max:1440',
         'quiz_rate_limit_per_minute' => 'integer|min:1|max:120',
+        'analytics_retention_days' => 'integer|min:7|max:3650',
     ];
 
     public function index()
@@ -38,6 +39,7 @@ class SettingsController extends Controller
         foreach (Setting::DEFAULTS as $key => $default) {
             $out[$key] = Setting::get($key, $default);
         }
+
         return response()->json($out);
     }
 
@@ -57,6 +59,7 @@ class SettingsController extends Controller
         foreach ($data as $key => $value) {
             Setting::updateOrCreate(['key' => $key], ['value' => $value]);
         }
+
         return response()->json(['message' => 'تم حفظ الإعدادات']);
     }
 }
