@@ -12,3 +12,8 @@ Artisan::command('inspire', function () {
 Schedule::command('analytics:prune')
     ->daily()
     ->withoutOverlapping();
+
+// The audit trail is kept for a year; older entries are no longer actionable.
+Schedule::command('audit:prune')
+    ->daily()
+    ->withoutOverlapping();

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\ContentTreeController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\LevelController;
@@ -44,7 +45,8 @@ Route::middleware('auth:sanctum')->group(function () {
     });
 });
 
-Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(function () {
+Route::middleware(['auth:sanctum', 'role:admin', 'audit'])->prefix('admin')->group(function () {
+    Route::get('audit-logs', [AuditLogController::class, 'index']);
     Route::get('users/export', [UserController::class, 'export']);
     Route::apiResource('users', UserController::class)->only(['index', 'show', 'store', 'update']);
     Route::get('teams', [TeamController::class, 'index']);
