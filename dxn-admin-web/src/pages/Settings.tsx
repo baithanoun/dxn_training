@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState, type FormEvent } from "react"
 import {
   Globe,
   Shield,
-  Bell,
   Trophy,
   Save,
   Plus,
@@ -32,10 +31,6 @@ const DEFAULTS: AppSettings = {
   streak_reminder_days: 2,
   xp_first_try_multiplier: 1.5,
   xp_replay_ratio: 0.25,
-  notify_streak: true,
-  notify_reengage: true,
-  notify_leagues: true,
-  notify_leaders: true,
   session_minutes: 60,
   quiz_rate_limit_per_minute: 10,
 }
@@ -43,7 +38,6 @@ const DEFAULTS: AppSettings = {
 const tabs = [
   { id: "general", label: "إعدادات عامة", icon: Globe },
   { id: "gamification", label: "قواعد التلعيب", icon: Trophy },
-  { id: "notifications", label: "الإشعارات", icon: Bell },
   { id: "security", label: "الأمان", icon: Shield },
 ] as const
 
@@ -440,38 +434,6 @@ export default function SettingsPage() {
                     إعادة تعيين المجموعات أسبوعياً يوم الأحد 00:00 UTC · حجم المجموعة 30 متدرب
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {activeTab === "notifications" && (
-            <Card className="border-0 shadow-sm max-w-2xl">
-              <CardHeader>
-                <CardTitle className="text-lg">الإشعارات</CardTitle>
-                <CardDescription>تفعيل/تعطيل أنواع الإشعارات (قريباً)</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {[
-                  { key: "notify_streak" as const, label: "تذكير Streak", desc: "قبل انتهاء اليوم بـ 2-4 ساعات" },
-                  { key: "notify_reengage" as const, label: "إعادة المشاركة", desc: "لم يفتح التطبيق 24/48/72 ساعة" },
-                  { key: "notify_leagues" as const, label: "نتائج Leagues", desc: "نهاية كل أسبوع" },
-                  { key: "notify_leaders" as const, label: "تذكير القادة", desc: "أعضاء متوقفون > 3 أيام" },
-                ].map((item) => (
-                  <div key={item.key} className="flex items-center justify-between p-3 border rounded-lg">
-                    <div>
-                      <p className="text-sm font-medium">
-                        {item.label} <span className="text-xs text-muted-foreground">(قريباً)</span>
-                      </p>
-                      <p className="text-xs text-muted-foreground">{item.desc}</p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={settings[item.key]}
-                      onChange={(e) => setField(item.key, e.target.checked)}
-                      className="w-5 h-5"
-                    />
-                  </div>
-                ))}
               </CardContent>
             </Card>
           )}
