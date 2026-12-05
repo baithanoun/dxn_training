@@ -260,6 +260,28 @@ class UsersTest extends TestCase
         $this->assertSame('admin', $admin->fresh()->role);
     }
 
+    public function test_last_active_admin_cannot_be_demoted_or_deactivated(): void
+    {
+        // An inactive admin still holding a token is the only way to reach another admin
+        // as the last active one; the self-guards would otherwise mask this rule.
+        $actor = User::factory()->create(['role' => 'admin', 'is_active' => false]);
+        $lastAdmin = $this->admin();
+        $id = (string) $lastAdmin->id;
+
+        $this->actingAs($actor, 'sanctum')->putJson("/api/admin/users/{$id}", ['role' => 'trainee'])
+            ->assertStatus(422)->assertJsonValidationErrors('role');
+        $this->actingAs($actor, 'sanctum')->putJson("/api/admin/users/{$id}", ['isActive' => false])
+            ->assertStatus(422)->assertJsonValidationErrors('isActive');
+
+        $this->assertSame('admin', $lastAdmin->fresh()->role);
+        $this->assertTrue((bool) $lastAdmin->fresh()->is_active);
+
+        // With a second active admin the change is allowed.
+        User::factory()->create(['role' => 'admin']);
+        $this->actingAs($actor, 'sanctum')->putJson("/api/admin/users/{$id}", ['role' => 'trainee'])
+            ->assertOk();
+    }
+
     public function test_export_csv_has_bom_and_header(): void
     {
         $admin = $this->admin();

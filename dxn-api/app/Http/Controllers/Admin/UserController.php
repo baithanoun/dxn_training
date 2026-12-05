@@ -145,6 +145,19 @@ class UserController extends Controller
             return response()->json(['message' => 'Cannot deactivate self', 'errors' => ['isActive' => ['Cannot deactivate yourself']]], 422);
         }
 
+        // Never leave the system without an active administrator.
+        $losesAdmin = $user->role === 'admin' && (bool) $user->is_active
+            && ((array_key_exists('role', $data) && $data['role'] !== 'admin')
+                || (array_key_exists('isActive', $data) && ! $data['isActive']));
+        if ($losesAdmin && ! User::where('role', 'admin')->where('is_active', true)->whereKeyNot($user->id)->exists()) {
+            $field = array_key_exists('isActive', $data) && ! $data['isActive'] ? 'isActive' : 'role';
+
+            return response()->json([
+                'message' => 'Cannot remove the last active admin',
+                'errors' => [$field => ['At least one active admin must remain']],
+            ], 422);
+        }
+
         if (isset($data['leaderId']) && $data['leaderId']) {
             $leader = User::find($data['leaderId']);
             if (! $leader || $leader->role !== 'leader') {
