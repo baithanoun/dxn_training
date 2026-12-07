@@ -29,6 +29,7 @@ class AccountController extends Controller
             DB::table('analytics_events')->where('user_id', $user->id)->delete();
             DB::table('user_level_progress')->where('user_id', $user->id)->delete();
             $user->certificates()->delete();
+            DB::table('team_messages')->where('sender_id', $user->id)->orWhere('recipient_id', $user->id)->delete();
 
             $user->forceFill([
                 'name' => 'مستخدم محذوف',

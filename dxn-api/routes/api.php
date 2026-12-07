@@ -18,6 +18,7 @@ use App\Http\Controllers\Mobile\CompletionController;
 use App\Http\Controllers\Mobile\EventController;
 use App\Http\Controllers\Mobile\LeaderTeamController;
 use App\Http\Controllers\Mobile\ProgressController;
+use App\Http\Controllers\Mobile\TeamChatController;
 use App\Http\Controllers\Mobile\TreeController;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +42,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/levels/{levelId}/complete', CompletionController::class)->middleware('throttle:completion');
         Route::get('/leader/team', LeaderTeamController::class);
         Route::post('/events', EventController::class)->middleware('throttle:60,1');
+        Route::get('/chat/conversations', [TeamChatController::class, 'conversations']);
+        Route::get('/chat/{userId}/messages', [TeamChatController::class, 'messages']);
+        Route::post('/chat/{userId}/messages', [TeamChatController::class, 'send'])->middleware('throttle:30,1');
+        Route::post('/chat/{userId}/read', [TeamChatController::class, 'markRead']);
     });
 });
 
