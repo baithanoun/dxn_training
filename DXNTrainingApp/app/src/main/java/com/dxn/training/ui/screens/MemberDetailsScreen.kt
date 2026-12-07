@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.dxn.training.data.repository.ContentRepository
 import com.dxn.training.ui.components.BadgeChips
 import com.dxn.training.ui.components.DxCard
+import com.dxn.training.ui.components.DxOutlinedButton
 import com.dxn.training.ui.components.DxProgressBar
 import com.dxn.training.ui.components.ScreenHeader
 import com.dxn.training.ui.text.g
@@ -30,6 +31,7 @@ fun MemberDetailsScreen(
     memberId: String,
     viewModel: TeamViewModel,
     contentRepository: ContentRepository,
+    onChat: () -> Unit,
     onBack: () -> Unit
 ) {
     val members by viewModel.members.collectAsState()
@@ -58,6 +60,12 @@ fun MemberDetailsScreen(
             )
             return
         }
+
+        DxOutlinedButton(
+            text = "مراسلة",
+            onClick = onChat,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
 
         DxCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(

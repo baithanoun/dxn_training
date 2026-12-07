@@ -2,6 +2,7 @@ package com.dxn.training.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
@@ -13,17 +14,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.dxn.training.R
 import com.dxn.training.ui.theme.*
+import com.dxn.training.ui.viewmodel.ChatViewModel
 import com.dxn.training.ui.viewmodel.HomeViewModel
 import com.dxn.training.ui.viewmodel.ProfileViewModel
 import com.dxn.training.ui.viewmodel.TeamViewModel
 
-private enum class MainTab { HOME, LEARN, TEAM, PROFILE }
+private enum class MainTab { HOME, LEARN, TEAM, CHAT, PROFILE }
 
 @Composable
 fun MainScreen(
     homeViewModel: HomeViewModel,
     teamViewModel: TeamViewModel,
     profileViewModel: ProfileViewModel,
+    chatViewModel: ChatViewModel,
+    onChatOpen: (String) -> Unit,
     onLevelClick: (String) -> Unit,
     onMemberClick: (String) -> Unit,
     onAdminClick: () -> Unit,
@@ -36,6 +40,7 @@ fun MainScreen(
         add(MainTab.HOME)
         add(MainTab.LEARN)
         if (isLeader) add(MainTab.TEAM)
+        add(MainTab.CHAT)
         add(MainTab.PROFILE)
     }
     var selectedTab by remember(isLeader) { mutableIntStateOf(0) }
@@ -44,6 +49,7 @@ fun MainScreen(
             MainTab.HOME -> stringResource(R.string.title_home)
             MainTab.LEARN -> stringResource(R.string.title_learn)
             MainTab.TEAM -> stringResource(R.string.title_team)
+            MainTab.CHAT -> "المحادثات"
             MainTab.PROFILE -> stringResource(R.string.title_profile)
         }
     }
@@ -61,6 +67,7 @@ fun MainScreen(
                         MainTab.HOME -> Icons.Default.Home
                         MainTab.LEARN -> Icons.Default.School
                         MainTab.TEAM -> Icons.Default.Groups
+                        MainTab.CHAT -> Icons.AutoMirrored.Filled.Chat
                         MainTab.PROFILE -> Icons.Default.Person
                     }
                     NavigationBarItem(
@@ -98,6 +105,10 @@ fun MainScreen(
                 MainTab.TEAM -> TeamScreen(
                     viewModel = teamViewModel,
                     onMemberClick = onMemberClick
+                )
+                MainTab.CHAT -> ChatListScreen(
+                    viewModel = chatViewModel,
+                    onOpen = onChatOpen
                 )
                 MainTab.PROFILE -> ProfileScreen(
                     viewModel = profileViewModel,

@@ -59,6 +59,25 @@ data class AuthResponse(
 
 // ===================  الفريق والأحداث  ===================
 
+data class ChatMessageResponse(
+    val id: String,
+    val senderId: String,
+    val body: String,
+    val sentAt: String? = null,
+    val readAt: String? = null,
+    val mine: Boolean = false
+)
+
+data class ChatConversationResponse(
+    val userId: String,
+    val name: String,
+    val isLeader: Boolean = false,
+    val unreadCount: Int = 0,
+    val lastMessage: ChatMessageResponse? = null
+)
+
+data class SendChatMessageRequest(val body: String)
+
 data class LeaderTeamMemberResponse(
     val id: String,
     val name: String,
@@ -203,4 +222,23 @@ interface ApiService {
     suspend fun sendEvents(
         @Body request: AnalyticsEventsBatchRequest
     ): Response<AnalyticsEventsAcceptedResponse>
+
+    /** محادثات القائد مع أعضاء فريقه، أو العضو مع قائده. */
+    @GET("api/chat/conversations")
+    suspend fun getChatConversations(): Response<List<ChatConversationResponse>>
+
+    @GET("api/chat/{userId}/messages")
+    suspend fun getChatMessages(
+        @Path("userId") userId: String,
+        @Query("before") before: String? = null
+    ): Response<List<ChatMessageResponse>>
+
+    @POST("api/chat/{userId}/messages")
+    suspend fun sendChatMessage(
+        @Path("userId") userId: String,
+        @Body request: SendChatMessageRequest
+    ): Response<ChatMessageResponse>
+
+    @POST("api/chat/{userId}/read")
+    suspend fun markChatRead(@Path("userId") userId: String): Response<Unit>
 }

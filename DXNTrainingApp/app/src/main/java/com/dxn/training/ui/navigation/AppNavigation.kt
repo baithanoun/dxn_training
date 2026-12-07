@@ -123,6 +123,7 @@ fun AppNavigation(
         factory = HomeViewModelFactory(contentRepository, userRepository, sessionStore)
     )
     val teamViewModel: TeamViewModel = viewModel()
+    val chatViewModel: com.dxn.training.ui.viewmodel.ChatViewModel = viewModel()
     val profileViewModel: ProfileViewModel = viewModel(
         factory = ProfileViewModelFactory(userRepository, sessionStore)
     )
@@ -252,6 +253,8 @@ fun AppNavigation(
                     homeViewModel = homeViewModel,
                     teamViewModel = teamViewModel,
                     profileViewModel = profileViewModel,
+                    chatViewModel = chatViewModel,
+                    onChatOpen = { userId -> navController.navigate(Screen.Chat.createRoute(userId)) },
                     isLeader = session?.role.equals("LEADER", ignoreCase = true),
                     onLevelClick = { levelId ->
                         navController.navigate(Screen.Lesson.createRoute(levelId))
@@ -425,6 +428,19 @@ fun AppNavigation(
                     memberId = memberId,
                     viewModel = teamViewModel,
                     contentRepository = contentRepository,
+                    onChat = { navController.navigate(Screen.Chat.createRoute(memberId)) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(
+                route = Screen.Chat.route,
+                arguments = listOf(navArgument("userId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val userId = backStackEntry.arguments?.getString("userId") ?: return@composable
+                ChatScreen(
+                    userId = userId,
+                    viewModel = chatViewModel,
                     onBack = { navController.popBackStack() }
                 )
             }
