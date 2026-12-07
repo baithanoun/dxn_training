@@ -126,6 +126,48 @@ data class UserProfileResponse(
     val badges: List<String> = emptyList()
 )
 
+// ===================  �?�?�?�?�?�? �?�?�� �?�?�?�?�?�?  ===================
+
+data class TeamConversationResponse(
+    val id: String,
+    val participantId: String,
+    val participantName: String?,
+    val participantRole: String?,
+    val lastMessage: String?,
+    val lastMessageAt: String?,
+    val unreadCount: Int = 0
+)
+
+data class TeamMessageResponse(
+    val id: String,
+    val senderId: String,
+    val senderName: String?,
+    val senderRole: String?,
+    val body: String,
+    val createdAt: String,
+    val readAt: String? = null
+)
+
+data class TeamMessagesPageResponse(
+    val data: List<TeamMessageResponse> = emptyList(),
+    val meta: TeamMessagesMetaResponse = TeamMessagesMetaResponse()
+)
+
+data class TeamMessagesMetaResponse(
+    val currentPage: Int = 1,
+    val perPage: Int = 50,
+    val total: Int = 0,
+    val lastPage: Int = 1
+)
+
+data class StartConversationRequest(
+    val participantId: String
+)
+
+data class SendMessageRequest(
+    val body: String
+)
+
 // ===================  API Interface  ===================
 
 interface ApiService {
@@ -203,4 +245,24 @@ interface ApiService {
     suspend fun sendEvents(
         @Body request: AnalyticsEventsBatchRequest
     ): Response<AnalyticsEventsAcceptedResponse>
+
+    // Team chat endpoints.
+    @GET("api/team/conversations")
+    suspend fun getTeamConversations(): Response<List<TeamConversationResponse>>
+
+    @POST("api/team/conversations")
+    suspend fun startTeamConversation(
+        @Body request: StartConversationRequest
+    ): Response<TeamConversationResponse>
+
+    @GET("api/team/conversations/{conversationId}/messages")
+    suspend fun getTeamMessages(
+        @Path("conversationId") conversationId: String
+    ): Response<TeamMessagesPageResponse>
+
+    @POST("api/team/conversations/{conversationId}/messages")
+    suspend fun sendTeamMessage(
+        @Path("conversationId") conversationId: String,
+        @Body request: SendMessageRequest
+    ): Response<TeamMessageResponse>
 }

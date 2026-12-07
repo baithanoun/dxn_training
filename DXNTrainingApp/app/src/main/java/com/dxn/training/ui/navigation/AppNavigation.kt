@@ -31,6 +31,7 @@ import com.dxn.training.data.remote.AppConfigResponse
 import com.dxn.training.data.remote.EventSender
 import com.dxn.training.data.repository.AppConfigRepository
 import com.dxn.training.data.repository.ContentRepository
+import com.dxn.training.data.repository.TeamChatRepository
 import com.dxn.training.data.repository.UserRepository
 import com.dxn.training.ui.components.UpdatePrompt
 import com.dxn.training.ui.screens.*
@@ -125,6 +126,7 @@ fun AppNavigation(
         factory = HomeViewModelFactory(contentRepository, userRepository, sessionStore)
     )
     val teamViewModel: TeamViewModel = viewModel()
+    val teamChatViewModel: TeamChatViewModel = viewModel()
     val profileViewModel: ProfileViewModel = viewModel(
         factory = ProfileViewModelFactory(userRepository, sessionStore)
     )
@@ -427,6 +429,19 @@ fun AppNavigation(
                     memberId = memberId,
                     viewModel = teamViewModel,
                     contentRepository = contentRepository,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(
+                route = Screen.TeamChat.route,
+                arguments = listOf(navArgument("conversationId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val conversationId = backStackEntry.arguments?.getString("conversationId") ?: return@composable
+                TeamChatScreen(
+                    conversationId = conversationId,
+                    viewModel = teamChatViewModel,
+                    currentUserId = session?.userId ?: "",
                     onBack = { navController.popBackStack() }
                 )
             }

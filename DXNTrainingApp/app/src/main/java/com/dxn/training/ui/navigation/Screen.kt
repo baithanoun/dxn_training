@@ -32,5 +32,8 @@ sealed class Screen(val route: String) {
     data object TeamMember : Screen("team/member/{memberId}") {
         fun createRoute(memberId: String) = "team/member/$memberId"
     }
+    data object TeamChat : Screen("team/chat/{conversationId}") {
+        fun createRoute(conversationId: String) = "team/chat/$conversationId"
+    }
     data object AdminOverview : Screen("admin/overview")
 }
