@@ -8,9 +8,15 @@ use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
 
 class AuthController extends Controller
 {
+    /** Per-account failure budget, independent of the per-IP route throttle. */
+    private const LOGIN_MAX_ATTEMPTS = 10;
+
+    private const LOGIN_DECAY_SECONDS = 900;
+
     public function register(RegisterRequest $request)
     {
         $data = $request->validated();
@@ -62,14 +68,29 @@ class AuthController extends Controller
     {
         $data = $request->validate(['login' => 'required|string', 'password' => 'required|string']);
 
+        // Failures are counted per account, so rotating IPs does not bypass the limit.
+        $throttleKey = 'login:'.sha1(mb_strtolower(trim($data['login'])));
+
+        if (RateLimiter::tooManyAttempts($throttleKey, self::LOGIN_MAX_ATTEMPTS)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            return response()->json([
+                'message' => 'Too many login attempts. Try again later.',
+            ], 429)->header('Retry-After', (string) $seconds);
+        }
+
         $user = User::where('email', $data['login'])->orWhere('phone', $data['login'])->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
+            RateLimiter::hit($throttleKey, self::LOGIN_DECAY_SECONDS);
+
             return response()->json(['message' => 'Invalid credentials'], 401);
         }
         if (! $user->is_active) {
             return response()->json(['message' => 'Account is inactive'], 403);
         }
+
+        RateLimiter::clear($throttleKey);
 
         $tokenName = $request->header('X-Client') === 'android' ? 'mobile' : 'dashboard';
         $token = $tokenName === 'dashboard'

@@ -72,6 +72,47 @@ class AuthTest extends TestCase
         $this->postJson('/api/auth/login', ['login' => $u->email, 'password' => 'bad'])->assertStatus(429);
     }
 
+    public function test_login_locks_an_account_across_ips(): void
+    {
+        $u = $this->user();
+
+        // Rotate the IP so the per-IP route throttle never fires first.
+        for ($i = 1; $i <= 10; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => "10.0.1.{$i}"])
+                ->postJson('/api/auth/login', ['login' => $u->email, 'password' => 'bad'])
+                ->assertStatus(401);
+        }
+
+        $response = $this->withServerVariables(['REMOTE_ADDR' => '10.0.2.1'])
+            ->postJson('/api/auth/login', ['login' => $u->email, 'password' => 'bad'])
+            ->assertStatus(429);
+
+        $this->assertNotNull($response->headers->get('Retry-After'));
+        $this->assertSame('Too many login attempts. Try again later.', $response->json('message'));
+    }
+
+    public function test_successful_login_resets_the_account_failure_count(): void
+    {
+        $u = $this->user();
+
+        for ($i = 1; $i <= 3; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => "10.0.3.{$i}"])
+                ->postJson('/api/auth/login', ['login' => $u->email, 'password' => 'bad'])
+                ->assertStatus(401);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.4.1'])
+            ->postJson('/api/auth/login', ['login' => $u->email, 'password' => 'secret123'])
+            ->assertOk();
+
+        // The counter restarted, so nine fresh failures still return 401 rather than 429.
+        for ($i = 1; $i <= 9; $i++) {
+            $this->withServerVariables(['REMOTE_ADDR' => "10.0.5.{$i}"])
+                ->postJson('/api/auth/login', ['login' => $u->email, 'password' => 'bad'])
+                ->assertStatus(401);
+        }
+    }
+
     public function test_dxn_id_is_encrypted_and_hashed(): void
     {
         $u = $this->user(['dxn_id' => 'dxn-123']);
