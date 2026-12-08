@@ -25,6 +25,9 @@ class TeamChatViewModel(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
+    private val _newConversationId = MutableStateFlow<String?>(null)
+    val newConversationId: StateFlow<String?> = _newConversationId.asStateFlow()
+
     private var currentConversationId: String? = null
 
     fun loadConversations() {
@@ -85,6 +88,7 @@ class TeamChatViewModel(
                 val result = teamChatRepository.startConversation(participantId)
                 result.onSuccess { conversation ->
                     currentConversationId = conversation.id
+                    _newConversationId.value = conversation.id
                     _conversations.value = _conversations.value + listOf(conversation)
                     loadMessages()
                 }

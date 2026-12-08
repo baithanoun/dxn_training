@@ -272,7 +272,8 @@ fun AppNavigation(
                         navController.navigate(Screen.Login.route) {
                             popUpTo(0) { inclusive = true }
                         }
-                    }
+                    },
+                    navController = navController
                 )
             }
 
@@ -443,6 +444,17 @@ fun AppNavigation(
                     viewModel = teamChatViewModel,
                     currentUserId = session?.userId ?: "",
                     onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Screen.NewTeamChat.route) {
+                NewTeamChatScreen(
+                    viewModel = teamChatViewModel,
+                    teamViewModel = teamViewModel,
+                    currentUserId = session?.userId ?: "",
+                    currentUserRole = session?.role ?: "",
+                    onBack = { navController.popBackStack() },
+                    navController = navController
                 )
             }
 
