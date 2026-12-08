@@ -4,33 +4,39 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
 import com.dxn.training.data.repository.ContentRepository
 import com.dxn.training.ui.components.BadgeChips
 import com.dxn.training.ui.components.DxCard
 import com.dxn.training.ui.components.DxProgressBar
 import com.dxn.training.ui.components.ScreenHeader
+import com.dxn.training.ui.navigation.Screen
 import com.dxn.training.ui.text.g
 import com.dxn.training.ui.theme.BrandIvory
 import com.dxn.training.ui.theme.BrandPlum700
+import com.dxn.training.ui.theme.BrandPlum
 import com.dxn.training.ui.theme.Success
 import com.dxn.training.ui.theme.TextMuted
 import com.dxn.training.ui.theme.TextPrimary
+import com.dxn.training.ui.viewmodel.TeamChatViewModel
 import com.dxn.training.ui.viewmodel.TeamViewModel
+import androidx.compose.material.icons.Icons
 
 @Composable
 fun MemberDetailsScreen(
     memberId: String,
     viewModel: TeamViewModel,
+    teamChatViewModel: TeamChatViewModel,
     contentRepository: ContentRepository,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    navController: NavHostController
 ) {
     val members by viewModel.members.collectAsState()
     val grades by viewModel.grades.collectAsState()
@@ -57,6 +63,27 @@ fun MemberDetailsScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
             )
             return
+        }
+
+        // زر بدء محادثة مع العضو
+        Button(
+            onClick = {
+                teamChatViewModel.startConversationWith(member.id)
+                // يتم التنقل تلقائياً عند إنشاء المحادثة عبر newConversationId
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = BrandPlum),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = g("أرسل رسالة", "Send Message"),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = androidx.compose.ui.graphics.Color.White
+                )
+            }
         }
 
         DxCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {

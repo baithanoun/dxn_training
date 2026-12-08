@@ -429,8 +429,10 @@ fun AppNavigation(
                 MemberDetailsScreen(
                     memberId = memberId,
                     viewModel = teamViewModel,
+                    teamChatViewModel = teamChatViewModel,
                     contentRepository = contentRepository,
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    navController = navController
                 )
             }
 
