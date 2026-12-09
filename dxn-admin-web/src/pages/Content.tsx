@@ -788,6 +788,9 @@ function LevelPanel({
   const [f, setF] = useState({ title: "", type: "lesson" as LevelType, passThreshold: 0, xpReward: 0, isFinalQuiz: false, status: "draft" as ContentStatus })
   const [cards, setCards] = useState<CardRow[]>([])
   const [uploadErr, setUploadErr] = useState<string | null>(null)
+  // P9: track which save sub-step succeeded so the user knows what was persisted.
+  const [saveProgress, setSaveProgress] = useState<'idle' | 'settings' | 'cards' | 'done' | 'error'>('idle')
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   const apply = useCallback((d: LevelDetail) => {
     setDetail(d)
@@ -835,20 +838,50 @@ function LevelPanel({
   }
 
   const save = async () => {
-    const ok = await run(async () => {
+    setSaveProgress('idle')
+    // P2/P9: Save settings first, then cards. Report which sub-step succeeded.
+    try {
       await api(`/api/admin/levels/${id}`, { method: "PUT", json: { ...f, passThreshold: Number(f.passThreshold), xpReward: Number(f.xpReward) } })
-      apply(
-        await api<LevelDetail>(`/api/admin/levels/${id}/cards`, {
-          method: "PUT",
-          json: { cards: cards.map((c) => ({ title: c.title, body: c.body, tip: c.tip || null, mediaUrl: c.mediaUrl })) },
-        }),
-      )
-    })
-    if (!ok) void fetchDetail() // PUT level may have succeeded before cards failed; resync
+      setSaveProgress('settings')
+      const detail = await api<LevelDetail>(`/api/admin/levels/${id}/cards`, {
+        method: "PUT",
+        json: { cards: cards.map((c) => ({ title: c.title, body: c.body, tip: c.tip || null, mediaUrl: c.mediaUrl })) },
+      })
+      apply(detail)
+      setSaveProgress('done')
+    } catch (e) {
+      setSaveProgress('error')
+      throw e
+    }
   }
 
   return (
     <div className="space-y-6">
+      {/* P2: Step indicator for the create → content → publish flow */}
+      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1">
+          <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${saveProgress !== 'idle' ? 'bg-brand-plum-500 text-white' : 'bg-gray-200 text-gray-500'}`}>1</span>
+          <span>إنشاء</span>
+        </span>
+        <span className="text-gray-400">←</span>
+        <span className="flex items-center gap-1">
+          <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${saveProgress === 'settings' || saveProgress === 'cards' || saveProgress === 'done' || saveProgress === 'error' ? 'bg-brand-plum-500 text-white' : 'bg-gray-200 text-gray-500'}`}>2</span>
+          <span>محتوى</span>
+        </span>
+        <span className="text-gray-400">←</span>
+        <span className="flex items-center gap-1">
+          <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${saveProgress === 'done' ? 'bg-brand-plum-500 text-white' : saveProgress === 'error' ? 'bg-red-500 text-white' : 'bg-gray-200 text-gray-500'}`}>3</span>
+          <span>نشر</span>
+        </span>
+      </div>
+      {saveError && (
+        <div className="flex items-center justify-between rounded-lg border border-semantic-error-border bg-semantic-error-bg px-4 py-2 text-sm text-semantic-error">
+          <span>فشل الحفظ: {saveError}</span>
+          <button onClick={() => setSaveError(null)} aria-label="إغلاق">
+            <X size={16} />
+          </button>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-4">
         <Field label="عنوان المستوى">
           <Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
@@ -950,7 +983,14 @@ function LevelPanel({
           <Button variant="outline" disabled={busy} onClick={() => apply(detail)}>
             إلغاء
           </Button>
-          <Button disabled={busy} onClick={() => void save()}>
+          <Button disabled={busy} onClick={async () => {
+            setSaveError(null)
+            try {
+              await save()
+            } catch (e) {
+              setSaveError(errMessage(e))
+            }
+          }}>
             حفظ التغييرات
           </Button>
         </div>
