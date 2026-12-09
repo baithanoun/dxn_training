@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('team_messages', function (Blueprint $table) {
             $table->id();
             $table->foreignId('conversation_id')->constrained('team_conversations')->cascadeOnDelete();
-            $table->foreignId('sender_id')->constrained('users')->nullOnDelete();
+            $table->foreignId('sender_id')->nullable()->constrained('users')->nullOnDelete();
             $table->text('body');
             $table->timestamp('read_at')->nullable();
             $table->timestamps();

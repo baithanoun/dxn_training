@@ -10,8 +10,8 @@ return new class extends Migration
     {
         Schema::create('team_conversations', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('participant_a_id')->constrained('users')->nullOnDelete();
-            $table->foreignId('participant_b_id')->constrained('users')->nullOnDelete();
+            $table->foreignId('participant_a_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->foreignId('participant_b_id')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
 
             // Prohibit duplicate threads between the same pair (order-independent).
