@@ -14,4 +14,22 @@ class CardsRequest extends AdminRequest
             'cards.*.mediaUrl' => ['nullable', 'string', 'max:255'],
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'cards.*.title.required' => 'عنوان البطاقة مطلوب.',
+            'cards.*.body.required' => 'محتوى البطاقة مطلوب.',
+            'cards.*.title.string' => 'عنوان البطاقة يجب أن يكون نصاً.',
+            'cards.*.body.string' => 'محتوى البطاقة يجب أن يكون نصاً.',
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return [
+            'cards.*.title' => 'عنوان البطاقة',
+            'cards.*.body' => 'محتوى البطاقة',
+        ];
+    }
 }
