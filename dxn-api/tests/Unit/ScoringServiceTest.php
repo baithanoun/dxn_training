@@ -127,7 +127,7 @@ class ScoringServiceTest extends TestCase
     {
         $level = $this->level('lesson');
 
-        $this->assertSame(100, $this->scoring->score($level, []));
-        $this->assertTrue($this->scoring->passed($level, 100));
+        $this->assertSame(0, $this->scoring->score($level, []));
+        $this->assertFalse($this->scoring->passed($level, 0));
     }
 }
