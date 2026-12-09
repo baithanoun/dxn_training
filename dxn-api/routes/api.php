@@ -80,4 +80,5 @@ Route::middleware(['auth:sanctum', 'role:admin', 'audit'])->prefix('admin')->gro
     Route::put('levels/{id}/rounds', RoundsController::class);
     Route::post('reorder', ReorderController::class);
     Route::post('media', [MediaController::class, 'store']);
+    Route::delete('media/{id}', [MediaController::class, 'destroy']);
 });

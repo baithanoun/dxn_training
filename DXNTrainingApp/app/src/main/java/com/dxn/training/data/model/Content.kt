@@ -44,8 +44,31 @@ data class LessonCard(
     val title: String,
     val body: String,
     val tip: String? = null,
-    val mediaUrl: String? = null
+    val mediaUrl: String? = null,
+    val media: List<CardMedia> = emptyList()
 )
+
+/** One image or video attached to a lesson card. [type] is "image" or "video". */
+data class CardMedia(
+    val id: String = "",
+    val type: String = "image",
+    val url: String = "",
+    val orderIndex: Int = 0
+) {
+    val isVideo: Boolean get() = type == "video"
+}
+
+/**
+ * Media to render for this card, in order. Falls back to the legacy single
+ * [LessonCard.mediaUrl] image when the server sent no media list (old cache
+ * or old server). The elvis also guards Gson-restored objects whose `media`
+ * field may be null despite the non-null type.
+ */
+@Suppress("UNNECESSARY_SAFE_CALL")
+val LessonCard.displayMedia: List<CardMedia>
+    get() = media?.takeIf { it.isNotEmpty() }
+        ?: mediaUrl?.takeIf { it.isNotBlank() }?.let { listOf(CardMedia(type = "image", url = it)) }
+        ?: emptyList()
 
 data class GameRound(
     val id: String,

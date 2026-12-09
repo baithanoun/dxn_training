@@ -85,15 +85,26 @@ data class LessonCardResponse(
     val title: String,
     val body: String,
     val tip: String? = null,
-    val mediaUrl: String? = null
+    val mediaUrl: String? = null,
+    val media: List<CardMediaResponse> = emptyList()
 ) {
     fun toDomain(): LessonCard = LessonCard(
         id = id,
         title = title,
         body = body,
         tip = tip,
-        mediaUrl = mediaUrl
+        mediaUrl = mediaUrl,
+        media = media.sortedBy { it.orderIndex }.map { it.toDomain() }
     )
+}
+
+data class CardMediaResponse(
+    val id: String = "",
+    val type: String = "image",
+    val url: String = "",
+    val orderIndex: Int = 0
+) {
+    fun toDomain(): CardMedia = CardMedia(id = id, type = type, url = url, orderIndex = orderIndex)
 }
 
 data class GameRoundResponse(

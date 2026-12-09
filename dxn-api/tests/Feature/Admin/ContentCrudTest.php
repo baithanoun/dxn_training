@@ -122,7 +122,7 @@ class ContentCrudTest extends TestCase
 
         $this->admin()->putJson("/api/admin/levels/{$l->id}/cards", ['cards' => [
             ['title' => 'A', 'body' => 'aa', 'tip' => 't'],
-            ['title' => 'B', 'body' => 'bb', 'mediaUrl' => '/storage/x.png'],
+            ['title' => 'B', 'body' => 'bb', 'media' => [['type' => 'image', 'url' => url('/storage/x.png'), 'order_index' => 0]]],
         ]])->assertOk()->assertJsonCount(2, 'cards');
 
         $this->admin()->getJson("/api/admin/levels/{$l->id}")
@@ -132,7 +132,9 @@ class ContentCrudTest extends TestCase
             ->assertJsonPath('cards.0.orderIndex', 1)
             ->assertJsonPath('cards.1.title', 'B')
             ->assertJsonPath('cards.1.orderIndex', 2)
-            ->assertJsonPath('cards.1.mediaUrl', url('/storage/x.png'))
+            ->assertJsonPath('cards.1.media.0.type', 'image')
+            ->assertJsonPath('cards.1.media.0.url', url('/storage/x.png'))
+            ->assertJsonPath('cards.1.media.0.orderIndex', 0)
             ->assertJsonPath('rounds', []);
 
         $this->admin()->putJson("/api/admin/levels/{$l->id}/cards", ['cards' => [['title' => 'A']]])

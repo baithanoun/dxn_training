@@ -7,10 +7,13 @@ use App\Http\Requests\Admin\CardsRequest;
 use App\Http\Requests\Admin\LevelRequest;
 use App\Http\Resources\Admin\LevelDetailResource;
 use App\Http\Resources\Admin\LevelResource;
+use App\Models\CardMedia;
+use App\Models\LessonCard;
 use App\Models\Level;
 use App\Models\Skill;
 use App\Services\MediaService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class LevelController extends Controller
 {
@@ -64,23 +67,60 @@ class LevelController extends Controller
     public function saveCards(CardsRequest $request, string $id, MediaService $media)
     {
         $l = Level::findOrFail($id);
-        $previousUrls = $l->cards()->pluck('media_url')->filter()->all();
+        // Collect the media files the replaced cards point at, so unreferenced
+        // files can be removed from storage after the transaction.
+        $previousCards = $l->cards()->with('media')->get();
+        $previousUrls = $previousCards
+            ->flatMap(fn ($card) => $card->media->pluck('url')->push($card->media_url))
+            ->filter()
+            ->unique()
+            ->all();
 
         DB::transaction(function () use ($l, $request) {
+            // Delete old cards (card_media rows cascade via FK).
             $l->cards()->delete();
             foreach ($request->validated('cards') as $i => $c) {
-                $l->cards()->create([
+                // New clients send a media list; legacy clients send a single
+                // mediaUrl. The list wins when both are present.
+                $items = $c['media'] ?? [];
+                if ($items === [] && ($c['mediaUrl'] ?? null)) {
+                    $items = [['type' => CardMedia::TYPE_IMAGE, 'url' => $c['mediaUrl'], 'order_index' => 0]];
+                }
+
+                $card = $l->cards()->create([
                     'title' => $c['title'],
                     'body' => $c['body'],
                     'tip' => $c['tip'] ?? null,
-                    'media_url' => $c['mediaUrl'] ?? null,
+                    // Legacy single-image column: first image if any, else the
+                    // first item — keeps older app versions working.
+                    'media_url' => collect($items)->firstWhere('type', CardMedia::TYPE_IMAGE)['url']
+                        ?? $items[0]['url'] ?? null,
                     'order_index' => $i + 1,
                 ]);
+
+                foreach ($items as $j => $m) {
+                    CardMedia::create([
+                        'card_id' => $card->id,
+                        'type' => $m['type'] ?? CardMedia::TYPE_IMAGE,
+                        'url' => $m['url'],
+                        'order_index' => $m['order_index'] ?? $j,
+                    ]);
+                }
             }
         });
 
+        // Delete replaced files that nothing references anymore (a file shared
+        // with another card, or kept on a new card, must survive).
         foreach ($previousUrls as $url) {
-            $media->deleteIfUnreferenced($url);
+            $referenced = LessonCard::where('media_url', $url)->exists()
+                || CardMedia::where('url', $url)->exists();
+            if ($referenced) {
+                continue;
+            }
+            $path = $media->pathFromUrl($url);
+            if ($path && Storage::disk('public')->exists($path)) {
+                Storage::disk('public')->delete($path);
+            }
         }
 
         return $this->detail($l);
@@ -98,6 +138,6 @@ class LevelController extends Controller
 
     private function detail(Level $l): LevelDetailResource
     {
-        return new LevelDetailResource($l->load(['cards', 'rounds.options'])->loadCount(['cards', 'rounds']));
+        return new LevelDetailResource($l->load(['cards.media', 'rounds.options'])->loadCount(['cards', 'rounds']));
     }
 }

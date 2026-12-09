@@ -76,12 +76,22 @@ export interface Section {
   skills?: Skill[]
 }
 
+export type CardMediaType = "image" | "video"
+
+export interface CardMediaItem {
+  id: string
+  type: CardMediaType
+  url: string
+  orderIndex: number
+}
+
 export interface Card {
   id: string
   title: string
   body: string
   tip: string | null
   mediaUrl: string | null
+  media: CardMediaItem[]
   orderIndex: number
 }
 

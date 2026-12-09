@@ -17,6 +17,7 @@ class LevelDetailResource extends LevelResource
                 'body' => $c->body,
                 'tip' => $c->tip,
                 'mediaUrl' => MediaService::absoluteUrl($c->media_url),
+                'media' => MediaService::mediaList($c),
                 'orderIndex' => $c->order_index,
             ])->all(),
             'rounds' => $this->rounds->map(fn ($r) => [

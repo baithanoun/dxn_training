@@ -35,6 +35,17 @@ class MediaTest extends TestCase
         Storage::disk('public')->assertExists($path);
     }
 
+    public function test_uploads_video_returns_type(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->admin(), 'sanctum')
+            ->postJson('/api/admin/media', ['file' => UploadedFile::fake()->create('clip.mp4', 10, 'video/mp4')])
+            ->assertCreated()
+            ->assertJsonPath('type', 'video')
+            ->assertJsonFragment(['type' => 'video']);
+    }
+
     public function test_rejects_non_image(): void
     {
         Storage::fake('public');
@@ -112,6 +123,31 @@ class MediaTest extends TestCase
             ])->assertOk();
 
         Storage::disk('public')->assertExists('media/shared.jpg');
+    }
+
+    public function test_put_cards_saves_multiple_image_and_video_media(): void
+    {
+        Storage::fake('public');
+        $this->seed(ContentSeeder::class);
+        $admin = $this->admin();
+        $level = Level::firstOrFail();
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/admin/levels/{$level->id}/cards", [
+                'cards' => [[
+                    'title' => 'Multi', 'body' => 'body',
+                    'media' => [
+                        ['type' => 'image', 'url' => url('/storage/media/a.jpg'), 'order_index' => 0],
+                        ['type' => 'video', 'url' => url('/storage/media/b.mp4'), 'order_index' => 1],
+                        ['type' => 'image', 'url' => url('/storage/media/c.jpg'), 'order_index' => 2],
+                    ],
+                ]],
+            ])->assertOk()
+            ->assertJsonPath('cards.0.media.0.type', 'image')
+            ->assertJsonPath('cards.0.media.1.type', 'video')
+            ->assertJsonPath('cards.0.media.1.url', url('/storage/media/b.mp4'))
+            ->assertJsonPath('cards.0.media.2.type', 'image')
+            ->assertJsonPath('cards.0.mediaUrl', url('/storage/media/a.jpg'));
     }
 
     public function test_media_upload_disabled_returns_503(): void

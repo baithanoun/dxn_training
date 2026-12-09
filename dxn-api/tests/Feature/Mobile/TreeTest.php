@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Mobile;
 
+use App\Models\CardMedia;
 use App\Models\LessonCard;
 use App\Models\Level;
 use App\Models\Section;
@@ -51,7 +52,7 @@ class TreeTest extends TestCase
         );
         $this->assertIsString($level['id']);
         $this->assertIsString($level['cards'][0]['id']);
-        $this->assertSame(['id', 'title', 'body', 'tip', 'mediaUrl'], array_keys($level['cards'][0]));
+        $this->assertSame(['id', 'title', 'body', 'tip', 'mediaUrl', 'media', 'orderIndex'], array_keys($level['cards'][0]));
 
         $round = $level['rounds'][0];
         $this->assertSame(['id', 'prompt', 'initialTrust', 'options'], array_keys($round));
@@ -85,7 +86,11 @@ class TreeTest extends TestCase
     public function test_tree_media_url_relative_becomes_absolute(): void
     {
         $card = LessonCard::firstOrFail();
-        $card->update(['media_url' => '/content-images/x.png']);
+        $card->media()->create([
+            'type' => CardMedia::TYPE_IMAGE,
+            'url' => '/content-images/x.png',
+            'order_index' => 0,
+        ]);
 
         $tree = $this->getJson('/api/sections/tree')->assertOk()->json();
         $mediaUrl = $this->mediaUrlForCard($tree, $card);
@@ -98,7 +103,11 @@ class TreeTest extends TestCase
     public function test_tree_media_url_absolute_unchanged(): void
     {
         $card = LessonCard::firstOrFail();
-        $card->update(['media_url' => 'https://cdn.example.org/x.png']);
+        $card->media()->create([
+            'type' => CardMedia::TYPE_IMAGE,
+            'url' => 'https://cdn.example.org/x.png',
+            'order_index' => 0,
+        ]);
 
         $tree = $this->getJson('/api/sections/tree')->assertOk()->json();
 
@@ -108,7 +117,6 @@ class TreeTest extends TestCase
     public function test_tree_media_url_null_stays_null(): void
     {
         $card = LessonCard::firstOrFail();
-        $card->update(['media_url' => null]);
 
         $tree = $this->getJson('/api/sections/tree')->assertOk()->json();
 
@@ -125,6 +133,8 @@ class TreeTest extends TestCase
 
         $this->assertNotNull($returnedCard);
 
-        return $returnedCard['mediaUrl'];
+        $media = $returnedCard['media'] ?? [];
+
+        return $media[0]['url'] ?? null;
     }
 }

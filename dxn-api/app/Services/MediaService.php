@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CardMedia;
 use App\Models\LessonCard;
 use Illuminate\Support\Facades\Storage;
 
@@ -24,20 +25,53 @@ class MediaService
     }
 
     /**
-     * Delete a stored public-disk file when no lesson card references it anymore.
+     * Serialize a card's media list for API responses. Cards that only carry the
+     * legacy single `media_url` (seeded or pre-multi-media data) get one
+     * synthesized image entry so clients have a single shape to render.
+     *
+     * @return array<int, array{id: string, type: string, url: string|null, orderIndex: int}>
      */
-    public function deleteIfUnreferenced(?string $url): void
+    public static function mediaList(LessonCard $card): array
     {
-        $path = $this->pathFromUrl($url);
-        if ($path === null) {
-            return;
+        if ($card->media->isNotEmpty()) {
+            return $card->media
+                ->sortBy([['order_index', 'asc'], ['id', 'asc']])
+                ->map(fn (CardMedia $m) => [
+                    'id' => (string) $m->id,
+                    'type' => $m->type,
+                    'url' => self::absoluteUrl($m->url),
+                    'orderIndex' => $m->order_index,
+                ])
+                ->values()
+                ->all();
         }
 
-        if (LessonCard::where('media_url', $url)->exists()) {
-            return;
+        if ($card->media_url) {
+            return [[
+                'id' => 'legacy-'.$card->id,
+                'type' => CardMedia::TYPE_IMAGE,
+                'url' => self::absoluteUrl($card->media_url),
+                'orderIndex' => 0,
+            ]];
         }
 
-        Storage::disk('public')->delete($path);
+        return [];
+    }
+
+    /**
+     * Delete a stored public-disk file when no lesson card media references it anymore.
+     */
+    public function pruneUnreferenced(): void
+    {
+        $files = Storage::disk('public')->allFiles('media');
+        foreach ($files as $file) {
+            $url = Storage::disk('public')->url($file);
+            $referenced = CardMedia::where('url', $url)->exists()
+                || LessonCard::where('media_url', $url)->exists();
+            if (! $referenced) {
+                Storage::disk('public')->delete($file);
+            }
+        }
     }
 
     /**

@@ -7,11 +7,15 @@ class CardsRequest extends AdminRequest
     public function rules(): array
     {
         return [
-            'cards' => ['present', 'array'],
+            'cards' => ['required', 'array', 'min:1'],
             'cards.*.title' => ['required', 'string', 'max:255'],
             'cards.*.body' => ['required', 'string', 'max:5000'],
             'cards.*.tip' => ['nullable', 'string'],
-            'cards.*.mediaUrl' => ['nullable', 'string', 'max:255'],
+            'cards.*.mediaUrl' => ['nullable', 'string'],
+            'cards.*.media' => ['nullable', 'array'],
+            'cards.*.media.*.type' => ['sometimes', 'in:image,video'],
+            'cards.*.media.*.url' => ['sometimes', 'string', 'max:2048'],
+            'cards.*.media.*.order_index' => ['sometimes', 'integer', 'min:0'],
         ];
     }
 

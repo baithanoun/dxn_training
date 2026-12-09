@@ -17,6 +17,7 @@ import {
   Trash2,
   Edit3,
   ImagePlus,
+  Video,
   X,
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -25,7 +26,7 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import { api, ApiError } from "@/lib/api"
-import type { ContentStatus, LevelDetail, LevelType, Section, Skill } from "@/lib/types"
+import type { CardMediaType, ContentStatus, LevelDetail, LevelType, Section, Skill } from "@/lib/types"
 
 const typeIcons: Record<LevelType, React.ElementType> = {
   lesson: BookOpen,
@@ -252,6 +253,20 @@ export default function Content() {
                         <Badge variant={statusColors[section.status]} className="mr-auto shrink-0">
                           {statusLabel(section.status)}
                         </Badge>
+                        <button
+                          type="button"
+                          title="تعديل الحقيبة"
+                          aria-label={`تعديل الحقيبة: ${section.title}`}
+                          className="shrink-0 p-0.5 text-muted-foreground hover:text-brand-plum-500"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            select(section.id, null, null)
+                            setExpanded((p) => ({ ...p, [section.id]: true }))
+                            setEditing(true)
+                          }}
+                        >
+                          <Edit3 size={14} />
+                        </button>
                         <Arrows i={si} n={sections.length} onMove={(d) => reorder("sections", move(sections, si, d).map((s) => s.id))} />
                       </div>
 
@@ -500,11 +515,19 @@ export default function Content() {
                   busy={busy}
                   onDeleted={() => select(selectedSection, selectedSkill, null)}
                   remove={remove}
+                  onEditSection={
+                    selectedSection
+                      ? () => {
+                          select(selectedSection, null, null)
+                          setEditing(true)
+                        }
+                      : undefined
+                  }
                 />
               ) : activeSkill ? (
                 <SkillView skill={activeSkill} onPick={(id) => select(selectedSection, selectedSkill, id)} />
               ) : activeSection ? (
-                <SectionView section={activeSection} requiredTitle={sectionTitle(activeSection.requiredSectionId)} onPick={(id) => {
+                <SectionView section={activeSection} requiredTitle={sectionTitle(activeSection.requiredSectionId)} onEditSection={() => setEditing(true)} onPick={(id) => {
                   select(activeSection.id, id, null)
                   setExpanded((p) => ({ ...p, [id]: true }))
                 }} />
@@ -670,7 +693,7 @@ function NewLevelForm({ busy, onSave, onCancel }: { busy: boolean; onSave: (d: o
   )
 }
 
-function SectionView({ section, requiredTitle, onPick }: { section: Section; requiredTitle?: string; onPick: (id: string) => void }) {
+function SectionView({ section, requiredTitle, onPick, onEditSection }: { section: Section; requiredTitle?: string; onPick: (id: string) => void; onEditSection?: () => void }) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -686,6 +709,11 @@ function SectionView({ section, requiredTitle, onPick }: { section: Section; req
               </div>
             ) : (
               <span className="text-sm text-muted-foreground">غير محددة</span>
+            )}
+            {onEditSection && (
+              <button type="button" onClick={onEditSection} className="mt-2 inline-flex items-center gap-1 text-xs text-brand-plum-500 hover:underline">
+                <Edit3 size={12} /> تعديل الحقيبة
+              </button>
             )}
           </CardContent>
         </Card>
@@ -761,12 +789,17 @@ function SkillView({ skill, onPick }: { skill: Skill; onPick: (id: string) => vo
   )
 }
 
+interface CardMediaRow {
+  type: CardMediaType
+  url: string
+}
+
 interface CardRow {
   key: number
   title: string
   body: string
   tip: string
-  mediaUrl: string | null
+  media: CardMediaRow[]
 }
 let cardKey = 0
 
@@ -776,12 +809,14 @@ function LevelPanel({
   busy,
   onDeleted,
   remove,
+  onEditSection,
 }: {
   id: string
   run: (fn: () => Promise<unknown>) => Promise<boolean>
   busy: boolean
   onDeleted: () => void
   remove: (path: string, what: string, after: () => void) => Promise<void>
+  onEditSection?: () => void
 }) {
   const [detail, setDetail] = useState<LevelDetail | null>(null)
   const [loadErr, setLoadErr] = useState<string | null>(null)
@@ -795,7 +830,21 @@ function LevelPanel({
   const apply = useCallback((d: LevelDetail) => {
     setDetail(d)
     setF({ title: d.title, type: d.type, passThreshold: d.passThreshold, xpReward: d.xpReward, isFinalQuiz: d.isFinalQuiz, status: d.status })
-    setCards(d.cards.map((c) => ({ key: ++cardKey, title: c.title, body: c.body, tip: c.tip ?? "", mediaUrl: c.mediaUrl })))
+    setCards(
+      d.cards.map((c) => ({
+        key: ++cardKey,
+        title: c.title,
+        body: c.body,
+        tip: c.tip ?? "",
+        // Prefer the multi-media list; fall back to the legacy single image.
+        media:
+          c.media && c.media.length > 0
+            ? c.media.map((m) => ({ type: m.type, url: m.url }))
+            : c.mediaUrl
+            ? [{ type: "image" as CardMediaType, url: c.mediaUrl }]
+            : [],
+      })),
+    )
   }, [])
 
   const fetchDetail = useCallback(async () => {
@@ -825,15 +874,27 @@ function LevelPanel({
 
   const setCard = (i: number, patch: Partial<CardRow>) => setCards((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)))
 
-  const upload = async (i: number, file: File) => {
+  const upload = async (i: number, files: FileList) => {
     setUploadErr(null)
-    const fd = new FormData()
-    fd.append("file", file)
-    try {
-      const { url } = await api<{ url: string }>("/api/admin/media", { body: fd })
-      setCard(i, { mediaUrl: url })
-    } catch (e) {
-      setUploadErr(errMessage(e))
+    for (const file of Array.from(files)) {
+      const type: CardMediaType | null = file.type.startsWith("video/")
+        ? "video"
+        : file.type.startsWith("image/")
+        ? "image"
+        : null
+      if (!type) {
+        setUploadErr("نوع الملف غير مدعوم — ارفع صورة أو فيديو فقط")
+        continue
+      }
+      const fd = new FormData()
+      fd.append("file", file)
+      fd.append("type", type)
+      try {
+        const { url } = await api<{ url: string }>("/api/admin/media", { body: fd })
+        setCards((cs) => cs.map((c, j) => (j === i ? { ...c, media: [...c.media, { type, url }] } : c)))
+      } catch (e) {
+        setUploadErr(errMessage(e))
+      }
     }
   }
 
@@ -845,7 +906,16 @@ function LevelPanel({
       setSaveProgress('settings')
       const detail = await api<LevelDetail>(`/api/admin/levels/${id}/cards`, {
         method: "PUT",
-        json: { cards: cards.map((c) => ({ title: c.title, body: c.body, tip: c.tip || null, mediaUrl: c.mediaUrl })) },
+        json: {
+          cards: cards.map((c) => ({
+            title: c.title,
+            body: c.body,
+            tip: c.tip || null,
+            // Legacy single-image field for older clients; media list is authoritative.
+            mediaUrl: c.media.find((m) => m.type === "image")?.url ?? c.media[0]?.url ?? null,
+            media: c.media.map((m, mi) => ({ type: m.type, url: m.url, order_index: mi })),
+          })),
+        },
       })
       apply(detail)
       setSaveProgress('done')
@@ -874,6 +944,13 @@ function LevelPanel({
           <span>نشر</span>
         </span>
       </div>
+      {onEditSection && (
+        <div>
+          <Button type="button" variant="outline" size="sm" className="gap-2" onClick={onEditSection}>
+            <Edit3 size={14} /> تعديل الحقيبة (القسم)
+          </Button>
+        </div>
+      )}
       {saveError && (
         <div className="flex items-center justify-between rounded-lg border border-semantic-error-border bg-semantic-error-bg px-4 py-2 text-sm text-semantic-error">
           <span>فشل الحفظ: {saveError}</span>
@@ -917,7 +994,7 @@ function LevelPanel({
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <label className="text-sm font-medium">البطاقات التعليمية</label>
-            <Button type="button" variant="outline" size="sm" className="gap-1" onClick={() => setCards((cs) => [...cs, { key: ++cardKey, title: "", body: "", tip: "", mediaUrl: null }])}>
+            <Button type="button" variant="outline" size="sm" className="gap-1" onClick={() => setCards((cs) => [...cs, { key: ++cardKey, title: "", body: "", tip: "", media: [] }])}>
               <Plus size={14} /> إضافة بطاقة
             </Button>
           </div>
@@ -937,27 +1014,45 @@ function LevelPanel({
               </div>
               <textarea className={fieldCls} rows={3} placeholder="المحتوى" value={c.body} onChange={(e) => setCard(i, { body: e.target.value })} />
               <Input placeholder="نصيحة (اختياري)" value={c.tip} onChange={(e) => setCard(i, { tip: e.target.value })} />
-              <div className="flex items-center gap-3">
+              <div className="space-y-2">
                 <label className="inline-flex items-center gap-1 text-sm text-brand-plum-500 cursor-pointer">
-                  <ImagePlus size={16} /> {c.mediaUrl ? "تغيير الصورة" : "رفع صورة"}
+                  <ImagePlus size={16} /> رفع صورة أو فيديو (يمكن اختيار أكثر من ملف)
                   <input
                     type="file"
-                    accept="image/*"
+                    multiple
+                    accept="image/*,video/*"
                     className="hidden"
                     onChange={(e) => {
-                      const file = e.target.files?.[0]
+                      const files = e.target.files
                       e.target.value = ""
-                      if (file) void upload(i, file)
+                      if (files && files.length > 0) void upload(i, files)
                     }}
                   />
                 </label>
-                {c.mediaUrl && (
-                  <>
-                    <img src={c.mediaUrl} alt="" className="h-12 w-12 rounded object-cover" />
-                    <button type="button" onClick={() => setCard(i, { mediaUrl: null })} className="text-xs text-semantic-error">
-                      إزالة
-                    </button>
-                  </>
+                {c.media.length > 0 && (
+                  <div className="flex flex-wrap items-start gap-2">
+                    {c.media.map((m, mi) => (
+                      <div key={`${m.url}-${mi}`} className="relative group">
+                        {m.type === "video" ? (
+                          <video src={m.url} controls preload="metadata" className="h-20 w-32 rounded object-cover bg-black" />
+                        ) : (
+                          <img src={m.url} alt="" className="h-20 w-32 rounded object-cover" />
+                        )}
+                        <span className="absolute bottom-1 right-1 flex items-center gap-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white">
+                          {m.type === "video" ? <Video size={10} /> : <ImagePlus size={10} />}
+                          {m.type === "video" ? "فيديو" : "صورة"}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label="إزالة الوسيلة"
+                          onClick={() => setCard(i, { media: c.media.filter((_, j) => j !== mi) })}
+                          className="absolute -top-2 -left-2 rounded-full bg-semantic-error text-white p-1"
+                        >
+                          <X size={12} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 )}
               </div>
             </div>

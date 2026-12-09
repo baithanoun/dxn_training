@@ -1,7 +1,10 @@
 package com.dxn.training.data.remote
 
+import com.dxn.training.data.model.LessonCard
+import com.dxn.training.data.model.displayMedia
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LessonCardMediaUrlTest {
@@ -24,5 +27,44 @@ class LessonCardMediaUrlTest {
 
         assertNull(response.mediaUrl)
         assertNull(response.toDomain().mediaUrl)
+    }
+
+    @Test
+    fun mediaListIsMappedInOrderWithTypes() {
+        val response = LessonCardResponse(
+            id = "c3",
+            title = "درس",
+            body = "نص",
+            media = listOf(
+                CardMediaResponse(id = "2", type = "video", url = "https://x/v.mp4", orderIndex = 1),
+                CardMediaResponse(id = "1", type = "image", url = "https://x/a.jpg", orderIndex = 0)
+            )
+        )
+
+        val media = response.toDomain().displayMedia
+
+        assertEquals(2, media.size)
+        assertEquals("image", media[0].type)
+        assertEquals("https://x/a.jpg", media[0].url)
+        assertEquals("video", media[1].type)
+        assertTrue(media[1].isVideo)
+    }
+
+    @Test
+    fun displayMediaFallsBackToLegacyMediaUrl() {
+        val card = LessonCard(id = "c4", title = "درس", body = "نص", mediaUrl = "https://x/old.jpg")
+
+        val media = card.displayMedia
+
+        assertEquals(1, media.size)
+        assertEquals("image", media[0].type)
+        assertEquals("https://x/old.jpg", media[0].url)
+    }
+
+    @Test
+    fun displayMediaEmptyWhenNoMedia() {
+        val card = LessonCard(id = "c5", title = "درس", body = "نص")
+
+        assertTrue(card.displayMedia.isEmpty())
     }
 }

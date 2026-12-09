@@ -1,7 +1,11 @@
 package com.dxn.training.ui.screens
 
+import android.widget.MediaController
+import android.widget.VideoView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -9,7 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import coil.compose.AsyncImage
+import com.dxn.training.data.model.displayMedia
 import com.dxn.training.data.remote.EventSender
 import com.dxn.training.data.repository.ContentRepository
 import com.dxn.training.ui.components.*
@@ -74,25 +80,31 @@ fun LessonScreen(
 
         val card = cards[currentIndex]
         DxCard(modifier = Modifier.padding(horizontal = 16.dp)) {
-            val mediaUrl = card.mediaUrl
-            if (!mediaUrl.isNullOrBlank()) {
-                // الخلفية العاجية تظهر أثناء التحميل وعند فشل الصورة؛ لا يُعرض أي تنبيه خطأ.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(16f / 9f)
-                        .clip(MaterialTheme.shapes.large)
-                        .background(BrandIvory)
-                ) {
-                    AsyncImage(
-                        model = mediaUrl,
-                        contentDescription = card.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            // كل وسائط البطاقة بالترتيب: صور وفيديوهات. الخلفية العاجية تظهر
+            // أثناء التحميل وعند فشل الصورة؛ لا يُعرض أي تنبيه خطأ.
+            card.displayMedia.forEachIndexed { index, item ->
+                if (index > 0) Spacer(modifier = Modifier.height(12.dp))
+                if (item.isVideo) {
+                    CardVideoPlayer(url = item.url)
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 9f)
+                            .clip(MaterialTheme.shapes.large)
+                            .background(BrandIvory)
+                    ) {
+                        AsyncImage(
+                            model = item.url,
+                            contentDescription = card.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
-                Spacer(modifier = Modifier.height(16.dp))
             }
+            if (card.displayMedia.isNotEmpty()) Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = card.title,
                 style = MaterialTheme.typography.headlineMedium,
@@ -111,6 +123,7 @@ fun LessonScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextMuted
                 )
+            }
             }
         }
 
@@ -136,5 +149,30 @@ fun LessonScreen(
             },
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp)
         )
+    }
+}
+
+/** Inline video player (no auto-play) for a card's video media. */
+@Composable
+private fun CardVideoPlayer(url: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(16f / 9f)
+            .clip(MaterialTheme.shapes.large)
+            .background(BrandIvory)
+    ) {
+        key(url) {
+            AndroidView(
+                factory = { ctx ->
+                    val videoView = VideoView(ctx)
+                    videoView.setVideoPath(url)
+                    videoView.setMediaController(MediaController(ctx).apply { setAnchorView(videoView) })
+                    videoView
+                },
+                modifier = Modifier.fillMaxSize(),
+                onRelease = { it.stopPlayback() }
+            )
+        }
     }
 }

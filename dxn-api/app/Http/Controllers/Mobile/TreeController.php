@@ -16,7 +16,7 @@ class TreeController extends Controller
             ->orderBy('order_index')
             ->with(['skills' => fn ($q) => $q->where('status', 'published')->orderBy('order_index')
                 ->with(['levels' => fn ($q2) => $q2->where('status', 'published')->orderBy('order_index')
-                    ->with(['cards' => fn ($q3) => $q3->orderBy('order_index'),
+                    ->with(['cards' => fn ($q3) => $q3->orderBy('order_index')->with('media'),
                         'rounds' => fn ($q4) => $q4->orderBy('order_index')
                             ->with(['options' => fn ($q5) => $q5->orderBy('order_index')])])])])
             ->get();
@@ -35,6 +35,8 @@ class TreeController extends Controller
                             'body' => $c->body,
                             'tip' => $c->tip,
                             'mediaUrl' => MediaService::absoluteUrl($c->media_url),
+                            'media' => MediaService::mediaList($c),
+                            'orderIndex' => $c->order_index,
                         ];
                     }
                     $rounds = [];
