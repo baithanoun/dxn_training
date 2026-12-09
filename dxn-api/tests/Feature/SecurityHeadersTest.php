@@ -31,6 +31,22 @@ class SecurityHeadersTest extends TestCase
         $this->assertStringContainsString("default-src 'self'", $csp);
         $this->assertStringContainsString("frame-ancestors 'none'", $csp);
         $this->assertStringContainsString("style-src 'self' 'unsafe-inline'", $csp);
+        $this->assertStringContainsString("object-src 'none'", $csp);
+        $this->assertStringContainsString("frame-src 'none'", $csp);
+        $this->assertStringContainsString("form-action 'self'", $csp);
+        // The test request is plain HTTP, so no upgrade directive.
+        $this->assertStringNotContainsString('upgrade-insecure-requests', $csp);
+    }
+
+    public function test_admin_csp_adds_upgrade_directive_over_https(): void
+    {
+        $request = Request::create('https://example.test/admin/', 'GET');
+        $request->server->set('HTTPS', 'on');
+
+        $response = app(SecurityHeaders::class)->handle($request, fn ($r) => response('ok'));
+
+        $csp = (string) $response->headers->get('Content-Security-Policy');
+        $this->assertStringContainsString('upgrade-insecure-requests', $csp);
     }
 
     public function test_hsts_absent_outside_production(): void

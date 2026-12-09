@@ -23,7 +23,16 @@ class SecurityHeaders
 
         // CSP only for the admin SPA entry point and its assets.
         if ($request->is('admin*')) {
-            $response->headers->set('Content-Security-Policy', "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'");
+            $csp = "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
+                ."font-src 'self'; connect-src 'self'; object-src 'none'; frame-src 'none'; "
+                ."form-action 'self'; frame-ancestors 'none'; base-uri 'self'";
+
+            // Only meaningful (and safe) on HTTPS; a local HTTP preview must not be upgraded.
+            if ($request->isSecure()) {
+                $csp .= '; upgrade-insecure-requests';
+            }
+
+            $response->headers->set('Content-Security-Policy', $csp);
         }
 
         return $response;

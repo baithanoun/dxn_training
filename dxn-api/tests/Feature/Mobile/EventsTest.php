@@ -54,4 +54,37 @@ class EventsTest extends TestCase
             ['eventName' => 'level_completed'],
         ]])->assertStatus(422)->assertJsonValidationErrors('events.0.eventName');
     }
+
+    public function test_rejects_unknown_payload_keys_422(): void
+    {
+        $this->actingAs($this->user(), 'sanctum')->postJson('/api/events', ['events' => [
+            ['eventName' => 'question_answered', 'payload' => ['roundId' => 1, 'evil' => 'x']],
+        ]])->assertStatus(422)->assertJsonValidationErrors('events.0.payload');
+    }
+
+    public function test_rejects_non_scalar_payload_values_422(): void
+    {
+        $this->actingAs($this->user(), 'sanctum')->postJson('/api/events', ['events' => [
+            ['eventName' => 'question_answered', 'payload' => ['roundId' => ['nested' => true]]],
+        ]])->assertStatus(422)->assertJsonValidationErrors('events.0.payload.roundId');
+    }
+
+    public function test_rejects_oversized_payload_strings_422(): void
+    {
+        $this->actingAs($this->user(), 'sanctum')->postJson('/api/events', ['events' => [
+            ['eventName' => 'question_answered', 'payload' => ['roundId' => str_repeat('x', 501)]],
+        ]])->assertStatus(422)->assertJsonValidationErrors('events.0.payload.roundId');
+    }
+
+    public function test_rejects_too_many_payload_keys_422(): void
+    {
+        $payload = [];
+        for ($i = 0; $i < 11; $i++) {
+            $payload['key'.$i] = $i;
+        }
+
+        $this->actingAs($this->user(), 'sanctum')->postJson('/api/events', ['events' => [
+            ['eventName' => 'question_answered', 'payload' => $payload],
+        ]])->assertStatus(422)->assertJsonValidationErrors('events.0.payload');
+    }
 }

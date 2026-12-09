@@ -11,6 +11,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Database\Seeders\ContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class DashboardTest extends TestCase
@@ -115,11 +116,11 @@ class DashboardTest extends TestCase
         ], $analytics['funnel']);
 
         $sectionId = $first->skill->section_id;
-        $filtered = $this->actingAs($admin, 'sanctum')->getJson('/api/admin/analytics?sectionId=' . $sectionId)
+        $filtered = $this->actingAs($admin, 'sanctum')->getJson('/api/admin/analytics?sectionId='.$sectionId)
             ->assertOk()->json();
         $this->assertSame($analytics['funnel'], $filtered['funnel']);
 
-        $leaderFiltered = $this->actingAs($admin, 'sanctum')->getJson('/api/admin/analytics?leaderId=' . $u2->id)
+        $leaderFiltered = $this->actingAs($admin, 'sanctum')->getJson('/api/admin/analytics?leaderId='.$u2->id)
             ->assertOk()->json();
         $this->assertSame(0, $leaderFiltered['funnel'][0]['value']);
     }
@@ -255,11 +256,11 @@ class DashboardTest extends TestCase
 
         $this->assertSame(['sectionId', 'title', 'issuedCount', 'isActive'], array_keys($certificates[0]));
         $this->assertIsString($certificates[0]['sectionId']);
-        $byId = collect($certificates)->keyBy(fn ($c) => 's' . $c['sectionId']);
-        $this->assertSame(2, $byId['s' . $section->id]['issuedCount']);
-        $this->assertTrue($byId['s' . $section->id]['isActive']);
-        $this->assertSame(0, $byId['s' . $draft->id]['issuedCount']);
-        $this->assertFalse($byId['s' . $draft->id]['isActive']);
+        $byId = collect($certificates)->keyBy(fn ($c) => 's'.$c['sectionId']);
+        $this->assertSame(2, $byId['s'.$section->id]['issuedCount']);
+        $this->assertTrue($byId['s'.$section->id]['isActive']);
+        $this->assertSame(0, $byId['s'.$draft->id]['issuedCount']);
+        $this->assertFalse($byId['s'.$draft->id]['isActive']);
     }
 
     private function certificate(User $user, Section $section, string $code, string $at): void
@@ -354,6 +355,25 @@ class DashboardTest extends TestCase
         $this->assertSame(1, $stats[3]['value']);
         $this->assertSame(-50, $stats[3]['change']);
         $this->assertSame('down', $stats[3]['changeType']);
+    }
+
+    public function test_overview_query_count_stays_bounded_with_many_trainees(): void
+    {
+        $this->seed(ContentSeeder::class);
+        $admin = User::factory()->create(['role' => 'admin']);
+        for ($i = 0; $i < 20; $i++) {
+            User::factory()->create(['role' => 'trainee']);
+        }
+
+        $queries = 0;
+        DB::listen(function () use (&$queries): void {
+            $queries++;
+        });
+
+        $this->actingAs($admin, 'sanctum')->getJson('/api/admin/dashboard/overview')->assertOk();
+
+        // The old implementation issued two queries per trainee plus two per day and per section.
+        $this->assertLessThan(50, $queries, "overview issued {$queries} queries");
     }
 
     public function test_overview_change_zero_when_no_prior_data(): void

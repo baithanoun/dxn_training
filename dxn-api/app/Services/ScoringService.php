@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\Level;
-use App\Models\RoundOption;
 
 class ScoringService
 {
@@ -12,7 +11,7 @@ class ScoringService
     {
         $rounds = $level->rounds()->with('options')->orderBy('order_index')->get();
         if ($rounds->isEmpty()) {
-            return 100;
+            return 0;
         }
 
         $byRound = collect($answers)->keyBy('roundId');
@@ -27,6 +26,7 @@ class ScoringService
                     $trust += $opt->trust_impact;
                 }
             }
+
             return max(0, min(100, $trust));
         }
 
@@ -40,6 +40,7 @@ class ScoringService
                     $correct++;
                 }
             }
+
             return (int) round($correct / $rounds->count() * 100);
         }
 
@@ -52,6 +53,7 @@ class ScoringService
                 $correct++;
             }
         }
+
         return (int) round($correct / $rounds->count() * 100);
     }
 

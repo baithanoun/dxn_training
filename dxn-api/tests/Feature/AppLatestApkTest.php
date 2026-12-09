@@ -42,7 +42,7 @@ class AppLatestApkTest extends TestCase
 
         $this->assertNull($config['appDownloadUrl']);
         $this->assertNull($config['appVersionCode']);
-        $this->assertSame('1.0.0', $config['appVersion']);
+        $this->assertSame('1.2.2', $config['appVersion']);
     }
 
     public function test_published_apk_provides_link_version_and_code(): void

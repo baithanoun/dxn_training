@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
 import com.dxn.training.R
 import com.dxn.training.ui.theme.*
 import com.dxn.training.ui.viewmodel.ChatViewModel
@@ -33,7 +34,8 @@ fun MainScreen(
     onAdminClick: () -> Unit,
     onCertificateClick: (String) -> Unit,
     onLogout: () -> Unit,
-    isLeader: Boolean = false
+    isLeader: Boolean = false,
+    navController: NavHostController
 ) {
     // تبويب الفريق للقادة فقط (السيرفر يمنع المتدربين من api/leader/team).
     val tabs = buildList {
@@ -104,7 +106,8 @@ fun MainScreen(
                 )
                 MainTab.TEAM -> TeamScreen(
                     viewModel = teamViewModel,
-                    onMemberClick = onMemberClick
+                    onMemberClick = onMemberClick,
+                    navController = navController
                 )
                 MainTab.CHAT -> ChatListScreen(
                     viewModel = chatViewModel,

@@ -2,11 +2,15 @@
 
 namespace Database\Seeders;
 
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
 class AdminSeeder extends Seeder
 {
+    /** Stores a one-way fingerprint of the last ADMIN_PASSWORD this seeder applied. */
+    private const MARKER_KEY = 'admin_bootstrap_secret_hash';
+
     /**
      * Creates or updates the admin from ADMIN_EMAIL / ADMIN_PASSWORD.
      * Values pasted into a host's variables UI often carry spaces, quotes or template
@@ -29,10 +33,23 @@ class AdminSeeder extends Seeder
             return;
         }
 
+        $secretHash = hash('sha256', $password);
+        $existing = User::where('email', $email)->first();
+
+        // Apply ADMIN_PASSWORD only when it is new. A password changed from the admin UI
+        // survives restarts while ADMIN_PASSWORD stays unchanged (and should be removed).
+        if ($existing && Setting::get(self::MARKER_KEY) === $secretHash) {
+            $this->log('[bootstrap] admin '.self::mask($email).': unchanged (ADMIN_PASSWORD already applied)');
+
+            return;
+        }
+
         $user = User::unguarded(fn () => User::updateOrCreate(
             ['email' => $email],
             ['name' => 'Admin', 'role' => 'admin', 'password' => $password, 'is_active' => true],
         ));
+
+        Setting::updateOrCreate(['key' => self::MARKER_KEY], ['value' => $secretHash]);
 
         $this->log('[bootstrap] admin '.self::mask($email).': '.($user->wasRecentlyCreated ? 'created' : 'password reset from ADMIN_PASSWORD'));
     }

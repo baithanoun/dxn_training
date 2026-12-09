@@ -54,4 +54,18 @@ class AdminSeederTest extends TestCase
         $this->assertSame(1, User::count());
         $this->assertTrue(Hash::check('second-pass-2', User::first()->password));
     }
+
+    public function test_manual_password_change_survives_reseed_with_same_env(): void
+    {
+        $this->seedWith('owner@example.org', 'first-pass-1');
+
+        $user = User::firstOrFail();
+        $user->password = 'manual-pass-3';
+        $user->save();
+
+        // Same ADMIN_PASSWORD as before: the seeder must not overwrite the UI password.
+        $this->seedWith('owner@example.org', 'first-pass-1');
+
+        $this->assertTrue(Hash::check('manual-pass-3', $user->fresh()->password));
+    }
 }

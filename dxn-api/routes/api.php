@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\ContentTreeController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\LevelController;
@@ -19,6 +20,8 @@ use App\Http\Controllers\Mobile\EventController;
 use App\Http\Controllers\Mobile\LeaderTeamController;
 use App\Http\Controllers\Mobile\ProgressController;
 use App\Http\Controllers\Mobile\TeamChatController;
+use App\Http\Controllers\Mobile\TeamConversationController;
+use App\Http\Controllers\Mobile\TeamMessageController;
 use App\Http\Controllers\Mobile\TreeController;
 use Illuminate\Support\Facades\Route;
 
@@ -42,14 +45,23 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/levels/{levelId}/complete', CompletionController::class)->middleware('throttle:completion');
         Route::get('/leader/team', LeaderTeamController::class);
         Route::post('/events', EventController::class)->middleware('throttle:60,1');
+
+        // Chat: leader-member direct conversations.
         Route::get('/chat/conversations', [TeamChatController::class, 'conversations']);
         Route::get('/chat/{userId}/messages', [TeamChatController::class, 'messages']);
         Route::post('/chat/{userId}/messages', [TeamChatController::class, 'send'])->middleware('throttle:30,1');
         Route::post('/chat/{userId}/read', [TeamChatController::class, 'markRead']);
+
+        // Team chat: members and their leader can converse.
+        Route::get('/team/conversations', [TeamConversationController::class, 'index']);
+        Route::post('/team/conversations', [TeamConversationController::class, 'store']);
+        Route::get('/team/conversations/{conversation}/messages', [TeamMessageController::class, 'index']);
+        Route::post('/team/conversations/{conversation}/messages', [TeamMessageController::class, 'store']);
     });
 });
 
-Route::middleware(['auth:sanctum', 'role:admin'])->prefix('admin')->group(function () {
+Route::middleware(['auth:sanctum', 'role:admin', 'audit'])->prefix('admin')->group(function () {
+    Route::get('audit-logs', [AuditLogController::class, 'index']);
     Route::get('users/export', [UserController::class, 'export']);
     Route::apiResource('users', UserController::class)->only(['index', 'show', 'store', 'update']);
     Route::get('teams', [TeamController::class, 'index']);

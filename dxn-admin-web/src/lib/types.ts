@@ -20,10 +20,6 @@ export interface AppSettings {
   streak_reminder_days: number
   xp_first_try_multiplier: number
   xp_replay_ratio: number
-  notify_streak: boolean
-  notify_reengage: boolean
-  notify_leagues: boolean
-  notify_leaders: boolean
   session_minutes: number
   quiz_rate_limit_per_minute: number
 }

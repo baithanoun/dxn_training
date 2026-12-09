@@ -13,8 +13,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
 import com.dxn.training.data.model.MemberStatus
 import com.dxn.training.data.model.TeamMember
+import com.dxn.training.ui.navigation.Screen
 import com.dxn.training.ui.components.DxButton
 import com.dxn.training.ui.components.DxCard
 import com.dxn.training.ui.components.DxProgressBar
@@ -22,11 +24,13 @@ import com.dxn.training.ui.components.ScreenHeader
 import com.dxn.training.ui.theme.*
 import com.dxn.training.ui.text.g
 import com.dxn.training.ui.viewmodel.TeamViewModel
+import androidx.compose.material.icons.Icons
 
 @Composable
 fun TeamScreen(
     viewModel: TeamViewModel,
-    onMemberClick: (String) -> Unit
+    onMemberClick: (String) -> Unit,
+    navController: NavHostController
 ) {
     val members by viewModel.members.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
@@ -35,89 +39,99 @@ fun TeamScreen(
 
     LaunchedEffect(Unit) { viewModel.load() }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BrandIvory)
-            .verticalScroll(rememberScrollState())
-    ) {
-        ScreenHeader(title = "فريقي")
-
-        // Summary — الأرقام من استجابة السيرفر.
-        val average = if (members.isEmpty()) 0 else members.sumOf { it.progressPercent } / members.size
-        DxCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text(
-                text = "ملخص الفريق",
-                style = MaterialTheme.typography.bodyLarge,
-                color = BrandPlum700
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "الأعضاء: ${members.size}  |  متوسط الإكمال: $average%",
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextMuted
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            DxProgressBar(progress = average / 100f)
-        }
-
-        // Filters
-        Row(
+    Box(modifier = Modifier.fillMaxSize().background(BrandIvory)) {
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
         ) {
-            FilterChip(
-                label = "نشط",
-                selected = filter == MemberStatus.ACTIVE,
-                onClick = { filter = MemberStatus.ACTIVE },
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            FilterChip(
-                label = "متوقف >3 أيام",
-                selected = filter == MemberStatus.INACTIVE,
-                onClick = { filter = MemberStatus.INACTIVE },
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            FilterChip(
-                label = "مكتمل",
-                selected = filter == MemberStatus.COMPLETED,
-                onClick = { filter = MemberStatus.COMPLETED },
-                modifier = Modifier.weight(1f)
-            )
-        }
+            ScreenHeader(title = "فريقي")
 
-        val filtered = members.filter { it.status == filter }
-        when {
-            isLoading -> {
-                CircularProgressIndicator(
-                    color = BrandPlum,
-                    modifier = Modifier.padding(16.dp)
-                )
-            }
-            error != null || filtered.isEmpty() -> {
+            // Summary — الأرقام من استجابة السيرفر.
+            val average = if (members.isEmpty()) 0 else members.sumOf { it.progressPercent } / members.size
+            DxCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text(
-                    text = "لا يوجد أعضاء بعد",
+                    text = "ملخص الفريق",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = BrandPlum700
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "الأعضاء: ${members.size}  |  متوسط الإكمال: $average%",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = TextMuted,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                    color = TextMuted
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                DxProgressBar(progress = average / 100f)
+            }
+
+            // Filters
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+            ) {
+                FilterChip(
+                    label = "نشط",
+                    selected = filter == MemberStatus.ACTIVE,
+                    onClick = { filter = MemberStatus.ACTIVE },
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                FilterChip(
+                    label = "متوقف >3 أيام",
+                    selected = filter == MemberStatus.INACTIVE,
+                    onClick = { filter = MemberStatus.INACTIVE },
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                FilterChip(
+                    label = "مكتمل",
+                    selected = filter == MemberStatus.COMPLETED,
+                    onClick = { filter = MemberStatus.COMPLETED },
+                    modifier = Modifier.weight(1f)
                 )
             }
-            else -> filtered.forEach { member ->
-                MemberRow(member = member, onClick = { onMemberClick(member.id) })
+
+            val filtered = members.filter { it.status == filter }
+            when {
+                isLoading -> {
+                    CircularProgressIndicator(
+                        color = BrandPlum,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+                error != null || filtered.isEmpty() -> {
+                    Text(
+                        text = "لا يوجد أعضاء بعد",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextMuted,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                    )
+                }
+                else -> filtered.forEach { member ->
+                    MemberRow(member = member, onClick = { onMemberClick(member.id) })
+                }
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            DxButton(
+                text = g("شجّع فريقك", "شجّعي فريقك"),
+                onClick = { },
+                containerColor = Xp,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+            Spacer(modifier = Modifier.height(100.dp))
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-        DxButton(
-            text = g("شجّع فريقك", "شجّعي فريقك"),
-            onClick = { },
-            containerColor = Xp,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-        Spacer(modifier = Modifier.height(80.dp))
+        // زر بدء محادثة جديدة
+        FloatingActionButton(
+            onClick = { navController.navigate(Screen.NewTeamChat.route) },
+            containerColor = BrandPlum,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+        ) {
+            Text(text = "✉", style = MaterialTheme.typography.bodyLarge)
+        }
     }
 }
 

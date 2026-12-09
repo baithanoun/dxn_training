@@ -22,6 +22,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.dxn.training.data.local.ContentCache
 import com.dxn.training.data.local.SessionStore
 import com.dxn.training.data.remote.ApiClient
 import com.dxn.training.data.remote.ApiService
@@ -30,6 +31,7 @@ import com.dxn.training.data.remote.AppConfigResponse
 import com.dxn.training.data.remote.EventSender
 import com.dxn.training.data.repository.AppConfigRepository
 import com.dxn.training.data.repository.ContentRepository
+import com.dxn.training.data.repository.TeamChatRepository
 import com.dxn.training.data.repository.UserRepository
 import com.dxn.training.ui.components.UpdatePrompt
 import com.dxn.training.ui.screens.*
@@ -112,7 +114,8 @@ fun AppNavigation(
     val api = ApiClient.api
     val sessionStore = remember { ApiClient.getSessionStore() ?: SessionStore(context.applicationContext) }
     val userRepository = remember { UserRepository(api) }
-    val contentRepository = remember { ContentRepository.getInstance(api, sessionStore, userRepository) }
+    val contentCache = remember { ContentCache(context.applicationContext) }
+    val contentRepository = remember { ContentRepository.getInstance(api, sessionStore, userRepository, contentCache) }
     val appConfigRepository = remember { AppConfigRepository(ApiClient.api, context.applicationContext) }
     var appConfig by remember { mutableStateOf<AppConfigResponse?>(null) }
     val completionViewModel: CompletionViewModel = viewModel(
@@ -123,7 +126,7 @@ fun AppNavigation(
         factory = HomeViewModelFactory(contentRepository, userRepository, sessionStore)
     )
     val teamViewModel: TeamViewModel = viewModel()
-    val chatViewModel: com.dxn.training.ui.viewmodel.ChatViewModel = viewModel()
+    val teamChatViewModel: TeamChatViewModel = viewModel()
     val profileViewModel: ProfileViewModel = viewModel(
         factory = ProfileViewModelFactory(userRepository, sessionStore)
     )
@@ -253,8 +256,6 @@ fun AppNavigation(
                     homeViewModel = homeViewModel,
                     teamViewModel = teamViewModel,
                     profileViewModel = profileViewModel,
-                    chatViewModel = chatViewModel,
-                    onChatOpen = { userId -> navController.navigate(Screen.Chat.createRoute(userId)) },
                     isLeader = session?.role.equals("LEADER", ignoreCase = true),
                     onLevelClick = { levelId ->
                         navController.navigate(Screen.Lesson.createRoute(levelId))
@@ -271,7 +272,8 @@ fun AppNavigation(
                         navController.navigate(Screen.Login.route) {
                             popUpTo(0) { inclusive = true }
                         }
-                    }
+                    },
+                    navController = navController
                 )
             }
 
@@ -427,21 +429,34 @@ fun AppNavigation(
                 MemberDetailsScreen(
                     memberId = memberId,
                     viewModel = teamViewModel,
+                    teamChatViewModel = teamChatViewModel,
                     contentRepository = contentRepository,
-                    onChat = { navController.navigate(Screen.Chat.createRoute(memberId)) },
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    navController = navController
                 )
             }
 
             composable(
-                route = Screen.Chat.route,
-                arguments = listOf(navArgument("userId") { type = NavType.StringType })
+                route = Screen.TeamChat.route,
+                arguments = listOf(navArgument("conversationId") { type = NavType.StringType })
             ) { backStackEntry ->
-                val userId = backStackEntry.arguments?.getString("userId") ?: return@composable
-                ChatScreen(
-                    userId = userId,
-                    viewModel = chatViewModel,
+                val conversationId = backStackEntry.arguments?.getString("conversationId") ?: return@composable
+                TeamChatScreen(
+                    conversationId = conversationId,
+                    viewModel = teamChatViewModel,
+                    currentUserId = session?.userId ?: "",
                     onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Screen.NewTeamChat.route) {
+                NewTeamChatScreen(
+                    viewModel = teamChatViewModel,
+                    teamViewModel = teamViewModel,
+                    currentUserId = session?.userId ?: "",
+                    currentUserRole = session?.role ?: "",
+                    onBack = { navController.popBackStack() },
+                    navController = navController
                 )
             }
 

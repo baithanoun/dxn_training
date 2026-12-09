@@ -34,7 +34,7 @@ class SettingsTest extends TestCase
         $this->assertSame(0.25, $settings['xp_replay_ratio']);
         $this->assertSame(60, $settings['session_minutes']);
         $this->assertSame(10, $settings['quiz_rate_limit_per_minute']);
-        $this->assertCount(21, $settings);
+        $this->assertCount(18, $settings);
     }
 
     public function test_defaults_include_team_keys(): void
@@ -86,6 +86,21 @@ class SettingsTest extends TestCase
             ->getJson('/api/sections/tree')->assertStatus(503);
 
         $this->actingAs($admin, 'sanctum')->getJson('/api/admin/settings')->assertOk();
+    }
+
+    public function test_update_invalidates_cached_settings(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin, 'sanctum')->getJson('/api/admin/settings')->assertOk();
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson('/api/admin/settings', ['xp_lesson_default' => 33])
+            ->assertOk();
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/admin/settings')
+            ->assertOk()
+            ->assertJsonPath('xp_lesson_default', 33);
     }
 
     public function test_completion_limiter_honors_setting(): void

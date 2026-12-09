@@ -3,29 +3,31 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TeamMessage extends Model
 {
-    protected $fillable = ['sender_id', 'recipient_id', 'body', 'read_at'];
+    /** A single message inside a team conversation. */
+    protected $fillable = [
+        'conversation_id',
+        'sender_id',
+        'body',
+        'read_at',
+    ];
 
-    protected $casts = ['read_at' => 'datetime'];
+    protected $casts = [
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime',
+        'read_at' => 'datetime',
+    ];
 
-    /** Messages exchanged between two users, in either direction. */
-    public function scopeBetween($query, int $a, int $b)
+    public function conversation(): BelongsTo
     {
-        return $query->where(fn ($q) => $q->where('sender_id', $a)->where('recipient_id', $b))
-            ->orWhere(fn ($q) => $q->where('sender_id', $b)->where('recipient_id', $a));
+        return $this->belongsTo(TeamConversation::class, 'conversation_id');
     }
 
-    public function toApi(int $viewerId): array
+    public function sender(): BelongsTo
     {
-        return [
-            'id' => (string) $this->id,
-            'senderId' => (string) $this->sender_id,
-            'body' => $this->body,
-            'sentAt' => $this->created_at?->toIso8601String(),
-            'readAt' => $this->read_at?->toIso8601String(),
-            'mine' => $this->sender_id === $viewerId,
-        ];
+        return $this->belongsTo(User::class, 'sender_id');
     }
 }

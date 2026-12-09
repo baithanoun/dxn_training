@@ -35,9 +35,20 @@ class LevelController extends Controller
     public function update(LevelRequest $request, string $id)
     {
         $l = Level::findOrFail($id);
-        DB::transaction(function () use ($l, $request) {
+        $previousType = $l->type;
+        DB::transaction(function () use ($l, $request, $previousType) {
             $l->update($request->columns());
             $this->clearOtherFinals($l);
+            // P6: When changing level type, remove content that no longer applies.
+            $newType = $request->validated('type') ?? $previousType;
+            if ($newType !== $previousType) {
+                if ($previousType === 'lesson' && $newType !== 'lesson') {
+                    $l->cards()->delete();
+                }
+                if ($newType === 'lesson' && $previousType !== 'lesson') {
+                    $l->rounds()->delete(); // options cascade via FK
+                }
+            }
         });
 
         return new LevelResource($l);

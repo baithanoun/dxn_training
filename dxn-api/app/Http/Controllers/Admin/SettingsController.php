@@ -24,20 +24,19 @@ class SettingsController extends Controller
         'streak_reminder_days' => 'integer|min:1|max:30',
         'xp_first_try_multiplier' => 'numeric|min:1|max:3',
         'xp_replay_ratio' => 'numeric|min:0|max:1',
-        'notify_streak' => 'boolean',
-        'notify_reengage' => 'boolean',
-        'notify_leagues' => 'boolean',
-        'notify_leaders' => 'boolean',
         'session_minutes' => 'integer|min:15|max:1440',
         'quiz_rate_limit_per_minute' => 'integer|min:1|max:120',
+        'analytics_retention_days' => 'integer|min:7|max:3650',
     ];
 
     public function index()
     {
         $out = [];
+        $stored = Setting::values();
         foreach (Setting::DEFAULTS as $key => $default) {
-            $out[$key] = Setting::get($key, $default);
+            $out[$key] = array_key_exists($key, $stored) ? $stored[$key] : $default;
         }
+
         return response()->json($out);
     }
 
@@ -57,6 +56,7 @@ class SettingsController extends Controller
         foreach ($data as $key => $value) {
             Setting::updateOrCreate(['key' => $key], ['value' => $value]);
         }
+
         return response()->json(['message' => 'تم حفظ الإعدادات']);
     }
 }

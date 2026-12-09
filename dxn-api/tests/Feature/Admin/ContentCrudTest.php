@@ -84,9 +84,9 @@ class ContentCrudTest extends TestCase
     public function test_setting_final_quiz_clears_other_final_in_section(): void
     {
         $s = $this->section();
-        $a = $this->level($this->skill($s), ['is_final_quiz' => true]);
-        $b = $this->level($this->skill($s, ['order_index' => 2]));
-        $other = $this->level($this->skill($this->section(['order_index' => 2])), ['is_final_quiz' => true]);
+        $a = $this->level($this->skill($s), ['type' => 'quiz', 'is_final_quiz' => true]);
+        $b = $this->level($this->skill($s, ['order_index' => 2]), ['type' => 'quiz']);
+        $other = $this->level($this->skill($this->section(['order_index' => 2])), ['type' => 'quiz', 'is_final_quiz' => true]);
 
         $this->admin()->putJson("/api/admin/levels/{$b->id}", ['isFinalQuiz' => true])->assertOk();
         $this->assertFalse($a->fresh()->is_final_quiz);

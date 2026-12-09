@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AuditAdminActions;
 use App\Http\Middleware\BlockWhenMaintenance;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\SecurityHeaders;
@@ -21,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => EnsureRole::class,
             'maintenance' => BlockWhenMaintenance::class,
+            'audit' => AuditAdminActions::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
