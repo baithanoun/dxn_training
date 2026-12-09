@@ -11,6 +11,7 @@ const Users = lazy(() => import("@/pages/Users"))
 const Teams = lazy(() => import("@/pages/Teams"))
 const Analytics = lazy(() => import("@/pages/Analytics"))
 const Settings = lazy(() => import("@/pages/Settings"))
+const Guide = lazy(() => import("@/pages/Guide"))
 
 function PageFallback() {
   return (
@@ -36,6 +37,7 @@ function App() {
                 <Route path="teams" element={<Teams />} />
                 <Route path="analytics" element={<Analytics />} />
                 <Route path="settings" element={<Settings />} />
+                <Route path="guide" element={<Guide />} />
               </Route>
             </Route>
           </Routes>

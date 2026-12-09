@@ -11,6 +11,7 @@ import {
   LogOut,
   Menu,
   X,
+  HelpCircle,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -25,6 +26,7 @@ const navItems = [
   { path: "/teams", label: "الفرق", icon: UsersRound },
   { path: "/analytics", label: "التحليلات", icon: BarChart3 },
   { path: "/settings", label: "الإعدادات", icon: Settings },
+  { path: "/guide", label: "الدليل العملي", icon: HelpCircle },
 ]
 
 export default function AdminLayout() {
