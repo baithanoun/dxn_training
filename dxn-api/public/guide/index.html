@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>دليل إنشاء مستوى جديد — حكاية تميّز / DXN Training</title>
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Segoe UI', 'Tahoma', 'Arial', sans-serif;
+    direction: rtl;
+    background: #faf6f7;
+    color: #2a1420;
+    margin: 0;
+    padding: 0;
+    line-height: 1.6;
+  }
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+  header {
+    background: #7B2D5C;
+    color: #fff;
+    padding: 24px 16px;
+    border-radius: 0 0 16px 16px;
+    margin-bottom: 24px;
+    text-align: center;
+  }
+  header h1 { margin: 0 0 8px 0; font-size: 1.5rem; }
+  header p { margin: 0; opacity: 0.9; font-size: 0.95rem; }
+  h2 { color: #7B2D5C; border-bottom: 2px solid #C0648D; padding-bottom: 8px; margin-top: 32px; }
+  h3 { color: #C0648D; margin-top: 24px; }
+  p { margin: 12px 0; }
+  ul, ol { margin: 12px 0; padding-right: 24px; }
+  li { margin: 6px 0; }
+  .concept-box {
+    background: #fff;
+    border: 1px solid #E7DAE0;
+    border-radius: 12px;
+    padding: 16px;
+    margin: 20px 0;
+  }
+  .concept-box h3 { margin-top: 0; color: #7B2D5C; }
+  .step-card {
+    background: #fff;
+    border: 1px solid #E7DAE0;
+    border-radius: 12px;
+    padding: 20px;
+    margin: 24px 0;
+    position: relative;
+  }
+  .step-number {
+    position: absolute;
+    top: -12px;
+    right: -12px;
+    background: #7B2D5C;
+    color: #fff;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 0.9rem;
+  }
+  .step-title { font-size: 1.1rem; font-weight: bold; color: #7B2D5C; margin-top: 10px; }
+  .step-img {
+    width: 100%;
+    max-width: 500px;
+    height: auto;
+    border: 1px solid #E7DAE0;
+    border-radius: 8px;
+    margin: 12px 0;
+    display: block;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .step-img-caption {
+    text-align: center;
+    font-size: 0.85rem;
+    color: #6E5A64;
+    margin-bottom: 16px;
+  }
+  .warning-box {
+    background: #FDECEA;
+    border: 1px solid #F5C6C5;
+    border-left: 4px solid #C0392B;
+    border-radius: 8px;
+    padding: 14px;
+    margin: 16px 0;
+  }
+  .warning-box h4 { margin: 0 0 8px 0; color: #C0392B; font-size: 0.95rem; }
+  .warning-box p { margin: 0; font-size: 0.9rem; color: #2a1420; }
+  .checklist {
+    background: #fff;
+    border: 1px solid #E7DAE0;
+    border-radius: 12px;
+    padding: 20px;
+    margin: 24px 0;
+  }
+  .checklist-item {
+    display: flex;
+    align-items: flex-start;
+    margin: 10px 0;
+  }
+  .checklist-item input { margin-top: 4px; margin-left: 8px; }
+  .faq {
+    background: #fff;
+    border: 1px solid #E7DAE0;
+    border-radius: 12px;
+    padding: 20px;
+    margin: 24px 0;
+  }
+  .faq-item { margin: 16px 0; padding-bottom: 16px; border-bottom: 1px solid #f0f0f0; }
+  .faq-item:last-child { border-bottom: none; }
+  .faq-question { font-weight: bold; color: #7B2D5C; margin-bottom: 6px; }
+  .faq-answer { color: #6E5A64; }
+  .toc { background: #fff; border: 1px solid #E7DAE0; border-radius: 12px; padding: 20px; margin: 24px 0; }
+  .toc ol { padding-right: 20px; }
+  .api-ref {
+    background: #f0f0f0;
+    border-radius: 8px;
+    padding: 12px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+    overflow-x: auto;
+    margin: 10px 0;
+  }
+  .status-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: bold;
+  }
+  .status-draft { background: #FDECEA; color: #C0392B; }
+  .status-published { background: #EEF4EE; color: #466B49; }
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 0.9rem; }
+  th, td { border: 1px solid #ddd; padding: 8px; text-align: right; }
+  th { background: #7B2D5C; color: #fff; }
+  tr:nth-child(even) { background: #f9f9f9; }
+  footer {
+    margin-top: 40px;
+    padding: 20px;
+    text-align: center;
+    color: #6E5A64;
+    font-size: 0.85rem;
+    border-top: 1px solid #ddd;
+  }
+  @media (max-width: 600px) {
+    .container { padding: 12px; }
+    header { padding: 16px 12px; }
+    header h1 { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>دليل إنشاء مستوى جديد</h1>
+    <p>حكاية تميّز / DXN Training — لوحة الإدارة (React) • واجهة API (Laravel) • تطبيق Android</p>
+  </header>
+
+  <nav class="toc">
+    <h2>فهرس الدليل</h2>
+    <ol>
+      <li><a href="#concepts">المفاهيم الأساسية</a></li>
+      <li><a href="#requirements">المتطلبات قبل البدء</a></li>
+      <li><a href="#steps">خطوات إنشاء المستوى (مرقّمة)</a></li>
+      <li><a href="#warnings">تنبيهات هامة (انتبه)</a></li>
+      <li><a href="#checklist">قائمة تحقق قبل النشر</a></li>
+      <li><a href="#faq">الأسئلة الشائعة</a></li>
+    </ol>
+  </nav>
+
+  <section id="concepts">
+    <h2>1. المفاهيم الأساسية</h2>
+    <div class="concept-box">
+      <h3>هيكل المحتوى: قسم ← مهارة ← مستوى</h3>
+      <p>المحتوى التدريبي ينظم على ثلاث مستويات:</p>
+      <ul>
+        <li><strong>القسم (Section):</strong> الحقيبة التدريبية، يمكن أن يحتوي على شهادة وشرط سابق.</li>
+        <li><strong>المهارة (Skill):</strong> فرع داخل القسم، تحتوي على مستو واحد أو أكثر.</li>
+        <li><strong>المستوى (Level):</strong> أصغر وحدة تدريبية، يظهر للمتدرب في التطبيق.</li>
+      </ul>
+    </div>
+    <div class="concept-box">
+      <h3>أنواع المستوى</h3>
+      <table>
+        <tr><th>النوع</th><th>الوصف</th><th>محتوى المستوى</th></tr>
+        <tr><td>درس (lesson)</td><td>بطاقات تعليمية يقرأها المتدرب</td><td>بطاقات (عنوان، محتوى، نصيحة، صورة)</td></tr>
+        <tr><td>اختبار (quiz)</td><td>أسئلة اختيار من متعدد</td><td>جولات وخيارات عبر منشئ السيناريوهات</td></tr>
+        <tr><td>محاكي محادثة (chat_battle)</td><td>حوار تفاعلي يؤثر على شريط الثقة</td><td>جولات وخيارات عبر منشئ السيناريوهات</td></tr>
+        <tr><td>مطابقة (match_pairs)</td><td>مطابقة أزواج</td><td>جولات وخيارات عبر منشئ السيناريوهات</td></tr>
+        <tr><td>ترتيب (order_sequence)</td><td>ترتيب الخيارات بالترتيب الصحيح</td><td>جولات وخيارات عبر منشئ السيناريوهات</td></tr>
+      </table>
+    </div>
+    <div class="concept-box">
+      <h3>الحالة والنشر</h3>
+      <ul>
+        <li>المستوى الجديد يُنشأ ك<strong>مسودة (Draft)</strong> تلقائياً.</li>
+        <li>لا يظهر المستوى للمتدربين إلا إذا كان القسم والمهارة والمستوى جميعها بحالة <strong>منشور (Published)</strong>.</li>
+        <li>المستويات تُفتح بالتتابع: لا يفتح مستوى حتى يكمل المتدرب المستوى الذي قبله.</li>
+        <li>الشهادة تُمنح عند اجتياز "الاختبار النهائي" للقسم. إذا لم يُحدد مستوى كاختبار نهائي، يُعتبر آخر مستوى في القسم هو النهائي.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="requirements">
+    <h2>2. المتطلبات قبل البدء</h2>
+    <ul>
+      <li>حساب مدير في نظام DXN Training (البريد الإلكتروني وكلمة المرور من ملف <code>.env</code> للمطوير المحلي).</li>
+      <li>وجود قسم واحد على الأقل ومهارة واحدة في هذا القسم.</li>
+      <li>لوحة الإدارة مفتوحة على الرابط <code>/admin/</code>.</li>
+      <li>واجهة API تعمل على المنفذ 8000.</li>
+    </ul>
+  </section>
+
+  <section id="steps">
+    <h2>3. خطوات إنشاء المستوى (مرقّمة)</h2>
+
+    <div class="step-card">
+      <div class="step-number">1</div>
+      <div class="step-title">الخطوة 1: اختيار القسم والمهارة من شجرة المحتوى</div>
+      <p>افتح صفحة "المحتوى التدريبي" في لوحة الإدارة. من الشجرة على اليسار، اختر القسم ثم المهارة التي تريد إضافة المستوى لها.</p>
+      <img src="guide/img/step1-tree.png" alt="اختيار القسم والمهارة" class="step-img">
+      <div class="step-img-caption">الشجرة تظهر الأقسام والمهارات والمستويات مع حالة كل منها (منشور/مسودة)</div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-number">2</div>
+      <div class="step-title">الخطوة 2: إضافة مستوى جديد</div>
+      <p>تحت المهارة المختارة، اضغط زر "إضافة مستوى". اكتب عنوان المستوى واختر نوعه من القائمة المنسدلة (درس، اختبار، محاكي محادثة، مطابقة، ترتيب)، ثم اضغط حفظ.</p>
+      <img src="guide/img/step2-new-level.png" alt="إضافة مستوى جديد" class="step-img">
+      <div class="step-img-caption">نموذج إنشاء المستوى: العنوان والنوع والحالة</div>
+      <div class="warning-box">
+        <h4>انتبه: المستوى يُنشأ كمسودة</h4>
+        <p>المستوى الجديد يُنشأ تلقائياً بحالة "مسودة" ولن يظهر للمتدربين حتى يتم نشره. يجب نشر القسم والمهارة والمستوى جميعاً ليظهر في التطبيق.</p>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-number">3</div>
+      <div class="step-title">الخطوة 3: إعداد تفاصيل المستوى</div>
+      <p>بعد الحفظ، تظهر شاشة "تفاصيل المستوى". عدل الحقول التالية حسب الحاجة:</p>
+      <ul>
+        <li><strong>عنوان المستوى</strong></li>
+        <li><strong>نوع المستوى</strong> (يؤثر على نوع المحتوى الذي يمكن إضافته)</li>
+        <li><strong>حد الاجتياز (%)</strong> — النسبة المطلوبة للنجاح</li>
+        <li><strong>مكافأة XP</strong> — النقاط التي يحصل عليها المتدرب عند النجاح</li>
+        <li><strong>الحالة</strong> — مسودة أو منشور</li>
+        <li><strong>اختبار نهائي</strong> — فعّل هذا الخيار إذا كان هذا المستوى هو اختبار graduation للقسم</li>
+      </ul>
+      <img src="guide/img/step3-level-details.png" alt="تفاصيل المستوى" class="step-img">
+      <div class="step-img-caption">شاشة تفاصيل المستوى مع حقود الإعدادات والبطاقات</div>
+      <div class="warning-box">
+        <h4>انتبه: خيار "اختبار نهائي" متاح لأي نوع مستوى</h4>
+        <p>يمكن تفعيل خيار "اختبار نهائي" حتى على مستوى من نوع "درس"، ويمكن تفعيله على أكثر من مستوى في القسم نفسه دون تحذير. تأكد من أن مستوى واحد فقط في القسم هو الاختبار النهائي.</p>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-number">4</div>
+      <div class="step-title">الخطوة 4أ: للدرس — إضافة بطاقات تعليمية</div>
+      <p>إذا كان المستوى من نوع "درس"، أضف بطاقات تعليمية في قسم "البطاقات التعليمية". لكل بطاقة اكتب:</p>
+      <ul>
+        <li><strong>العنوان</strong> (مطلوب)</li>
+        <li><strong>المحتوى</strong> (مطلوب)</li>
+        <li><strong>نصيحة</strong> (اختياري)</li>
+        <li><strong>صورة</strong> (اختياري — يمكنك رفع صورة أو إزالة صورة موجودة)</li>
+      </ul>
+      <p>يمكن تغيير ترتيب البطاقات باستخدام الأسهم لأعلى/أسفل، أو حذف بطاقة باستخدام أيقونة سلة المهملات.</p>
+      <img src="guide/img/step4-cards.png" alt="البطاقات التعليمية" class="step-img">
+      <div class="step-img-caption">إضافة وتعديل البطاقات التعليمية للدرس</div>
+      <div class="warning-box">
+        <h4>انتبه: محرر البطاقات يظهر لكل الأنواع</h4>
+        <p>محرر البطاقات التعليمية يظهر في شاشة تفاصيل المستوى لكل الأنواع (بما في ذلك الاختبارات والمحاكيات)، ولكن البطاقات تُستخدم فقط مع مستويات نوع "درس". للجولات والخيارات استخدم "منشئ السيناريوهات".</p>
+      </div>
+      <div class="warning-box">
+        <h4>انتبه: بطاقة فارغة تمنع الحفظ</h4>
+        <p>إذا ترك عنوان أو محتوى البطاقة فارغاً، سيعيد الخادم رد 422 مع رسالة خطأ. تأكد من ملء جميع الحقول المطلوبة قبل الضغط على "حفظ التغييرات".</p>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-number">5</div>
+      <div class="step-title">الخطوة 4ب: للاختبار/المحاكي — استخدام منشئ السيناريوهات</div>
+      <p>إذا كان المستوى من نوع "اختبار" أو "محاكي محادثة" أو "مطابقة" أو "ترتيب"، اضغط زر "فتح في منشئ السيناريوهات". في المنشئ:</p>
+      <ul>
+        <li>أضف جولات باستخدام زر "إضافة جولة"</li>
+        <li>لكل جولة اكتب: العنوان، رسالة العميل، الثقة الابتدائية</li>
+        <li>لكل خيار اكتب: النص، النوع (صحيح/خاطئ/محايد)، تأثير الثقة، رسالة التغذية الراجعة</li>
+        <li>تأكد من وجود خيار واحد على الأقل محدّد كـ"صحيح" لكل جولة</li>
+        <li>اضغط "تحقق واحفظ" أو "حفظ مسودة"</li>
+      </ul>
+      <img src="guide/img/step5-scenario.png" alt="منشئ السيناريوهات" class="step-img">
+      <div class="step-img-caption">منشئ السيناريوهات: إضافة الجولات والخيارات</div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-number">6</div>
+      <div class="step-title">الخطوة 5: نشر المستوى والتحقق من التطبيق</div>
+      <p>بعد إعداد المحتوى:</p>
+      <ol>
+        <li>تأكد من أن حالة المستوى هي "منشور" في شاشة التفاصيل.</li>
+        <li>تأكد من أن المهارة والقسم لديهما حالة "منشور" أيضاً.</li>
+        <li>افتح التطبيق على المحاكي (العنوان <code>10.0.2.2:8000</code>).</li>
+        <li>تأكد من ظهور المستوى في شجرة المحتوى في التطبيق.</li>
+        <li>تأكد من أن المستوى مقفل أو مفتوح حسب تقدم المتدرب في المستوى السابق.</li>
+        <li>حلّ المستوى وتأكد من استلام XP وتحديث streak.</li>
+      </ol>
+      <div class="warning-box">
+        <h4>انتباه: النشر المنفصل لطلبين</h4>
+        <p>يتم الحفظ على طلبين منفصلين: إعدادات المستوى ثم البطاقات/الجولات. إذا فشل الطلب الثاني، قد يبدو أن المستوى حُفظ ولكن المحتوى لم يُحفظ. تحقق من ظهور البطاقات أو الجولات بعد الحفظ.</p>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-number">7</div>
+      <div class="step-title">الخطوة 6: التعديل والحذف وتغيير الترتيب بعد النشر</div>
+      <p>بعد النشر، يمكنك:</p>
+      <ul>
+        <li><strong>تعديل:</strong> افتح تفاصيل المستوى وغير أي إعداد، ثم اضغط حفظ.</li>
+        <li><strong>حذف:</strong> اضغط زر "حذف المستوى" وتأكيد الحذف (لا يمكن التراجع).</li>
+        <li><strong>تغيير الترتيب:</strong> استخدم الأسهم لأعلى/أسفل accanto لكل مستوى في الشجرة.</li>
+      </ul>
+      <div class="warning-box">
+        <h4>انتباه: تأثير التغيير على المتدربين الحاليين</h4>
+        <p>إضافة مستوى في منتصف مهارة منشورة قد يؤثر على متدربين تقدّموا فيها. تغيير المستوى النهائي قد يؤثر على من حصلوا على شهادة بالفعل. راجع قائمة التحقق قبل النشر أدناه.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="warnings">
+    <h2>4. تنبيهات هامة (انتبه)</h2>
+    <p>التنبيهات التالية مستخلصة من مراجعة شاشة بشاشة للكود والواجهة. كل تنبيه يشير إلى قصور محتمل في تجربة الإنشاء:</p>
+
+    <div class="warning-box">
+      <h4>1. يمكن نشر مستوى فارغ</h4>
+      <p>يمكن حفظ اختبار без جولات أو درس без بطاقات بحالة "منشور". في الكود، دالة <code>ScoringService::score()</code> تعطي 100% لأي مستوى بلا جولات، أي أن المتدرب سيجتازه تلقائياً بدون جهد.</p>
+      <p><strong>الإصلاح المقترح:</strong> منع نشر مستوى لا يحتوي على بطاقات (للدرس) أو جولات (للباقي)، وإظهار تحذير واضح في الواجهة.</p>
+    </div>
+
+    <div class="warning-box">
+      <h4>2. ثلاث شاشات منفصلة بدون إرشاد للترتيب</h4>
+      <p>إنشاء المستوى، وإضافة محتواه (بطاقات/جولات)، والنشر تحدث في ثلاث شاشات منفصلة، ولا شيء في الواجهة يرشد المستخدم إلى الترتيب الصحيح: إنشاء ← محتوى ← نشر.</p>
+      <p><strong>الإصلاح المقترح:</strong> إضافة مؤشر تقدم (Wizard) أو توضيح الخطوات على شاشة تفاصيل المستوى.</p>
+    </div>
+
+    <div class="warning-box">
+      <h4>3. شجرة المحتوى لا تعرض شارة "مسودة/منشور" للمستويات</h4>
+      <p>الشجرة تعرض شارة الحالة للأقسام والمهارات فقط، بينما المستويات لا تظهر عليها شارة حالة، مما يجعل من الصعب معرفة أي المستويات مسودة وأيها منشور.</p>
+      <p><strong>الإصلاح المقترح:</strong> إضافة شارة حالة (Badge) بجانب كل مستوى في شجرة المحتوى.</p>
+    </div>
+
+    <div class="warning-box">
+      <h4>4. محرر البطاقات يظهر لكل الأنواع</h4>
+      <p>محرر البطاقات التعليمية يظهر في شاشة تفاصيل المستوى لكل الأنواع، بما في ذلك الاختبارات والمحاكيات التي لا تستخدم البطاقات.</p>
+      <p><strong>الإصلاح المقترح:</strong> إظهار محرر البطاقات فقط لمستويات نوع "درس"، وإخفائه للباقي.</p>
+    </div>
+
+    <div class="warning-box">
+      <h4>5. "اختبار نهائي" متاح لأي نوع ولمستويات متعددة</h4>
+      <p>خيار "اختبار نهائي" متاح حتى لمستوى من نوع "درس"، ويمكن تفعيله على أكثر من مستوى في القسم نفسه دون تحذير، مما قد يؤدي إلى سلوك غير متوقع في منح الشهادات.</p>
+      <p><strong>الإصلاح المقترح:</strong> تقييد خيار "اختبار نهائي" لمستويات نوع "quiz" فقط، ومنع تفعيله على أكثر من مستوى واحد في القسم مع رسالة تحذير.</p>
+    </div>
+
+    <div class="warning-box">
+      <h4>6. تغيير نوع المستوى بعد إضافة المحتوى</h4>
+      <p>تغيير نوع مستوى من "درس" إلى "اختبار" مثلاً بعد إضافة بطاقات قد يترك بيانات غير مستخدمة أو يجعل المستوى غير قابل للحل.</p>
+      <p><strong>الإصلاح المقترح:</strong> منع تغيير النوع بعد إضافة محتوى، أو إظهار تحذير beim التغيير.</p>
+    </div>
+
+    <div class="warning-box">
+      <h4>7. نشر مستوى تحت قسم/مهارة مسودة</h4>
+      <p>يمكن نشر مستوى تحت مهارة أو قسم بحالة "مسودة"، فلا يظهر للمتدربين، ولا يحصل المدير على أي تنبيه بذلك.</p>
+      <p><strong>الإصلاح المقترح:</strong> إظهار تحذير عند محاولة نشر مستوى إذا كان قسمه أو مهارته غير منشورة، أو منع النشر تلقائياً.</p>
+    </div>
+
+    <div class="warning-box">
+      <h4>8. رسالة خطأ البطاقة الفارغة</h4>
+      <p>بطاقة فارغة تمنع الحفظ (رد 422). رسالة الخطأ قد لا تشير بوضوح إلى البطاقة المقصودة.</p>
+      <p><strong>الإصلاح المقترح:</strong> تحسين رسائل خطأ التحقق لتحديد رقم البطاقة والحقل الناقص.</p>
+    </div>
+
+    <div class="warning-box">
+      <h4>9. الحفظ على طلبين منفصلين</h4>
+      <p>الإعدادات تُحفظ في طلب واحد، والبطاقات/الجولات في طلب آخر. إذا فشل الثاني، قد لا يعرف المستخدم ما الذي حُفظ وما الذي لم يُحفظ.</p>
+      <p><strong>الإصلاح المقترح:</strong> دمج الحفظ في طلب واحد أو إظهار حالة كل جزء بشكل منفصل.</p>
+    </div>
+
+    <div class="warning-box">
+      <h4>10. تأثير إضافة مستوى في منتصف مهارة منشورة</h4>
+      <p>إضافة مستوى جديد في منتصف مهارة منشورة على متدربين تقدّموا فيها، أو تغيير المستوى النهائي على من حصلوا على الشهادة، قد ينتج عنه حالات غير متوقعة في التقدم والشهادات.</p>
+      <p><strong>الإصلاح المقترح:</strong> مراجعة منطق فتح المستويات ومنح الشهادات عند التغييرات، وتوثيق السلوك المتوقع.</p>
+    </div>
+  </section>
+
+  <section id="checklist">
+    <h2>5. قائمة تحقق قبل النشر</h2>
+    <div class="checklist">
+      <div class="checklist-item"><input type="checkbox"> القسم بحالة "منشور"</div>
+      <div class="checklist-item"><input type="checkbox"> المهارة بحالة "منشور"</div>
+      <div class="checklist-item"><input type="checkbox"> المستوى بحالة "منشور"</div>
+      <div class="checklist-item"><input type="checkbox"> النوع مناسب للمحتوى المضاف (درس = بطاقات، اختبار/محاكي = جولات)</div>
+      <div class="checklist-item"><input type="checkbox"> المستوى ليس فارغاً (يحتوي على بطاقات أو جولات)</div>
+      <div class="checklist-item"><input type="checkbox"> مستوى واحد فقط في القسم محدّد كـ"اختبار نهائي"</div>
+      <div class="checklist-item"><input type="checkbox"> تم اختبار المستوى في التطبيق قبل النشر النهائي</div>
+      <div class="checklist-item"><input type="checkbox"> تم مراجعة تأثير التغيير على المتدربين الحاليين (إن وجد)</div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <h2>6. الأسئلة الشائعة</h2>
+    <div class="faq">
+      <div class="faq-item">
+        <div class="faq-question">لماذا لا يظهر المستويات للمتدرب في التطبيق؟</div>
+        <div class="faq-answer">تأكد من أن القسم والمهارة والمستوى جميعها بحالة "منشور". إذا كان أي منها "مسودة"، لن يظهر المستوى في التطبيق.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-question">لماذا لا يظهر خيار "منشئ السيناريوهات"؟</div>
+        <div class="faq-answer">هذا الخيار يظهر فقط لمستويات غير من نوع "درس" (اختبار، محاكي محادثة، مطابقة، ترتيب). لمستويات الدرس، أضف بطاقات تعليمية مباشرة في شاشة التفاصيل.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-question">هل يمكنني تغيير نوع المستوى بعد إضافة المحتوى؟</div>
+        <div class="faq-answer">يمكن تغيير النوع تقنياً، لكنه قد يترك بيانات غير مستخدمة أو يجعل المستوى غير قابل للحل. يوصى بتحديد النوع قبل إضافة المحتوى.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-question">لماذا لا يُمنح XP عند إكمال المستوى؟</div>
+        <div class="faq-answer">تأكد من أن المستوى بحالة "منشور" وأن المتدرب قد استوفى حد الاجتياز. يتم منح XP فقط عند النجاح في أول محاولة أو تحسين النتيجة في محاولات لاحقة.</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-question">كيف أحذف مستوى؟</div>
+        <div class="faq-answer">اضغط زر "حذف المستوى" في شاشة التفاصيل وتأكيد الحذف. لا يمكن التراجع عن الحذف، وسيفقد المتدربون أي تقدم مرتبط بهذا المستوى.</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    دليل استخدام حكاية تميّز / DXN Training — Lutheran Admin Panel • يتطلب تسجيل دخول مدير</footer>
+</div>
+
+</body>
+</html>
