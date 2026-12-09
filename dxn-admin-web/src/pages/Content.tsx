@@ -772,7 +772,7 @@ let cardKey = 0
 
 function LevelPanel({
   id,
-  run,
+  run: _run,
   busy,
   onDeleted,
   remove,
