@@ -319,6 +319,9 @@ export default function Content() {
                                           <Icon size={14} />
                                           {level.title}
                                           <span className="mr-auto text-xs text-muted-foreground">{level.xpReward} XP</span>
+                                          <Badge variant={statusColors[level.status]} className="mr-auto shrink-0">
+                                            {statusLabel(level.status)}
+                                          </Badge>
                                           <Arrows i={li} n={levels.length} onMove={(d) => reorder("levels", move(levels, li, d).map((l) => l.id), skill.id)} />
                                         </div>
                                       )
@@ -877,55 +880,57 @@ function LevelPanel({
         </label>
       </div>
 
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <label className="text-sm font-medium">البطاقات التعليمية</label>
-          <Button type="button" variant="outline" size="sm" className="gap-1" onClick={() => setCards((cs) => [...cs, { key: ++cardKey, title: "", body: "", tip: "", mediaUrl: null }])}>
-            <Plus size={14} /> إضافة بطاقة
-          </Button>
-        </div>
-        {uploadErr && <p className="text-sm text-semantic-error">{uploadErr}</p>}
-        {cards.length === 0 && (
-          <div className="p-4 border border-dashed border-gray-300 rounded-lg text-center text-muted-foreground">لا توجد بطاقات</div>
-        )}
-        {cards.map((c, i) => (
-          <div key={c.key} className="border rounded-lg p-3 space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">#{i + 1}</span>
-              <Input placeholder="عنوان البطاقة" value={c.title} onChange={(e) => setCard(i, { title: e.target.value })} />
-              <Arrows i={i} n={cards.length} onMove={(d) => setCards((cs) => move(cs, i, d))} />
-              <button type="button" onClick={() => setCards((cs) => cs.filter((_, j) => j !== i))} className="text-semantic-error p-1" aria-label="حذف البطاقة">
-                <Trash2 size={16} />
-              </button>
-            </div>
-            <textarea className={fieldCls} rows={3} placeholder="المحتوى" value={c.body} onChange={(e) => setCard(i, { body: e.target.value })} />
-            <Input placeholder="نصيحة (اختياري)" value={c.tip} onChange={(e) => setCard(i, { tip: e.target.value })} />
-            <div className="flex items-center gap-3">
-              <label className="inline-flex items-center gap-1 text-sm text-brand-plum-500 cursor-pointer">
-                <ImagePlus size={16} /> {c.mediaUrl ? "تغيير الصورة" : "رفع صورة"}
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0]
-                    e.target.value = ""
-                    if (file) void upload(i, file)
-                  }}
-                />
-              </label>
-              {c.mediaUrl && (
-                <>
-                  <img src={c.mediaUrl} alt="" className="h-12 w-12 rounded object-cover" />
-                  <button type="button" onClick={() => setCard(i, { mediaUrl: null })} className="text-xs text-semantic-error">
-                    إزالة
-                  </button>
-                </>
-              )}
-            </div>
+      {f.type === 'lesson' && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <label className="text-sm font-medium">البطاقات التعليمية</label>
+            <Button type="button" variant="outline" size="sm" className="gap-1" onClick={() => setCards((cs) => [...cs, { key: ++cardKey, title: "", body: "", tip: "", mediaUrl: null }])}>
+              <Plus size={14} /> إضافة بطاقة
+            </Button>
           </div>
-        ))}
-      </div>
+          {uploadErr && <p className="text-sm text-semantic-error">{uploadErr}</p>}
+          {cards.length === 0 && (
+            <div className="p-4 border border-dashed border-gray-300 rounded-lg text-center text-muted-foreground">لا توجد بطاقات</div>
+          )}
+          {cards.map((c, i) => (
+            <div key={c.key} className="border rounded-lg p-3 space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">#{i + 1}</span>
+                <Input placeholder="عنوان البطاقة" value={c.title} onChange={(e) => setCard(i, { title: e.target.value })} />
+                <Arrows i={i} n={cards.length} onMove={(d) => setCards((cs) => move(cs, i, d))} />
+                <button type="button" onClick={() => setCards((cs) => cs.filter((_, j) => j !== i))} className="text-semantic-error p-1" aria-label="حذف البطاقة">
+                  <Trash2 size={16} />
+                </button>
+              </div>
+              <textarea className={fieldCls} rows={3} placeholder="المحتوى" value={c.body} onChange={(e) => setCard(i, { body: e.target.value })} />
+              <Input placeholder="نصيحة (اختياري)" value={c.tip} onChange={(e) => setCard(i, { tip: e.target.value })} />
+              <div className="flex items-center gap-3">
+                <label className="inline-flex items-center gap-1 text-sm text-brand-plum-500 cursor-pointer">
+                  <ImagePlus size={16} /> {c.mediaUrl ? "تغيير الصورة" : "رفع صورة"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0]
+                      e.target.value = ""
+                      if (file) void upload(i, file)
+                    }}
+                  />
+                </label>
+                {c.mediaUrl && (
+                  <>
+                    <img src={c.mediaUrl} alt="" className="h-12 w-12 rounded object-cover" />
+                    <button type="button" onClick={() => setCard(i, { mediaUrl: null })} className="text-xs text-semantic-error">
+                      إزالة
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="flex justify-between gap-2">
         <div className="flex gap-2">
