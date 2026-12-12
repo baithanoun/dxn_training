@@ -67,4 +67,24 @@ class LessonCardMediaUrlTest {
 
         assertTrue(card.displayMedia.isEmpty())
     }
+
+    @Test
+    fun audioPdfAndWordTypesAreFlagged() {
+        val response = LessonCardResponse(
+            id = "c6",
+            title = "درس",
+            body = "نص",
+            media = listOf(
+                CardMediaResponse(id = "1", type = "audio", url = "https://x/a.mp3", orderIndex = 0),
+                CardMediaResponse(id = "2", type = "pdf", url = "https://x/a.pdf", orderIndex = 1),
+                CardMediaResponse(id = "3", type = "word", url = "https://x/a.docx", orderIndex = 2)
+            )
+        )
+
+        val media = response.toDomain().displayMedia
+
+        assertTrue(media[0].isAudio)
+        assertTrue(media[1].isPdf)
+        assertTrue(media[2].isWord)
+    }
 }

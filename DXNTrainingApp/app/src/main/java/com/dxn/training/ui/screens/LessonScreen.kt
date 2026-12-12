@@ -1,19 +1,36 @@
 package com.dxn.training.ui.screens
 
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.pdf.PdfRenderer
+import android.media.MediaPlayer
+import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.widget.MediaController
+import android.widget.Toast
 import android.widget.VideoView
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import com.dxn.training.data.model.displayMedia
 import com.dxn.training.data.remote.EventSender
@@ -21,6 +38,12 @@ import com.dxn.training.data.repository.ContentRepository
 import com.dxn.training.ui.components.*
 import com.dxn.training.ui.theme.*
 import com.dxn.training.ui.text.g
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.net.URL
 
 @Composable
 fun LessonScreen(
@@ -81,12 +104,26 @@ fun LessonScreen(
         val card = cards[currentIndex]
         DxCard(modifier = Modifier.padding(horizontal = 16.dp)) {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-            // كل وسائط البطاقة بالترتيب: صور وفيديوهات. الخلفية العاجية تظهر
+            // كل وسائط البطاقة بالترتيب: صور وفيديوهات وصوتيات وPDF ومستندات. الخلفية العاجية تظهر
             // أثناء التحميل وعند فشل الصورة؛ لا يُعرض أي تنبيه خطأ.
             card.displayMedia.forEachIndexed { index, item ->
                 if (index > 0) Spacer(modifier = Modifier.height(12.dp))
                 if (item.isVideo) {
                     CardVideoPlayer(url = item.url)
+                } else if (item.isAudio) {
+                    CardAudioPlayer(url = item.url)
+                } else if (item.isPdf) {
+                    CardPdfMedia(url = item.url)
+                } else if (item.isWord) {
+                    CardDocumentMedia(
+                        url = item.url,
+                        mime = if (item.url.substringBefore('?').endsWith(".docx", ignoreCase = true)) {
+                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                        } else {
+                            "application/msword"
+                        },
+                        label = "Word"
+                    )
                 } else {
                     Box(
                         modifier = Modifier
@@ -173,6 +210,232 @@ private fun CardVideoPlayer(url: String) {
                 modifier = Modifier.fillMaxSize(),
                 onRelease = { it.stopPlayback() }
             )
+        }
+    }
+}
+
+/** Downloads a remote media file into the app cache (idempotent by file name). */
+private suspend fun downloadMediaFile(context: Context, url: String): File = withContext(Dispatchers.IO) {
+    val dir = File(context.cacheDir, "cardmedia").apply { mkdirs() }
+    val rawName = Uri.parse(url).lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "media"
+    val safeName = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_")
+    val file = File(dir, safeName)
+    if (!(file.exists() && file.length() > 0)) {
+        URL(url).openStream().use { input -> file.outputStream().use { output -> input.copyTo(output) } }
+    }
+    file
+}
+
+/** Opens a downloaded document with the system viewer (PDF/Word apps). */
+private fun openMediaFile(context: Context, file: File, mime: String) {
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    val intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, mime)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    try {
+        context.startActivity(Intent.createChooser(intent, "فتح المستند"))
+    } catch (e: Exception) {
+        Toast.makeText(context, "لا يوجد تطبيق لفتح هذا الملف على الجهاز", Toast.LENGTH_LONG).show()
+    }
+}
+
+/** Inline audio player for a card's audio media (play/pause + seek). */
+@Composable
+private fun CardAudioPlayer(url: String) {
+    var isPlaying by remember(url) { mutableStateOf(false) }
+    var isPrepared by remember(url) { mutableStateOf(false) }
+    var durationMs by remember(url) { mutableLongStateOf(0L) }
+    var positionMs by remember(url) { mutableLongStateOf(0L) }
+
+    val player = remember(url) {
+        MediaPlayer().apply {
+            setDataSource(url)
+            setOnPreparedListener { isPrepared = true; durationMs = it.duration.toLong() }
+            setOnCompletionListener { isPlaying = false; positionMs = 0L }
+            setOnErrorListener { _, _, _ -> isPrepared = false; isPlaying = false; true }
+            prepareAsync()
+        }
+    }
+    DisposableEffect(url) { onDispose { player.release() } }
+    LaunchedEffect(isPlaying) {
+        while (isPlaying) {
+            positionMs = runCatching { player.currentPosition.toLong() }.getOrDefault(positionMs)
+            delay(500)
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(BrandIvory)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(
+            onClick = {
+                if (isPlaying) {
+                    player.pause()
+                    isPlaying = false
+                } else {
+                    if (positionMs >= durationMs && durationMs > 0) {
+                        player.seekTo(0)
+                        positionMs = 0L
+                    }
+                    player.start()
+                    isPlaying = true
+                }
+            },
+            enabled = isPrepared
+        ) {
+            Icon(
+                imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                contentDescription = if (isPlaying) "إيقاف مؤقت" else "تشغيل",
+                tint = BrandPlum700
+            )
+        }
+        Slider(
+            value = positionMs.toFloat(),
+            onValueChange = { value ->
+                positionMs = value.toLong()
+                runCatching { player.seekTo(value.toInt()) }
+            },
+            valueRange = 0f..durationMs.toFloat().coerceAtLeast(1f),
+            enabled = isPrepared,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = "${formatMediaTime(positionMs)} / ${formatMediaTime(durationMs)}",
+            style = MaterialTheme.typography.bodySmall,
+            color = TextMuted
+        )
+    }
+}
+
+private fun formatMediaTime(ms: Long): String {
+    val totalSeconds = (ms / 1000).toInt()
+    return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+}
+
+/** PDF: renders the first page inside the card; tapping opens the full document. */
+@Composable
+private fun CardPdfMedia(url: String) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val firstPage by produceState<Bitmap?>(null, url) {
+        value = runCatching {
+            withContext(Dispatchers.IO) { renderPdfFirstPage(downloadMediaFile(context, url)) }
+        }.getOrNull()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(BrandIvory)
+            .clickable {
+                scope.launch {
+                    runCatching {
+                        val file = downloadMediaFile(context, url)
+                        withContext(Dispatchers.Main) { openMediaFile(context, file, "application/pdf") }
+                    }.onFailure {
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(context, "تعذر فتح ملف PDF", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+    ) {
+        val bitmap = firstPage
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "PDF",
+                contentScale = ContentScale.FillWidth,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(bitmap.width.toFloat() / bitmap.height.coerceAtLeast(1))
+            )
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Icon(Icons.Filled.Description, contentDescription = null, tint = BrandPlum700, modifier = Modifier.size(40.dp))
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(mediaDisplayName(url), style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
+            }
+        }
+        Text(
+            text = "PDF — اضغط للفتح",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(8.dp)
+                .clip(MaterialTheme.shapes.small)
+                .background(BrandPlum700)
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+    }
+}
+
+/** Word document: no in-app renderer on Android, so show a card that opens the file. */
+@Composable
+private fun CardDocumentMedia(url: String, mime: String, label: String) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(BrandIvory)
+            .clickable {
+                scope.launch {
+                    runCatching {
+                        val file = downloadMediaFile(context, url)
+                        withContext(Dispatchers.Main) { openMediaFile(context, file, mime) }
+                    }.onFailure {
+                        withContext(Dispatchers.Main) {
+                            Toast.makeText(context, "تعذر فتح المستند", Toast.LENGTH_LONG).show()
+                        }
+                    }
+                }
+            }
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Filled.Description, contentDescription = null, tint = BrandPlum700, modifier = Modifier.size(36.dp))
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(mediaDisplayName(url), style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
+            Text("$label — اضغط للفتح", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+        }
+    }
+}
+
+private fun mediaDisplayName(url: String): String =
+    Uri.parse(url).lastPathSegment?.let { Uri.decode(it) } ?: "ملف تعليمي"
+
+private fun renderPdfFirstPage(file: File): Bitmap? {
+    val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    return descriptor.use { pfd ->
+        PdfRenderer(pfd).use { renderer ->
+            if (renderer.pageCount == 0) {
+                null
+            } else {
+                renderer.openPage(0).use { page ->
+                    val width = 1200
+                    val height = (width.toFloat() * page.height / page.width).toInt().coerceAtLeast(1)
+                    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    bitmap
+                }
+            }
         }
     }
 }

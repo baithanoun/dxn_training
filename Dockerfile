@@ -21,6 +21,7 @@ RUN apt-get update \
     && docker-php-ext-install -j"$(nproc)" pdo_mysql intl opcache gd zip \
     && a2enmod rewrite \
     && rm -rf /var/lib/apt/lists/*
+COPY deploy/php-uploads.ini /usr/local/etc/php/conf.d/zz-uploads.ini
 
 # Stage 3 — production vendor directory (no dev dependencies).
 FROM php-base AS php-vendor

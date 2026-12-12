@@ -9,10 +9,46 @@ use App\Services\MediaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class MediaController extends Controller
 {
+    /** File extension => media type. Detection is extension-based because
+     *  content sniffing reports DOCX as application/zip and some MP3s as
+     *  application/octet-stream. */
+    private const EXTENSIONS = [
+        'jpg' => CardMedia::TYPE_IMAGE, 'jpeg' => CardMedia::TYPE_IMAGE,
+        'png' => CardMedia::TYPE_IMAGE, 'gif' => CardMedia::TYPE_IMAGE,
+        'webp' => CardMedia::TYPE_IMAGE, 'avif' => CardMedia::TYPE_IMAGE,
+        'mp4' => CardMedia::TYPE_VIDEO, 'mov' => CardMedia::TYPE_VIDEO,
+        'webm' => CardMedia::TYPE_VIDEO, 'm4v' => CardMedia::TYPE_VIDEO,
+        'mkv' => CardMedia::TYPE_VIDEO, '3gp' => CardMedia::TYPE_VIDEO,
+        'mp3' => CardMedia::TYPE_AUDIO, 'wav' => CardMedia::TYPE_AUDIO,
+        'ogg' => CardMedia::TYPE_AUDIO, 'm4a' => CardMedia::TYPE_AUDIO,
+        'aac' => CardMedia::TYPE_AUDIO, 'flac' => CardMedia::TYPE_AUDIO,
+        'opus' => CardMedia::TYPE_AUDIO,
+        'pdf' => CardMedia::TYPE_PDF,
+        'doc' => CardMedia::TYPE_WORD, 'docx' => CardMedia::TYPE_WORD,
+    ];
+
+    /** Per-type size ceiling in KB. */
+    private const SIZE_LIMITS_KB = [
+        CardMedia::TYPE_IMAGE => 5120,
+        CardMedia::TYPE_VIDEO => 51200,
+        CardMedia::TYPE_AUDIO => 20480,
+        CardMedia::TYPE_PDF => 20480,
+        CardMedia::TYPE_WORD => 20480,
+    ];
+
+    private const TYPE_LABELS = [
+        CardMedia::TYPE_IMAGE => 'صورة',
+        CardMedia::TYPE_VIDEO => 'فيديو',
+        CardMedia::TYPE_AUDIO => 'ملف صوتي',
+        CardMedia::TYPE_PDF => 'PDF',
+        CardMedia::TYPE_WORD => 'مستند Word',
+    ];
+
     public function store(Request $request): JsonResponse
     {
         if (! config('media.uploads_enabled', true)) {
@@ -20,34 +56,57 @@ class MediaController extends Controller
         }
 
         $validated = $request->validate([
-            // 50 MB ceiling here; images get the stricter 5 MB check below.
+            // 50 MB ceiling here; each type gets its own stricter check below.
             'file' => 'required|file|max:51200',
             'card_id' => 'sometimes|required|exists:lesson_cards,id',
-            'type' => 'sometimes|required|in:image,video',
+            'type' => 'sometimes|required|in:image,video,audio,pdf,word',
         ]);
 
         $file = $validated['file'];
-        $mime = $file->getMimeType();
-
-        // Determine type: from request or auto-detect from MIME
-        $type = $validated['type'] ?? (str_starts_with($mime, 'image/') ? 'image' : (str_starts_with($mime, 'video/') ? 'video' : null));
-        if ($type === null) {
-            throw ValidationException::withMessages(['file' => 'نوع الملف غير مدعوم. يرجى رفع صورة أو فيديو.']);
+        $extension = strtolower($file->getClientOriginalExtension());
+        $typeByExtension = self::EXTENSIONS[$extension] ?? null;
+        if ($typeByExtension === null) {
+            throw ValidationException::withMessages([
+                'file' => 'نوع الملف غير مدعوم. الأنواع المسموحة: صور، فيديو، صوت، PDF، Word.',
+            ]);
         }
 
-        // Validate MIME matches declared type, and keep images at 5 MB while
-        // allowing videos up to the 50 MB validation ceiling above.
-        if ($type === 'image' && ! str_starts_with($mime, 'image/')) {
-            throw ValidationException::withMessages(['file' => 'الملف المرفق ليس صورة']);
-        }
-        if ($type === 'image' && $file->getSize() > 5120 * 1024) {
-            throw ValidationException::withMessages(['file' => 'حجم الصورة يتجاوز 5 ميجابايت']);
-        }
-        if ($type === 'video' && ! str_starts_with($mime, 'video/')) {
-            throw ValidationException::withMessages(['file' => 'الملف المرفق ليس فيديو']);
+        $type = $validated['type'] ?? $typeByExtension;
+        if ($type !== $typeByExtension) {
+            throw ValidationException::withMessages([
+                'file' => 'نوع الملف لا يطابق نوع الوسيلة المحدد ('.self::TYPE_LABELS[$type].').',
+            ]);
         }
 
-        $path = $file->store('media', 'public');
+        // Cross-check the sniffed MIME family when sniffing is informative.
+        // DOCX sniffed as application/zip and undetectable MP3s as
+        // application/octet-stream are accepted (extension already vetted).
+        $mime = $file->getMimeType() ?: '';
+        foreach (['image', 'video', 'audio'] as $family) {
+            if (str_starts_with($mime, $family.'/') && $type !== $family) {
+                throw ValidationException::withMessages([
+                    'file' => 'الملف المرفق ليس '.self::TYPE_LABELS[$type].'.',
+                ]);
+            }
+        }
+        if ($mime === 'application/pdf' && $type !== CardMedia::TYPE_PDF) {
+            throw ValidationException::withMessages([
+                'file' => 'الملف المرفق ليس '.self::TYPE_LABELS[$type].'.',
+            ]);
+        }
+        if ($type === CardMedia::TYPE_PDF && $mime !== '' && $mime !== 'application/pdf' && $mime !== 'application/octet-stream') {
+            throw ValidationException::withMessages(['file' => 'الملف المرفق ليس PDF']);
+        }
+
+        $limitKb = self::SIZE_LIMITS_KB[$type];
+        if ($file->getSize() > $limitKb * 1024) {
+            throw ValidationException::withMessages([
+                'file' => 'حجم '.self::TYPE_LABELS[$type].' يتجاوز '.intdiv($limitKb, 1024).' ميجابايت',
+            ]);
+        }
+
+        // Store with the vetted extension (sniffed mime would name DOCX files .zip).
+        $path = $file->storeAs('media', Str::random(40).'.'.$extension, 'public');
         $url = Storage::disk('public')->url($path);
 
         // If card_id provided, attach media to the card

@@ -4,4 +4,8 @@
     <files-path
         name="certificates"
         path="certificates/" />
+    <!-- Lesson-card documents (PDF/Word) downloaded for in-app preview/opening. -->
+    <cache-path
+        name="card_media"
+        path="cardmedia/" />
 </paths>

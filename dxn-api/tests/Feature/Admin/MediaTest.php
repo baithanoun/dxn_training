@@ -51,7 +51,55 @@ class MediaTest extends TestCase
         Storage::fake('public');
 
         $this->actingAs($this->admin(), 'sanctum')
-            ->postJson('/api/admin/media', ['file' => UploadedFile::fake()->create('doc.pdf', 10, 'application/pdf')])
+            ->postJson('/api/admin/media', ['file' => UploadedFile::fake()->create('evil.exe', 10, 'application/octet-stream')])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('file');
+    }
+
+    public function test_uploads_audio(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->admin(), 'sanctum')
+            ->postJson('/api/admin/media', ['file' => UploadedFile::fake()->create('song.mp3', 100, 'audio/mpeg')])
+            ->assertCreated()
+            ->assertJsonPath('type', 'audio');
+    }
+
+    public function test_uploads_pdf(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->admin(), 'sanctum')
+            ->postJson('/api/admin/media', ['file' => UploadedFile::fake()->create('doc.pdf', 100, 'application/pdf')])
+            ->assertCreated()
+            ->assertJsonPath('type', 'pdf');
+    }
+
+    public function test_uploads_docx_sniffed_as_zip(): void
+    {
+        Storage::fake('public');
+
+        // Real DOCX content sniffs as application/zip; extension decides the type.
+        $response = $this->actingAs($this->admin(), 'sanctum')
+            ->postJson('/api/admin/media', ['file' => UploadedFile::fake()->create('doc.docx', 100, 'application/zip')])
+            ->assertCreated()
+            ->assertJsonPath('type', 'word');
+
+        $this->assertStringEndsWith('.docx', $response->json('url'));
+    }
+
+    public function test_video_over_5mb_is_accepted_but_audio_over_20mb_is_not(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->admin(), 'sanctum')
+            ->postJson('/api/admin/media', ['file' => UploadedFile::fake()->create('clip.mp4', 6000, 'video/mp4')])
+            ->assertCreated()
+            ->assertJsonPath('type', 'video');
+
+        $this->actingAs($this->admin(), 'sanctum')
+            ->postJson('/api/admin/media', ['file' => UploadedFile::fake()->create('big.mp3', 21000, 'audio/mpeg')])
             ->assertStatus(422)
             ->assertJsonValidationErrors('file');
     }

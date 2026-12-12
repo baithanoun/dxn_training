@@ -48,7 +48,7 @@ data class LessonCard(
     val media: List<CardMedia> = emptyList()
 )
 
-/** One image or video attached to a lesson card. [type] is "image" or "video". */
+/** One educational media attached to a lesson card: image, video, audio, pdf or word. */
 data class CardMedia(
     val id: String = "",
     val type: String = "image",
@@ -56,6 +56,9 @@ data class CardMedia(
     val orderIndex: Int = 0
 ) {
     val isVideo: Boolean get() = type == "video"
+    val isAudio: Boolean get() = type == "audio"
+    val isPdf: Boolean get() = type == "pdf"
+    val isWord: Boolean get() = type == "word"
 }
 
 /**

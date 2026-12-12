@@ -18,6 +18,8 @@ import {
   Edit3,
   ImagePlus,
   Video,
+  Music,
+  FileText,
   X,
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -794,6 +796,34 @@ interface CardMediaRow {
   url: string
 }
 
+/** Extension decides the media type (browsers report empty/zip types for some files). */
+const EXT_MEDIA_TYPE: Record<string, CardMediaType> = {
+  jpg: "image", jpeg: "image", png: "image", gif: "image", webp: "image", avif: "image",
+  mp4: "video", mov: "video", webm: "video", m4v: "video", mkv: "video", "3gp": "video",
+  mp3: "audio", wav: "audio", ogg: "audio", m4a: "audio", aac: "audio", flac: "audio", opus: "audio",
+  pdf: "pdf",
+  doc: "word", docx: "word",
+}
+
+function mediaTypeOf(file: File): CardMediaType | null {
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? ""
+  if (EXT_MEDIA_TYPE[ext]) return EXT_MEDIA_TYPE[ext]
+  if (file.type.startsWith("image/")) return "image"
+  if (file.type.startsWith("video/")) return "video"
+  if (file.type.startsWith("audio/")) return "audio"
+  if (file.type === "application/pdf") return "pdf"
+  if (file.type.includes("wordprocessingml") || file.type === "application/msword") return "word"
+  return null
+}
+
+function mediaFileName(url: string): string {
+  try {
+    return decodeURIComponent(url.split("/").pop() ?? url)
+  } catch {
+    return url.split("/").pop() ?? url
+  }
+}
+
 interface CardRow {
   key: number
   title: string
@@ -877,13 +907,9 @@ function LevelPanel({
   const upload = async (i: number, files: FileList) => {
     setUploadErr(null)
     for (const file of Array.from(files)) {
-      const type: CardMediaType | null = file.type.startsWith("video/")
-        ? "video"
-        : file.type.startsWith("image/")
-        ? "image"
-        : null
+      const type = mediaTypeOf(file)
       if (!type) {
-        setUploadErr("نوع الملف غير مدعوم — ارفع صورة أو فيديو فقط")
+        setUploadErr("نوع الملف غير مدعوم — ارفع صورة أو فيديو أو صوتاً أو PDF أو مستند Word")
         continue
       }
       const fd = new FormData()
@@ -1016,11 +1042,11 @@ function LevelPanel({
               <Input placeholder="نصيحة (اختياري)" value={c.tip} onChange={(e) => setCard(i, { tip: e.target.value })} />
               <div className="space-y-2">
                 <label className="inline-flex items-center gap-1 text-sm text-brand-plum-500 cursor-pointer">
-                  <ImagePlus size={16} /> رفع صورة أو فيديو (يمكن اختيار أكثر من ملف)
+                  <ImagePlus size={16} /> رفع وسيلة تعليمية (صورة، فيديو، صوت، PDF، Word — يمكن اختيار أكثر من ملف)
                   <input
                     type="file"
                     multiple
-                    accept="image/*,video/*"
+                    accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.mp3,.wav,.ogg,.m4a,.aac,.flac,.opus"
                     className="hidden"
                     onChange={(e) => {
                       const files = e.target.files
@@ -1035,12 +1061,42 @@ function LevelPanel({
                       <div key={`${m.url}-${mi}`} className="relative group">
                         {m.type === "video" ? (
                           <video src={m.url} controls preload="metadata" className="h-20 w-32 rounded object-cover bg-black" />
+                        ) : m.type === "audio" ? (
+                          <div className="flex h-20 w-56 items-center rounded bg-gray-50 px-2">
+                            <audio src={m.url} controls preload="metadata" className="w-full" />
+                          </div>
+                        ) : m.type === "pdf" || m.type === "word" ? (
+                          <div className="flex h-20 w-32 flex-col items-center justify-center gap-1 rounded border bg-gray-50 p-2 text-center">
+                            <FileText size={20} className={m.type === "pdf" ? "text-red-500" : "text-blue-600"} />
+                            <span className="max-w-full truncate text-[10px] text-gray-600" title={mediaFileName(m.url)}>
+                              {mediaFileName(m.url)}
+                            </span>
+                            <a href={m.url} target="_blank" rel="noreferrer" className="text-[11px] text-brand-plum-500 hover:underline">
+                              فتح المعاينة
+                            </a>
+                          </div>
                         ) : (
                           <img src={m.url} alt="" className="h-20 w-32 rounded object-cover" />
                         )}
                         <span className="absolute bottom-1 right-1 flex items-center gap-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white">
-                          {m.type === "video" ? <Video size={10} /> : <ImagePlus size={10} />}
-                          {m.type === "video" ? "فيديو" : "صورة"}
+                          {m.type === "video" ? (
+                            <Video size={10} />
+                          ) : m.type === "audio" ? (
+                            <Music size={10} />
+                          ) : m.type === "pdf" || m.type === "word" ? (
+                            <FileText size={10} />
+                          ) : (
+                            <ImagePlus size={10} />
+                          )}
+                          {m.type === "video"
+                            ? "فيديو"
+                            : m.type === "audio"
+                            ? "صوت"
+                            : m.type === "pdf"
+                            ? "PDF"
+                            : m.type === "word"
+                            ? "Word"
+                            : "صورة"}
                         </span>
                         <button
                           type="button"
