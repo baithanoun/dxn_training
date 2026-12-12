@@ -14,10 +14,14 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
@@ -30,6 +34,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import com.dxn.training.data.model.displayMedia
@@ -318,15 +324,20 @@ private fun formatMediaTime(ms: Long): String {
     return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
 }
 
-/** PDF: renders the first page inside the card; tapping opens the full document. */
+/** PDF in the card: first-page thumbnail; tapping opens the in-app viewer with ALL pages. */
 @Composable
 private fun CardPdfMedia(url: String) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val firstPage by produceState<Bitmap?>(null, url) {
-        value = runCatching {
-            withContext(Dispatchers.IO) { renderPdfFirstPage(downloadMediaFile(context, url)) }
-        }.getOrNull()
+    var showViewer by remember(url) { mutableStateOf(false) }
+
+    val fileState by produceState<File?>(null, url) {
+        value = runCatching { downloadMediaFile(context, url) }.getOrNull()
+    }
+    val pageCount by produceState(0, url, fileState) {
+        value = fileState?.let { runCatching { pdfPageCount(it) }.getOrDefault(0) } ?: 0
+    }
+    val firstPage by produceState<Bitmap?>(null, url, fileState) {
+        value = fileState?.let { runCatching { renderPdfPage(it, 0) }.getOrNull() }
     }
 
     Box(
@@ -334,18 +345,7 @@ private fun CardPdfMedia(url: String) {
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.large)
             .background(BrandIvory)
-            .clickable {
-                scope.launch {
-                    runCatching {
-                        val file = downloadMediaFile(context, url)
-                        withContext(Dispatchers.Main) { openMediaFile(context, file, "application/pdf") }
-                    }.onFailure {
-                        withContext(Dispatchers.Main) {
-                            Toast.makeText(context, "تعذر فتح ملف PDF", Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }
-            }
+            .clickable(enabled = fileState != null) { showViewer = true }
     ) {
         val bitmap = firstPage
         if (bitmap != null) {
@@ -370,7 +370,7 @@ private fun CardPdfMedia(url: String) {
             }
         }
         Text(
-            text = "PDF — اضغط للفتح",
+            text = if (pageCount > 0) "PDF • $pageCount صفحة — اضغط لعرض جميع الصفحات" else "PDF — اضغط للفتح",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier
@@ -381,6 +381,122 @@ private fun CardPdfMedia(url: String) {
                 .padding(horizontal = 8.dp, vertical = 4.dp)
         )
     }
+
+    val downloadedFile = fileState
+    if (showViewer && downloadedFile != null) {
+        CardPdfViewer(
+            file = downloadedFile,
+            title = mediaDisplayName(url),
+            pageCount = pageCount,
+            onDismiss = { showViewer = false },
+            onOpenExternal = { openMediaFile(context, downloadedFile, "application/pdf") }
+        )
+    }
+}
+
+/** Full-screen in-app PDF viewer: every page rendered lazily as it scrolls into view. */
+@Composable
+private fun CardPdfViewer(
+    file: File,
+    title: String,
+    pageCount: Int,
+    onDismiss: () -> Unit,
+    onOpenExternal: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = BrandIvory) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (pageCount > 0) "$title • $pageCount صفحة" else title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = BrandPlum700,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = onOpenExternal) {
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = "فتح بتطبيق خارجي", tint = BrandPlum700)
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Filled.Close, contentDescription = "إغلاق", tint = BrandPlum700)
+                    }
+                }
+                if (pageCount <= 0) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("تعذر قراءة صفحات هذا الملف", color = TextMuted)
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp)
+                    ) {
+                        items(count = pageCount, key = { it }) { pageIndex ->
+                            PdfPageImage(file = file, pageIndex = pageIndex)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One PDF page, rendered on demand; its bitmap is released when scrolled away. */
+@Composable
+private fun PdfPageImage(file: File, pageIndex: Int) {
+    val bitmap by produceState<Bitmap?>(null, file, pageIndex) {
+        value = runCatching { withContext(Dispatchers.IO) { renderPdfPage(file, pageIndex) } }.getOrNull()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.large)
+            .background(Surface)
+    ) {
+        val page = bitmap
+        if (page != null) {
+            Image(
+                bitmap = page.asImageBitmap(),
+                contentDescription = "صفحة ${pageIndex + 1}",
+                contentScale = ContentScale.FillWidth,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(page.width.toFloat() / page.height.coerceAtLeast(1))
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(220.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = BrandPlum)
+            }
+        }
+        Text(
+            text = "${pageIndex + 1}",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(8.dp)
+                .clip(MaterialTheme.shapes.small)
+                .background(BrandPlum700)
+                .padding(horizontal = 8.dp, vertical = 2.dp)
+        )
+    }
+}
+
+private fun pdfPageCount(file: File): Int {
+    val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    return descriptor.use { pfd -> PdfRenderer(pfd).use { it.pageCount } }
 }
 
 /** Word document: no in-app renderer on Android, so show a card that opens the file. */
@@ -421,14 +537,14 @@ private fun CardDocumentMedia(url: String, mime: String, label: String) {
 private fun mediaDisplayName(url: String): String =
     Uri.parse(url).lastPathSegment?.let { Uri.decode(it) } ?: "ملف تعليمي"
 
-private fun renderPdfFirstPage(file: File): Bitmap? {
+private fun renderPdfPage(file: File, pageIndex: Int): Bitmap? {
     val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     return descriptor.use { pfd ->
         PdfRenderer(pfd).use { renderer ->
-            if (renderer.pageCount == 0) {
+            if (pageIndex < 0 || pageIndex >= renderer.pageCount) {
                 null
             } else {
-                renderer.openPage(0).use { page ->
+                renderer.openPage(pageIndex).use { page ->
                     val width = 1200
                     val height = (width.toFloat() * page.height / page.width).toInt().coerceAtLeast(1)
                     val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)

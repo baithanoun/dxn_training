@@ -32,11 +32,8 @@ class MediaController extends Controller
         'doc' => CardMedia::TYPE_WORD, 'docx' => CardMedia::TYPE_WORD,
     ];
 
-    /** Per-type size ceiling in KB. */
+    /** Per-type size ceiling in KB; types absent here are intentionally uncapped. */
     private const SIZE_LIMITS_KB = [
-        CardMedia::TYPE_IMAGE => 5120,
-        CardMedia::TYPE_VIDEO => 51200,
-        CardMedia::TYPE_AUDIO => 20480,
         CardMedia::TYPE_PDF => 20480,
         CardMedia::TYPE_WORD => 20480,
     ];
@@ -56,8 +53,7 @@ class MediaController extends Controller
         }
 
         $validated = $request->validate([
-            // 50 MB ceiling here; each type gets its own stricter check below.
-            'file' => 'required|file|max:51200',
+            'file' => 'required|file',
             'card_id' => 'sometimes|required|exists:lesson_cards,id',
             'type' => 'sometimes|required|in:image,video,audio,pdf,word',
         ]);
@@ -98,8 +94,8 @@ class MediaController extends Controller
             throw ValidationException::withMessages(['file' => 'الملف المرفق ليس PDF']);
         }
 
-        $limitKb = self::SIZE_LIMITS_KB[$type];
-        if ($file->getSize() > $limitKb * 1024) {
+        $limitKb = self::SIZE_LIMITS_KB[$type] ?? null;
+        if ($limitKb !== null && $file->getSize() > $limitKb * 1024) {
             throw ValidationException::withMessages([
                 'file' => 'حجم '.self::TYPE_LABELS[$type].' يتجاوز '.intdiv($limitKb, 1024).' ميجابايت',
             ]);

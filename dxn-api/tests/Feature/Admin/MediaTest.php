@@ -89,7 +89,7 @@ class MediaTest extends TestCase
         $this->assertStringEndsWith('.docx', $response->json('url'));
     }
 
-    public function test_video_over_5mb_is_accepted_but_audio_over_20mb_is_not(): void
+    public function test_large_video_and_audio_are_accepted_but_pdf_over_20mb_is_not(): void
     {
         Storage::fake('public');
 
@@ -100,18 +100,24 @@ class MediaTest extends TestCase
 
         $this->actingAs($this->admin(), 'sanctum')
             ->postJson('/api/admin/media', ['file' => UploadedFile::fake()->create('big.mp3', 21000, 'audio/mpeg')])
+            ->assertCreated()
+            ->assertJsonPath('type', 'audio');
+
+        $this->actingAs($this->admin(), 'sanctum')
+            ->postJson('/api/admin/media', ['file' => UploadedFile::fake()->create('big.pdf', 21000, 'application/pdf')])
             ->assertStatus(422)
             ->assertJsonValidationErrors('file');
     }
 
-    public function test_rejects_over_5mb(): void
+    public function test_image_over_5mb_is_accepted(): void
     {
         Storage::fake('public');
 
+        // Images are intentionally uncapped now (only PDF/Word keep a 20MB cap).
         $this->actingAs($this->admin(), 'sanctum')
             ->postJson('/api/admin/media', ['file' => UploadedFile::fake()->image('a.jpg')->size(6000)])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors('file');
+            ->assertCreated()
+            ->assertJsonPath('type', 'image');
     }
 
     public function test_replacing_cards_deletes_unreferenced_media_file(): void
