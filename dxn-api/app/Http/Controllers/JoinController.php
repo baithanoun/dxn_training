@@ -25,10 +25,10 @@ class JoinController extends Controller
             abort(404);
         }
 
-        return $this->render((int) $tenant->id, null);
+        return $this->render((int) $tenant->id, null, $tenant->code);
     }
 
-    private function render(int $tenantId, ?string $dxnId)
+    private function render(int $tenantId, ?string $dxnId, ?string $teamCode = null)
     {
         $value = fn (string $key): mixed => Setting::get($key, Setting::DEFAULTS[$key] ?? null, $tenantId);
 
@@ -42,6 +42,7 @@ class JoinController extends Controller
 
         return view('join', [
             'dxnId' => $dxnId,
+            'teamCode' => $teamCode,
             'teamName' => (string) $value('team_name'),
             'teamTagline' => (string) ($value('team_tagline') ?? ''),
             'downloadUrl' => $downloadUrl ? (string) $downloadUrl : null,

@@ -33,6 +33,13 @@
     </div>
     @endif
 
+    @if(filled($teamCode ?? null))
+    <div class="invite">
+        <div>كود الجهة</div>
+        <div class="leader-id">{{ $teamCode }}</div>
+    </div>
+    @endif
+
     @if(filled($downloadUrl))
         <a class="download" href="{{ $downloadUrl }}">تحميل التطبيق</a>
     @else
@@ -41,6 +48,9 @@
 
     @if(filled($dxnId))
     <p class="note">أدخل رقم القائد هذا عند التسجيل.</p>
+    @endif
+    @if(filled($teamCode ?? null))
+    <p class="note">أدخل كود الجهة هذا في خانة «كود الجهة» عند التسجيل.</p>
     @endif
 </div>
 </body>

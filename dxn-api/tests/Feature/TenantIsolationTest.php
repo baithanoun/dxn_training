@@ -210,4 +210,49 @@ class TenantIsolationTest extends TestCase
 
         $this->assertStringContainsString('/media/'.$b['tenant']->id.'/', $response->json('url'));
     }
+
+    public function test_audit_log_shows_only_own_tenant_actions(): void
+    {
+        $a = $this->makeTenantContent(null, 'قسم ألف');
+        $b = $this->makeTenantContent('tajweed', 'قسم التجويد باء');
+        $this->actingAs($a['admin'], 'sanctum')->putJson("/api/admin/sections/{$a['section']->id}", ['title' => 'جديد'])->assertOk();
+
+        $this->actingAs($b['admin'], 'sanctum')->getJson('/api/admin/audit-logs')->assertOk()->assertJsonCount(0, 'data');
+        $this->actingAs($a['admin'], 'sanctum')->getJson('/api/admin/audit-logs')->assertOk()->assertJsonCount(1, 'data');
+    }
+
+    public function test_admin_cannot_touch_other_tenant_card_media(): void
+    {
+        Storage::fake('public');
+        $a = $this->makeTenantContent(null, 'قسم ألف');
+        $b = $this->makeTenantContent('tajweed', 'قسم التجويد باء');
+        $card = \App\Models\LessonCard::create(['level_id' => $a['level']->id, 'title' => 't', 'body' => 'b', 'order_index' => 1]);
+        $media = \App\Models\CardMedia::create(['card_id' => $card->id, 'type' => 'image', 'url' => 'https://x.test/a.png', 'order_index' => 0]);
+
+        $this->actingAs($b['admin'], 'sanctum')->deleteJson("/api/admin/media/{$media->id}")->assertStatus(404);
+        $this->assertDatabaseHas('card_media', ['id' => $media->id]);
+        $this->actingAs($b['admin'], 'sanctum')
+            ->post('/api/admin/media', ['file' => UploadedFile::fake()->image('a.png'), 'card_id' => $card->id], ['Accept' => 'application/json'])
+            ->assertStatus(422);
+    }
+
+    public function test_tenant_does_not_inherit_default_tenant_settings(): void
+    {
+        $a = $this->makeTenantContent(null, 'قسم ألف');
+        $b = $this->makeTenantContent('tajweed', 'قسم التجويد باء');
+        \App\Models\Setting::put('maintenance_mode', true, Tenant::defaultId());
+
+        $this->actingAs($b['trainee'], 'sanctum')->getJson('/api/sections/tree')->assertOk();
+        $this->actingAs($a['trainee'], 'sanctum')->getJson('/api/sections/tree')->assertStatus(503);
+    }
+
+    public function test_app_config_uses_signed_in_users_tenant(): void
+    {
+        $b = $this->makeTenantContent('tajweed', 'قسم التجويد باء');
+        \App\Models\Setting::put('app_name', 'جهة التجويد', $b['tenant']->id);
+        $token = $b['trainee']->createToken('mobile')->plainTextToken;
+
+        $this->withHeader('Authorization', "Bearer {$token}")->getJson('/api/app/config')
+            ->assertOk()->assertJsonPath('teamCode', 'tajweed')->assertJsonPath('appName', 'جهة التجويد');
+    }
 }

@@ -77,7 +77,8 @@ class AuthViewModel(
         dxnId: String,
         leaderDxnId: String,
         gender: String,
-        acceptTerms: Boolean = false
+        acceptTerms: Boolean = false,
+        joinCode: String = ""
     ) {
         viewModelScope.launch {
             _state.value = AuthUiState.Loading
@@ -90,10 +91,11 @@ class AuthViewModel(
                         email = if (isEmail) value else null,
                         phone = if (isEmail) null else value,
                         password = password,
-                        dxnId = dxnId.trim(),
+                        dxnId = dxnId.trim().takeIf { it.isNotEmpty() },
                         gender = gender,
                         leaderDxnId = leaderDxnId.trim().takeIf { it.isNotEmpty() },
-                        acceptTerms = acceptTerms
+                        acceptTerms = acceptTerms,
+                        joinCode = joinCode.trim().lowercase().takeIf { it.isNotEmpty() }
                     )
                 )
                 handleAuth(response, "تعذر إنشاء الحساب")

@@ -87,8 +87,8 @@ class Setting extends Model
     }
 
     /**
-     * Every setting visible to a tenant: its own rows overlaid on the default
-     * tenant's, with global keys always taken from the default tenant.
+     * Every setting stored for a tenant, with global keys always taken from the
+     * default tenant.
      *
      * @return array<string, mixed>
      */
@@ -99,7 +99,9 @@ class Setting extends Model
         $defaultRows = self::rowsFor($defaultId);
         $ownRows = $resolved === $defaultId ? $defaultRows : self::rowsFor($resolved);
 
-        $merged = array_merge($defaultRows, $ownRows);
+        // Tenants never inherit another tenant's rows (maintenance, logo, limits...):
+        // unset keys fall back to DEFAULTS via get(); only GLOBAL_KEYS come from the default tenant.
+        $merged = $ownRows;
         foreach (self::GLOBAL_KEYS as $key) {
             if (array_key_exists($key, $defaultRows)) {
                 $merged[$key] = $defaultRows[$key];

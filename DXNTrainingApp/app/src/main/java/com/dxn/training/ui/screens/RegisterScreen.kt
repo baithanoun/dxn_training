@@ -45,6 +45,7 @@ fun RegisterScreen(
     var password by remember { mutableStateOf("") }
     var dxnId by remember { mutableStateOf("") }
     var leaderDxnId by remember { mutableStateOf("") }
+    var joinCode by remember { mutableStateOf("") }
     var gender by remember { mutableStateOf<String?>(null) }
     var acceptTerms by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -100,7 +101,10 @@ fun RegisterScreen(
             error = errorFor("password")
         )
         Spacer(modifier = Modifier.height(12.dp))
-        AuthField(value = dxnId, onValueChange = { dxnId = it }, label = "رقم عضوية DXN", error = errorFor("dxnId"))
+        // Members of another organisation enter the code from their invite link (/t/<code>).
+        AuthField(value = joinCode, onValueChange = { joinCode = it }, label = "كود الجهة (اختياري)", error = errorFor("joinCode"))
+        Spacer(modifier = Modifier.height(12.dp))
+        AuthField(value = dxnId, onValueChange = { dxnId = it }, label = "رقم العضوية", error = errorFor("dxnId"))
         Spacer(modifier = Modifier.height(12.dp))
         AuthField(
             value = leaderDxnId,
@@ -173,7 +177,7 @@ fun RegisterScreen(
             text = if (state is AuthUiState.Loading) "جاري إنشاء الحساب..." else "إنشاء الحساب",
             onClick = {
                 val selectedGender = gender ?: return@DxButton
-                authViewModel.register(name, contact, password, dxnId, leaderDxnId, selectedGender, acceptTerms)
+                authViewModel.register(name, contact, password, dxnId, leaderDxnId, selectedGender, acceptTerms, joinCode)
             },
             enabled = gender != null && acceptTerms && state !is AuthUiState.Loading
         )

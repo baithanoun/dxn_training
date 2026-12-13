@@ -48,9 +48,10 @@ data class RegisterRequest(
     val email: String? = null,
     val phone: String? = null,
     val password: String,
-    val dxnId: String,
+    val dxnId: String? = null,
     val gender: String,
     val leaderDxnId: String? = null,
+    val joinCode: String? = null,
     val acceptTerms: Boolean = false
 )
 

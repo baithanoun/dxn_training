@@ -6,13 +6,16 @@ use App\Models\Tenant;
 use App\Support\CurrentTenant;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class SetCurrentTenant
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $user = $request->user();
+        // Public routes (/app/config) still honour a bearer token when the app sends one,
+        // so a signed-in member gets their own tenant's config, not the default's.
+        $user = $request->user() ?? Auth::guard('sanctum')->user();
 
         if ($user !== null) {
             if ($user->tenant_id === null) {

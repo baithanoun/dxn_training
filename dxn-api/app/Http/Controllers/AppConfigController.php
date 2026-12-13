@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Setting;
 use App\Models\Tenant;
+use App\Support\CurrentTenant;
 use Illuminate\Http\Request;
 
 class AppConfigController extends Controller
@@ -21,7 +22,7 @@ class AppConfigController extends Controller
                 return response()->json(['message' => 'كود الجهة غير صحيح'], 404);
             }
         }
-        $displayTenant = $tenant ?? Tenant::where('is_default', true)->first();
+        $displayTenant = $tenant ?? Tenant::find(app(CurrentTenant::class)->idOrDefault());
 
         $value = function (string $key): mixed {
             return Setting::get($key, Setting::DEFAULTS[$key]);
