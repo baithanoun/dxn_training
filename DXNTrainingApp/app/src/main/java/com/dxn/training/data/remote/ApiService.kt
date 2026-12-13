@@ -78,8 +78,6 @@ data class ChatConversationResponse(
     val lastMessage: ChatMessageResponse? = null
 )
 
-data class SendChatMessageRequest(val body: String)
-
 data class LeaderTeamMemberResponse(
     val id: String,
     val name: String,
@@ -298,25 +296,6 @@ interface ApiService {
         @Body request: AnalyticsEventsBatchRequest
     ): Response<AnalyticsEventsAcceptedResponse>
 
-    /** محادثات القائد مع أعضاء فريقه، أو العضو مع قائده. */
-    @GET("api/chat/conversations")
-    suspend fun getChatConversations(): Response<List<ChatConversationResponse>>
-
-    @GET("api/chat/{userId}/messages")
-    suspend fun getChatMessages(
-        @Path("userId") userId: String,
-        @Query("before") before: String? = null
-    ): Response<List<ChatMessageResponse>>
-
-    @POST("api/chat/{userId}/messages")
-    suspend fun sendChatMessage(
-        @Path("userId") userId: String,
-        @Body request: SendChatMessageRequest
-    ): Response<ChatMessageResponse>
-
-    @POST("api/chat/{userId}/read")
-    suspend fun markChatRead(@Path("userId") userId: String): Response<Unit>
-
     // Team chat endpoints.
     @GET("api/team/conversations")
     suspend fun getTeamConversations(): Response<List<TeamConversationResponse>>
@@ -330,6 +309,9 @@ interface ApiService {
     suspend fun getTeamMessages(
         @Path("conversationId") conversationId: String
     ): Response<TeamMessagesPageResponse>
+
+    @POST("api/team/conversations/{conversationId}/read")
+    suspend fun markTeamConversationRead(@Path("conversationId") conversationId: String): Response<Unit>
 
     @POST("api/team/conversations/{conversationId}/messages")
     suspend fun sendTeamMessage(

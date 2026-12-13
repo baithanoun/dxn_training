@@ -19,7 +19,6 @@ use App\Http\Controllers\Mobile\CompletionController;
 use App\Http\Controllers\Mobile\EventController;
 use App\Http\Controllers\Mobile\LeaderTeamController;
 use App\Http\Controllers\Mobile\ProgressController;
-use App\Http\Controllers\Mobile\TeamChatController;
 use App\Http\Controllers\Mobile\TeamConversationController;
 use App\Http\Controllers\Mobile\TeamMeetingController;
 use App\Http\Controllers\Mobile\TeamMessageController;
@@ -47,17 +46,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/leader/team', LeaderTeamController::class);
         Route::post('/events', EventController::class)->middleware('throttle:60,1');
 
-        // Chat: leader-member direct conversations.
-        Route::get('/chat/conversations', [TeamChatController::class, 'conversations']);
-        Route::get('/chat/{userId}/messages', [TeamChatController::class, 'messages']);
-        Route::post('/chat/{userId}/messages', [TeamChatController::class, 'send'])->middleware('throttle:30,1');
-        Route::post('/chat/{userId}/read', [TeamChatController::class, 'markRead']);
-
         // Team chat: members and their leader can converse.
         Route::get('/team/conversations', [TeamConversationController::class, 'index']);
         Route::post('/team/conversations', [TeamConversationController::class, 'store']);
         Route::get('/team/conversations/{conversation}/messages', [TeamMessageController::class, 'index']);
-        Route::post('/team/conversations/{conversation}/messages', [TeamMessageController::class, 'store']);
+        Route::post('/team/conversations/{conversation}/messages', [TeamMessageController::class, 'store'])->middleware('throttle:30,1');
+        Route::post('/team/conversations/{conversation}/read', [TeamConversationController::class, 'markRead']);
 
         // Team meetings (Google Meet): leader manages, members view and join.
         Route::get('/team/meetings', [TeamMeetingController::class, 'index']);

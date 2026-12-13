@@ -116,15 +116,68 @@ class TeamConversationControllerTest extends TestCase
             ->assertStatus(422);
     }
 
-    public function test_admin_can_converse_with_any_user(): void
+    public function test_admin_cannot_start_team_conversations(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
         $member = User::factory()->create(['role' => 'trainee']);
 
         $this->actingAs($admin, 'sanctum')
             ->postJson('/api/team/conversations', ['participant_id' => $member->id])
-            ->assertCreated();
+            ->assertForbidden();
+        $this->actingAs($member, 'sanctum')
+            ->postJson('/api/team/conversations', ['participantId' => $admin->id])
+            ->assertForbidden();
+
+        $this->assertSame(0, TeamConversation::count());
+    }
+
+    public function test_list_shows_team_threads_with_real_unread_count_and_mark_read(): void
+    {
+        $leader = User::factory()->create(['role' => 'leader']);
+        $member = User::factory()->create(['role' => 'trainee', 'sponsor_id' => $leader->id]);
+
+        $id = $this->actingAs($member, 'sanctum')->getJson('/api/team/conversations')
+            ->assertOk()->assertJsonCount(1)->assertJsonPath('0.participantId', (string) $leader->id)
+            ->json('0.id');
+
+        foreach (['a', 'b', 'c'] as $body) {
+            $this->actingAs($leader, 'sanctum')->postJson("/api/team/conversations/{$id}/messages", ['body' => $body])->assertCreated();
+        }
+        $this->actingAs($member, 'sanctum')->getJson('/api/team/conversations')
+            ->assertJsonPath('0.unreadCount', 3)->assertJsonPath('0.lastMessage', 'c');
+
+        $this->actingAs($member, 'sanctum')->postJson("/api/team/conversations/{$id}/read")->assertNoContent();
+        $this->actingAs($member, 'sanctum')->getJson('/api/team/conversations')->assertJsonPath('0.unreadCount', 0);
+        $this->actingAs($leader, 'sanctum')->postJson("/api/team/conversations/{$id}/read")->assertNoContent();
+    }
+
+    public function test_app_camel_case_participant_id_starts_conversation(): void
+    {
+        $leader = User::factory()->create(['role' => 'leader']);
+        $member = User::factory()->create(['role' => 'trainee', 'sponsor_id' => $leader->id]);
+
+        $this->actingAs($member, 'sanctum')
+            ->postJson('/api/team/conversations', ['participantId' => (string) $leader->id])
+            ->assertCreated()->assertJsonPath('participantId', (string) $leader->id);
+    }
+
+    public function test_legacy_direct_chat_messages_are_imported(): void
+    {
+        $leader = User::factory()->create(['role' => 'leader']);
+        $member = User::factory()->create(['role' => 'trainee', 'sponsor_id' => $leader->id]);
+        \Illuminate\Support\Facades\Schema::create('team_messages_legacy', function ($t) {
+            $t->id(); $t->unsignedBigInteger('sender_id')->nullable(); $t->unsignedBigInteger('recipient_id')->nullable();
+            $t->text('body'); $t->timestamp('read_at')->nullable(); $t->timestamps();
+        });
+        \Illuminate\Support\Facades\DB::table('team_messages_legacy')->insert([
+            ['sender_id' => $member->id, 'recipient_id' => $leader->id, 'body' => 'قديمة 1', 'read_at' => now(), 'created_at' => now(), 'updated_at' => now()],
+            ['sender_id' => $leader->id, 'recipient_id' => $member->id, 'body' => 'قديمة 2', 'read_at' => null, 'created_at' => now(), 'updated_at' => now()],
+        ]);
+
+        (require database_path('migrations/2026_12_13_100000_import_legacy_team_messages.php'))->up();
 
         $this->assertSame(1, TeamConversation::count());
+        $this->actingAs($member, 'sanctum')->getJson('/api/team/conversations')
+            ->assertJsonPath('0.unreadCount', 1)->assertJsonPath('0.lastMessage', 'قديمة 2');
     }
 }
