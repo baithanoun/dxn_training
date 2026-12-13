@@ -21,3 +21,13 @@ data class TeamSection(
 enum class MemberStatus {
     ACTIVE, INACTIVE, COMPLETED
 }
+
+/** Google Meet team meeting scheduled by the team leader. [status] comes from the server. */
+data class TeamMeeting(
+    val id: String,
+    val title: String,
+    val scheduledAt: String,
+    val meetUrl: String,
+    val recordingUrl: String? = null,
+    val status: String = "upcoming"
+)

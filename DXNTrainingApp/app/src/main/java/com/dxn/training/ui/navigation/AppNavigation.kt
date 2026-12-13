@@ -126,6 +126,7 @@ fun AppNavigation(
         factory = HomeViewModelFactory(contentRepository, userRepository, sessionStore)
     )
     val teamViewModel: TeamViewModel = viewModel()
+    val teamMeetingViewModel: TeamMeetingViewModel = viewModel()
     val chatViewModel: ChatViewModel = viewModel()
     val teamChatViewModel: TeamChatViewModel = viewModel()
     val profileViewModel: ProfileViewModel = viewModel(
@@ -258,6 +259,7 @@ fun AppNavigation(
                     teamViewModel = teamViewModel,
                     profileViewModel = profileViewModel,
                     chatViewModel = chatViewModel,
+                    meetingsViewModel = teamMeetingViewModel,
                     onChatOpen = { userId -> navController.navigate(Screen.ChatThread.createRoute(userId)) },
                     isLeader = session?.role.equals("LEADER", ignoreCase = true),
                     onLevelClick = { levelId ->

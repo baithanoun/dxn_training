@@ -21,6 +21,7 @@ use App\Http\Controllers\Mobile\LeaderTeamController;
 use App\Http\Controllers\Mobile\ProgressController;
 use App\Http\Controllers\Mobile\TeamChatController;
 use App\Http\Controllers\Mobile\TeamConversationController;
+use App\Http\Controllers\Mobile\TeamMeetingController;
 use App\Http\Controllers\Mobile\TeamMessageController;
 use App\Http\Controllers\Mobile\TreeController;
 use Illuminate\Support\Facades\Route;
@@ -57,6 +58,13 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/team/conversations', [TeamConversationController::class, 'store']);
         Route::get('/team/conversations/{conversation}/messages', [TeamMessageController::class, 'index']);
         Route::post('/team/conversations/{conversation}/messages', [TeamMessageController::class, 'store']);
+
+        // Team meetings (Google Meet): leader manages, members view and join.
+        Route::get('/team/meetings', [TeamMeetingController::class, 'index']);
+        Route::post('/team/meetings', [TeamMeetingController::class, 'store']);
+        Route::put('/team/meetings/{id}', [TeamMeetingController::class, 'update']);
+        Route::delete('/team/meetings/{id}', [TeamMeetingController::class, 'destroy']);
+        Route::post('/team/meetings/{id}/recording', [TeamMeetingController::class, 'uploadRecording']);
     });
 });
 

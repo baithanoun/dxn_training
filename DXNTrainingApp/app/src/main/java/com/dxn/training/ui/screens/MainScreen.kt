@@ -18,6 +18,7 @@ import com.dxn.training.ui.theme.*
 import com.dxn.training.ui.viewmodel.ChatViewModel
 import com.dxn.training.ui.viewmodel.HomeViewModel
 import com.dxn.training.ui.viewmodel.ProfileViewModel
+import com.dxn.training.ui.viewmodel.TeamMeetingViewModel
 import com.dxn.training.ui.viewmodel.TeamViewModel
 
 private enum class MainTab { HOME, LEARN, TEAM, CHAT, PROFILE }
@@ -28,6 +29,7 @@ fun MainScreen(
     teamViewModel: TeamViewModel,
     profileViewModel: ProfileViewModel,
     chatViewModel: ChatViewModel,
+    meetingsViewModel: TeamMeetingViewModel,
     onChatOpen: (String) -> Unit,
     onLevelClick: (String) -> Unit,
     onMemberClick: (String) -> Unit,
@@ -37,11 +39,11 @@ fun MainScreen(
     isLeader: Boolean = false,
     navController: NavHostController
 ) {
-    // تبويب الفريق للقادة فقط (السيرفر يمنع المتدربين من api/leader/team).
+    // تبويب الفريق للجميع: القائد يدير الأعضاء والاجتماعات، والمتدرب يرى اجتماعات فريقه.
     val tabs = buildList {
         add(MainTab.HOME)
         add(MainTab.LEARN)
-        if (isLeader) add(MainTab.TEAM)
+        add(MainTab.TEAM)
         add(MainTab.CHAT)
         add(MainTab.PROFILE)
     }
@@ -106,6 +108,8 @@ fun MainScreen(
                 )
                 MainTab.TEAM -> TeamScreen(
                     viewModel = teamViewModel,
+                    meetingsViewModel = meetingsViewModel,
+                    isLeader = isLeader,
                     onMemberClick = onMemberClick,
                     navController = navController
                 )

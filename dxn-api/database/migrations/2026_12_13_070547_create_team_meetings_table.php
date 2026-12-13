@@ -1,0 +1,28 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('team_meetings', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('leader_id')->constrained('users')->cascadeOnDelete();
+            $table->string('title');
+            $table->timestamp('scheduled_at');
+            $table->string('meet_url');
+            $table->string('recording_url')->nullable();
+            $table->timestamps();
+
+            $table->index(['leader_id', 'scheduled_at']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('team_meetings');
+    }
+};

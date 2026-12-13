@@ -5,6 +5,8 @@ import com.dxn.training.data.model.TeamMember
 import com.dxn.training.data.model.UserProgress
 import com.dxn.training.data.model.SectionProgress
 import com.dxn.training.data.model.TeamSection
+import com.dxn.training.data.model.TeamMeeting
+import okhttp3.MultipartBody
 import retrofit2.Response
 import retrofit2.http.*
 
@@ -115,6 +117,37 @@ data class LeaderTeamSectionResponse(
         certificate = certificate
     )
 }
+
+data class TeamMeetingResponse(
+    val id: String,
+    val title: String,
+    val scheduledAt: String,
+    val meetUrl: String,
+    val recordingUrl: String? = null,
+    val status: String = "upcoming"
+) {
+    fun toDomain(): TeamMeeting = TeamMeeting(
+        id = id,
+        title = title,
+        scheduledAt = scheduledAt,
+        meetUrl = meetUrl,
+        recordingUrl = recordingUrl,
+        status = status
+    )
+}
+
+data class CreateTeamMeetingRequest(
+    val title: String,
+    val scheduledAt: String,
+    val meetUrl: String
+)
+
+data class UpdateTeamMeetingRequest(
+    val title: String? = null,
+    val scheduledAt: String? = null,
+    val meetUrl: String? = null,
+    val recordingUrl: String? = null
+)
 
 data class AnalyticsEventRequest(
     val eventName: String,
@@ -303,4 +336,31 @@ interface ApiService {
         @Path("conversationId") conversationId: String,
         @Body request: SendMessageRequest
     ): Response<TeamMessageResponse>
+
+    // Team meetings (Google Meet) endpoints.
+    @GET("api/team/meetings")
+    suspend fun getTeamMeetings(): Response<List<TeamMeetingResponse>>
+
+    @POST("api/team/meetings")
+    suspend fun createTeamMeeting(
+        @Body request: CreateTeamMeetingRequest
+    ): Response<TeamMeetingResponse>
+
+    @PUT("api/team/meetings/{id}")
+    suspend fun updateTeamMeeting(
+        @Path("id") id: String,
+        @Body request: UpdateTeamMeetingRequest
+    ): Response<TeamMeetingResponse>
+
+    @DELETE("api/team/meetings/{id}")
+    suspend fun deleteTeamMeeting(
+        @Path("id") id: String
+    ): Response<Unit>
+
+    @Multipart
+    @POST("api/team/meetings/{id}/recording")
+    suspend fun uploadMeetingRecording(
+        @Path("id") id: String,
+        @Part file: MultipartBody.Part
+    ): Response<TeamMeetingResponse>
 }
