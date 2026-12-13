@@ -39,6 +39,7 @@ class TeamMeetingController extends Controller
             return $response;
         }
 
+        $this->acceptCamelCase($request);
         $data = $request->validate($this->rules(false), [], $this->attributes());
 
         $meeting = TeamMeeting::create($data + ['leader_id' => $request->user()->id]);
@@ -53,6 +54,7 @@ class TeamMeetingController extends Controller
         }
 
         $meeting = $this->ownMeeting($request, $id);
+        $this->acceptCamelCase($request);
         $data = $request->validate($this->rules(true), [], $this->attributes());
         if (array_key_exists('recording_url', $data) && $data['recording_url'] !== $meeting->recording_url) {
             $this->deleteRecordingFile($meeting, $media);
@@ -138,6 +140,16 @@ class TeamMeetingController extends Controller
         // Only files uploaded through uploadRecording live here; never touch lesson media.
         if ($path && str_starts_with($path, 'media/recordings/') && Storage::disk('public')->exists($path)) {
             Storage::disk('public')->delete($path);
+        }
+    }
+
+    /** The app sends camelCase (project convention); map it onto the snake_case columns. */
+    private function acceptCamelCase(Request $request): void
+    {
+        foreach (['scheduledAt' => 'scheduled_at', 'meetUrl' => 'meet_url', 'recordingUrl' => 'recording_url'] as $camel => $snake) {
+            if ($request->has($camel) && ! $request->has($snake)) {
+                $request->merge([$snake => $request->input($camel)]);
+            }
         }
     }
 

@@ -233,4 +233,22 @@ class TeamMeetingTest extends TestCase
             ->assertOk()->assertJsonPath('recordingUrl', 'https://drive.google.com/file/d/abc/view');
         Storage::disk('public')->assertMissing($path);
     }
+
+    public function test_app_camel_case_payload_creates_and_updates_meeting(): void
+    {
+        $leader = $this->leader();
+        $id = $this->actingAs($leader, 'sanctum')
+            ->postJson('/api/team/meetings', [
+                'title' => 'Weekly',
+                'scheduledAt' => '2026-12-20T16:00:00Z',
+                'meetUrl' => 'https://meet.google.com/abc-defg-hij',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('scheduledAt', '2026-12-20T16:00:00+00:00')
+            ->json('id');
+
+        $this->actingAs($leader, 'sanctum')
+            ->putJson("/api/team/meetings/{$id}", ['recordingUrl' => 'https://drive.google.com/file/d/abc/view'])
+            ->assertOk()->assertJsonPath('recordingUrl', 'https://drive.google.com/file/d/abc/view');
+    }
 }
