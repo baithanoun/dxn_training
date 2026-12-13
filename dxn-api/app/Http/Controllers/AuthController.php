@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Setting;
+use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -88,6 +89,15 @@ class AuthController extends Controller
         }
         if (! $user->is_active) {
             return response()->json(['message' => 'Account is inactive'], 403);
+        }
+        if ($user->role === 'super_admin' && $request->header('X-Client') === 'android') {
+            return response()->json(['message' => 'حساب إدارة المنصة يعمل من لوحة الإدارة فقط'], 403);
+        }
+        if ($user->tenant_id !== null) {
+            $tenant = Tenant::find($user->tenant_id);
+            if ($tenant !== null && ! $tenant->isActive()) {
+                return response()->json(['message' => 'تم إيقاف هذه الجهة'], 403);
+            }
         }
 
         RateLimiter::clear($throttleKey);

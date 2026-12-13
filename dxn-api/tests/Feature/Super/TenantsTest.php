@@ -1,0 +1,123 @@
+<?php
+
+namespace Tests\Feature\Super;
+
+use App\Models\Setting;
+use App\Models\Tenant;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\PersonalAccessToken;
+use Tests\TestCase;
+
+class TenantsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function superAdmin(): User
+    {
+        return User::factory()->create(['role' => 'super_admin']);
+    }
+
+    private function tenantAdmin(Tenant $tenant): User
+    {
+        return User::factory()->create(['role' => 'admin', 'tenant_id' => $tenant->id, 'password' => 'secret123']);
+    }
+
+    public function test_only_super_admin_can_manage_tenants(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $trainee = User::factory()->create(['role' => 'trainee']);
+
+        $this->getJson('/api/super/tenants')->assertStatus(401);
+        $this->actingAs($admin, 'sanctum')->getJson('/api/super/tenants')->assertStatus(403);
+        $this->actingAs($trainee, 'sanctum')->getJson('/api/super/tenants')->assertStatus(403);
+        $this->actingAs($admin, 'sanctum')->postJson('/api/super/tenants', ['name' => 'x'])->assertStatus(403);
+    }
+
+    public function test_super_admin_cannot_use_admin_routes(): void
+    {
+        $this->actingAs($this->superAdmin(), 'sanctum')
+            ->getJson('/api/admin/content/tree')
+            ->assertStatus(403);
+    }
+
+    public function test_create_tenant_seeds_branding_and_normalizes_code(): void
+    {
+        $response = $this->actingAs($this->superAdmin(), 'sanctum')
+            ->postJson('/api/super/tenants', ['name' => 'دار التجويد', 'code' => 'Tajweed'])
+            ->assertCreated()
+            ->assertJsonPath('code', 'tajweed')
+            ->assertJsonPath('status', 'active')
+            ->assertJsonPath('isDefault', false);
+
+        $id = (int) $response->json('id');
+        $this->assertSame('دار التجويد', Setting::get('team_name', null, $id));
+        $this->assertSame('', Setting::get('team_tagline', null, $id));
+        $this->assertFalse(Setting::get('requires_member_id', true, $id));
+    }
+
+    public function test_duplicate_code_rejected(): void
+    {
+        $this->actingAs($this->superAdmin(), 'sanctum')
+            ->postJson('/api/super/tenants', ['name' => 'أخرى', 'code' => 'DXN'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('code');
+    }
+
+    public function test_create_tenant_admin_can_log_in_and_sees_only_own_tenant(): void
+    {
+        $response = $this->actingAs($this->superAdmin(), 'sanctum')
+            ->postJson('/api/super/tenants', ['name' => 'دار التجويد', 'code' => 'tajweed'])
+            ->assertCreated();
+        $tenantId = (int) $response->json('id');
+
+        $this->actingAs($this->superAdmin(), 'sanctum')
+            ->postJson("/api/super/tenants/{$tenantId}/admins", [
+                'fullName' => 'مدير التجويد',
+                'email' => 'admin@tajweed.local',
+                'password' => 'secret123',
+            ])->assertCreated()
+            ->assertJsonPath('role', 'ADMIN');
+
+        $token = $this->postJson('/api/auth/login', ['login' => 'admin@tajweed.local', 'password' => 'secret123'])
+            ->assertOk()
+            ->assertJsonPath('user.tenantCode', 'tajweed')
+            ->json('token');
+
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/admin/content/tree')
+            ->assertOk()
+            ->assertJsonPath('0.title', null);
+    }
+
+    public function test_cannot_suspend_default_tenant(): void
+    {
+        $default = Tenant::where('is_default', true)->sole();
+
+        $this->actingAs($this->superAdmin(), 'sanctum')
+            ->patchJson("/api/super/tenants/{$default->id}", ['status' => 'suspended'])
+            ->assertStatus(422);
+    }
+
+    public function test_suspending_tenant_revokes_tokens_and_blocks_login(): void
+    {
+        $super = $this->superAdmin();
+        $tenant = $this->actingAs($super, 'sanctum')
+            ->postJson('/api/super/tenants', ['name' => 'دار التجويد', 'code' => 'tajweed'])
+            ->assertCreated()->json();
+        $admin = $this->tenantAdmin(Tenant::find($tenant['id']));
+        $token = $admin->createToken('dashboard')->plainTextToken;
+
+        $this->actingAs($super, 'sanctum')
+            ->patchJson("/api/super/tenants/{$tenant['id']}", ['status' => 'suspended'])
+            ->assertOk()
+            ->assertJsonPath('status', 'suspended');
+
+        $this->assertSame(0, PersonalAccessToken::where('tokenable_id', $admin->id)->count());
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/admin/content/tree')->assertStatus(401);
+
+        $this->postJson('/api/auth/login', ['login' => $admin->email, 'password' => 'secret123'])
+            ->assertStatus(403);
+    }
+}

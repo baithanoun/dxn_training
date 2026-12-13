@@ -129,4 +129,26 @@ class AuthTest extends TestCase
         $this->actingAs($trainee, 'sanctum')->getJson('/api/admin/content/tree')->assertStatus(403);
         $this->actingAs($admin, 'sanctum')->getJson('/api/admin/content/tree')->assertOk();
     }
+
+    public function test_me_includes_tenant_fields(): void
+    {
+        $u = $this->user();
+        $token = $this->postJson('/api/auth/login', ['login' => $u->email, 'password' => 'secret123'])
+            ->assertOk()->json('token');
+
+        $this->getJson('/api/auth/me', ['Authorization' => "Bearer {$token}"])
+            ->assertOk()
+            ->assertJsonPath('data.tenantCode', 'dxn')
+            ->assertJsonPath('data.tenantIsDefault', true)
+            ->assertJsonPath('data.tenantId', (string) $u->tenant_id);
+    }
+
+    public function test_super_admin_cannot_log_in_from_android(): void
+    {
+        $u = $this->user(['email' => 'super@dxn.local', 'role' => 'super_admin']);
+
+        $this->withHeader('X-Client', 'android')
+            ->postJson('/api/auth/login', ['login' => $u->email, 'password' => 'secret123'])
+            ->assertStatus(403);
+    }
 }

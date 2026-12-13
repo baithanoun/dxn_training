@@ -24,6 +24,7 @@ use App\Http\Controllers\Mobile\TeamConversationController;
 use App\Http\Controllers\Mobile\TeamMeetingController;
 use App\Http\Controllers\Mobile\TeamMessageController;
 use App\Http\Controllers\Mobile\TreeController;
+use App\Http\Controllers\Super\TenantController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/auth/register', [AuthController::class, 'register'])->middleware(['throttle:5,1', 'tenant', 'maintenance']);
@@ -94,4 +95,11 @@ Route::middleware(['auth:sanctum', 'tenant', 'role:admin', 'audit'])->prefix('ad
     Route::post('reorder', ReorderController::class);
     Route::post('media', [MediaController::class, 'store']);
     Route::delete('media/{id}', [MediaController::class, 'destroy']);
+});
+
+// Platform super admin: tenant management only, deliberately without the
+// tenant middleware (super_admin belongs to no tenant).
+Route::middleware(['auth:sanctum', 'role:super_admin'])->prefix('super')->group(function () {
+    Route::apiResource('tenants', TenantController::class)->only(['index', 'store', 'update']);
+    Route::post('tenants/{id}/admins', [TenantController::class, 'storeAdmin']);
 });
