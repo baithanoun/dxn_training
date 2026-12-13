@@ -256,6 +256,9 @@ fun AppNavigation(
                     authViewModel = authViewModel,
                     initialLeaderDxnId = pendingLeaderDxnId,
                     onLeaderDxnIdConsumed = onLeaderDxnIdConsumed,
+                    pendingJoinCode = pendingJoinCode,
+                    onJoinCodeConsumed = onJoinCodeConsumed,
+                    appConfigRepository = appConfigRepository,
                     onRegister = {
                         navController.navigate(Screen.Main.route) {
                             popUpTo(Screen.Register.route) { inclusive = true }

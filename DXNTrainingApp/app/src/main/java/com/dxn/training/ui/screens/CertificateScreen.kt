@@ -28,6 +28,7 @@ import com.dxn.training.data.repository.ContentRepository
 import com.dxn.training.ui.certificate.CertificatePdfWriter
 import com.dxn.training.ui.certificate.CertificateRenderer
 import com.dxn.training.ui.components.DxButton
+import com.dxn.training.ui.components.LocalAppConfig
 import com.dxn.training.ui.components.DxOutlinedButton
 import com.dxn.training.ui.components.ScreenHeader
 import com.dxn.training.ui.share.ShareHelper
@@ -55,7 +56,13 @@ fun CertificateScreen(
     val section = contentRepository.getSections().find { it.id == sectionId }
     val progress = contentRepository.getSectionProgress(sectionId)
 
-    val name = user.fullName.ifBlank { g("متدرب DXN", "متدربة DXN") }
+    val appConfig = LocalAppConfig.current
+    val isDefaultTenant = appConfig?.teamCode.isNullOrBlank() || appConfig?.teamCode == "dxn"
+    val name = user.fullName.ifBlank {
+        if (isDefaultTenant) g("متدرب DXN", "متدربة DXN")
+        else g("متدرب ${appConfig?.teamName}", "متدربة ${appConfig?.teamName}")
+    }
+    val certificateTeamName = if (isDefaultTenant) "حكاية تميّز · DXN" else appConfig?.teamName ?: "حكاية تميّز"
     val title = certificate?.title?.takeIf { it.isNotBlank() }
         ?: section?.certificateTitle?.takeIf { it.isNotBlank() }
         ?: "شهادة إتمام"
@@ -65,9 +72,9 @@ fun CertificateScreen(
     val issuedAt = certificate?.issuedAt?.takeIf { it.isNotBlank() }
         ?: progress.completedAt.orEmpty()
 
-    val bitmap by produceState<Bitmap?>(initialValue = null, context, name, title, code, issuedAt) {
+    val bitmap by produceState<Bitmap?>(initialValue = null, context, name, title, code, issuedAt, certificateTeamName) {
         value = withContext(Dispatchers.Default) {
-            CertificateRenderer.render(context.applicationContext, name, title, code, issuedAt)
+            CertificateRenderer.render(context.applicationContext, name, title, code, issuedAt, certificateTeamName)
         }
     }
     val preview = remember(bitmap) { bitmap?.asImageBitmap() }

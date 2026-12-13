@@ -26,7 +26,10 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import com.dxn.training.BuildConfig
+import com.dxn.training.data.remote.AppConfigResponse
+import com.dxn.training.data.repository.AppConfigRepository
 import com.dxn.training.ui.components.DxButton
+import com.dxn.training.ui.components.LocalAppConfig
 import com.dxn.training.ui.components.dxTextFieldColors
 import com.dxn.training.ui.theme.*
 import com.dxn.training.ui.viewmodel.AuthUiState
@@ -37,6 +40,9 @@ fun RegisterScreen(
     authViewModel: AuthViewModel,
     initialLeaderDxnId: String? = null,
     onLeaderDxnIdConsumed: () -> Unit = {},
+    pendingJoinCode: String? = null,
+    onJoinCodeConsumed: () -> Unit = {},
+    appConfigRepository: AppConfigRepository? = null,
     onRegister: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -48,8 +54,14 @@ fun RegisterScreen(
     var joinCode by remember { mutableStateOf("") }
     var gender by remember { mutableStateOf<String?>(null) }
     var acceptTerms by remember { mutableStateOf(false) }
+    var showJoinCode by remember { mutableStateOf(false) }
+    var verifiedTeam by remember { mutableStateOf<AppConfigResponse?>(null) }
+    var verifyingJoinCode by remember { mutableStateOf(false) }
+    var joinCodeInvalid by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val state by authViewModel.state.collectAsState()
+    val appConfig = LocalAppConfig.current
+    val requiresMemberId = verifiedTeam?.requiresMemberId != false
 
     LaunchedEffect(state) {
         if (state is AuthUiState.LoggedIn) onRegister()
@@ -63,6 +75,41 @@ fun RegisterScreen(
         }
     }
 
+    LaunchedEffect(pendingJoinCode) {
+        val preset = pendingJoinCode?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+        if (preset != null) {
+            joinCode = preset
+            showJoinCode = true
+            onJoinCodeConsumed()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (joinCode.isBlank()) {
+            val saved = appConfigRepository?.teamCode()
+            if (!saved.isNullOrBlank()) {
+                joinCode = saved
+                showJoinCode = true
+            }
+        }
+    }
+
+    LaunchedEffect(joinCode) {
+        verifiedTeam = null
+        joinCodeInvalid = false
+        val code = joinCode.trim().lowercase()
+        if (code.isEmpty() || appConfigRepository == null) {
+            verifyingJoinCode = false
+            return@LaunchedEffect
+        }
+        verifyingJoinCode = true
+        kotlinx.coroutines.delay(400)
+        appConfigRepository.previewTeam(code)
+            .onSuccess { verifiedTeam = it }
+            .onFailure { if (it is IllegalArgumentException) joinCodeInvalid = true }
+        verifyingJoinCode = false
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -73,7 +120,11 @@ fun RegisterScreen(
     ) {
         Spacer(modifier = Modifier.height(40.dp))
         Text(
-            text = "إنشاء حساب DXN",
+            text = if (!appConfig?.teamCode.isNullOrBlank() && appConfig?.teamCode != "dxn") {
+                "إنشاء حساب في ${appConfig?.teamName}"
+            } else {
+                "إنشاء حساب DXN"
+            },
             style = MaterialTheme.typography.headlineMedium,
             color = BrandPlum700
         )
@@ -102,18 +153,45 @@ fun RegisterScreen(
         )
         Spacer(modifier = Modifier.height(12.dp))
         // Members of another organisation enter the code from their invite link (/t/<code>).
-        AuthField(value = joinCode, onValueChange = { joinCode = it }, label = "كود الجهة (اختياري)", error = errorFor("joinCode"))
-        Spacer(modifier = Modifier.height(12.dp))
-        AuthField(value = dxnId, onValueChange = { dxnId = it }, label = "رقم العضوية", error = errorFor("dxnId"))
-        Spacer(modifier = Modifier.height(12.dp))
-        AuthField(
-            value = leaderDxnId,
-            onValueChange = { leaderDxnId = it },
-            label = "رقم عضوية القائد (اختياري)",
-            imeAction = ImeAction.Done,
-            error = errorFor("leaderDxnId")
-        )
-        Spacer(modifier = Modifier.height(12.dp))
+        if (showJoinCode) {
+            AuthField(
+                value = joinCode,
+                onValueChange = { joinCode = it },
+                label = "كود الجهة (اختياري)",
+                error = errorFor("joinCode") ?: if (joinCodeInvalid) "كود الجهة غير صحيح" else null
+            )
+            when {
+                verifyingJoinCode -> Text(
+                    text = "جارٍ التحقق من كود الجهة...",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextMuted,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+                verifiedTeam != null -> Text(
+                    text = "الجهة: ${verifiedTeam!!.teamName}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = BrandPlum700,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+        } else {
+            TextButton(onClick = { showJoinCode = true }) {
+                Text(text = "لديك كود جهة؟", color = BrandPlum)
+            }
+        }
+        if (requiresMemberId) {
+            AuthField(value = dxnId, onValueChange = { dxnId = it }, label = "رقم العضوية", error = errorFor("dxnId"))
+            Spacer(modifier = Modifier.height(12.dp))
+            AuthField(
+                value = leaderDxnId,
+                onValueChange = { leaderDxnId = it },
+                label = "رقم عضوية القائد (اختياري)",
+                imeAction = ImeAction.Done,
+                error = errorFor("leaderDxnId")
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+        }
         Text(
             text = "الجنس *",
             style = MaterialTheme.typography.bodyMedium,
@@ -179,7 +257,8 @@ fun RegisterScreen(
                 val selectedGender = gender ?: return@DxButton
                 authViewModel.register(name, contact, password, dxnId, leaderDxnId, selectedGender, acceptTerms, joinCode)
             },
-            enabled = gender != null && acceptTerms && state !is AuthUiState.Loading
+            enabled = gender != null && acceptTerms && state !is AuthUiState.Loading &&
+                !verifyingJoinCode && (joinCode.isBlank() || verifiedTeam != null || appConfigRepository == null)
         )
         Spacer(modifier = Modifier.height(12.dp))
         TextButton(onClick = onBack) {
