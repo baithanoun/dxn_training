@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\Models\Section;
+use App\Support\CurrentTenant;
 use Illuminate\Validation\Rule;
 
 class SectionRequest extends AdminRequest
@@ -14,7 +15,7 @@ class SectionRequest extends AdminRequest
             'description' => ['nullable', 'string'],
             'bagId' => ['nullable', 'integer', 'between:1,99'],
             'certificateTitle' => ['nullable', 'string', 'max:255'],
-            'requiredSectionId' => ['nullable', Rule::exists('sections', 'id')->whereNull('deleted_at'), Rule::notIn([(string) $this->route('section')])],
+            'requiredSectionId' => ['nullable', Rule::exists('sections', 'id')->whereNull('deleted_at')->where('tenant_id', app(CurrentTenant::class)->id()), Rule::notIn([(string) $this->route('section')])],
             'status' => ['sometimes', Rule::in(Section::STATUSES)],
         ];
     }

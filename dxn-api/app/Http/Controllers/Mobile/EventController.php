@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Mobile;
 
 use App\Http\Controllers\Controller;
 use App\Models\AnalyticsEvent;
+use App\Support\CurrentTenant;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class EventController extends Controller
@@ -23,7 +25,7 @@ class EventController extends Controller
         $data = $request->validate([
             'events' => 'required|array|min:1|max:100',
             'events.*.eventName' => 'required|string|in:'.implode(',', self::ALLOWED),
-            'events.*.levelId' => 'nullable|integer|exists:levels,id',
+            'events.*.levelId' => ['nullable', 'integer', Rule::exists('levels', 'id')->where('tenant_id', app(CurrentTenant::class)->id())],
             'events.*.payload' => 'nullable|array|max:'.self::MAX_PAYLOAD_KEYS,
             'events.*.deviceInfo' => 'nullable|string|max:500',
             'events.*.occurredAt' => 'nullable|date',

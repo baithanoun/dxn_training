@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CardMedia;
 use App\Models\LessonCard;
 use App\Services\MediaService;
+use App\Support\CurrentTenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -102,7 +103,7 @@ class MediaController extends Controller
         }
 
         // Store with the vetted extension (sniffed mime would name DOCX files .zip).
-        $path = $file->storeAs('media', Str::random(40).'.'.$extension, 'public');
+        $path = $file->storeAs('media/'.app(CurrentTenant::class)->idOrDefault(), Str::random(40).'.'.$extension, 'public');
         $url = Storage::disk('public')->url($path);
 
         // If card_id provided, attach media to the card
