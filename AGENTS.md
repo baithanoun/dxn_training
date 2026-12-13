@@ -11,12 +11,13 @@ One git repo, three independent apps; there is no root build. Work is driven by 
 - OpenCode config is `opencode.jsonc` (not `opencode.json`); it defines the MCP servers and Tavily websearch provider.
 
 ## API contract (non-default conventions)
-- JSON keys camelCase; every id/foreign id is a **string**. Roles stored `admin|leader|trainee`, serialized `ADMIN|LEADER|TRAINEE`.
+- JSON keys camelCase; every id/foreign id is a **string**. Roles stored `super_admin|admin|leader|trainee`, serialized `SUPER_ADMIN|ADMIN|LEADER|TRAINEE`.
 - Level `type` ∈ `lesson|quiz|chat_battle|match_pairs|order_sequence`; content `status` ∈ `draft|published`; mobile sees published, non-trashed only.
 - `/api/admin/*` requires `auth:sanctum` + `role:admin`; leaders use mobile `/api/leader/team`. `/api/users/{id}/*` is allowed only for self, that user's leader (`sponsor_id`), or admin → 403 otherwise.
 - Server owns score/pass/XP/streak/certificates. Completion needs `answers`; the old `{userId,score,passed}` body → 422, and client `score`/`passed` are ignored.
 - `GET /api/auth/me` is wrapped in `{data: …}`; every newer endpoint returns unwrapped JSON. React unwraps only `/me`.
 - Every new PHP endpoint needs a PHPUnit feature test.
+- **Multi-tenant:** every user belongs to exactly one tenant (`users.tenant_id`); `users/sections/skills/levels/analytics_events/settings` are tenant-scoped by the `tenant` middleware + `BelongsToTenant` global scope (authenticated user, or `?team=`/`joinCode` on public routes). Pre-existing data lives on the default tenant (`code='dxn'`); requests without a current tenant fall back to it on **create** only. `super_admin` (`tenant_id=null`) manages tenants only via `/api/super/*` — blocked (403) from `/api/admin/*`, mobile routes and Android login. A tenant `admin` sees only their tenant (cross-tenant ids → 404 on reads, 422 in bodies). Suspended tenant: login 403, existing tokens 403, register with its code 422, `app/config?team=` 404; the default tenant cannot be suspended. Settings are per-tenant except `app_download_url`/`app_version` (global, default tenant only). Registration: optional `joinCode` (absent = default tenant), `dxnId` required only when the tenant's `requires_member_id=true`. **Every new `auth:sanctum` route must pass through `tenant`** (or `role:super_admin`) — exceptions only `/api/auth/me` and `/api/auth/logout`; `TenantRouteGuardTest` enforces this.
 
 ## dxn-api (Laravel 13 / PHP 8.3 / Sanctum / MySQL 8.4)
 - Test: `php artisan test` (SQLite `:memory:` via `phpunit.xml`); `composer test` also clears config first. Keep the suite green.
