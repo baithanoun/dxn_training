@@ -10,6 +10,7 @@ const ScenarioBuilder = lazy(() => import("@/pages/ScenarioBuilder"))
 const Users = lazy(() => import("@/pages/Users"))
 const Teams = lazy(() => import("@/pages/Teams"))
 const Analytics = lazy(() => import("@/pages/Analytics"))
+const Tenants = lazy(() => import("@/pages/Tenants"))
 const Settings = lazy(() => import("@/pages/Settings"))
 const Guide = lazy(() => import("@/pages/Guide"))
 
@@ -36,6 +37,7 @@ function App() {
                 <Route path="users" element={<Users />} />
                 <Route path="teams" element={<Teams />} />
                 <Route path="analytics" element={<Analytics />} />
+                <Route path="tenants" element={<Tenants />} />
                 <Route path="settings" element={<Settings />} />
                 <Route path="guide" element={<Guide />} />
               </Route>

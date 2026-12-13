@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Link, useLocation, Outlet } from "react-router-dom"
+import { Link, Navigate, useLocation, Outlet } from "react-router-dom"
 import {
   LayoutDashboard,
   BookOpen,
@@ -12,6 +12,7 @@ import {
   Menu,
   X,
   HelpCircle,
+  Building2,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -42,6 +43,19 @@ export default function AdminLayout() {
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   }, [open])
+
+  const isSuperAdmin = user?.role === "SUPER_ADMIN"
+  const visibleNavItems = isSuperAdmin
+    ? [{ path: "/tenants", label: "الجهات", icon: Building2 }]
+    : navItems
+
+  // Super admins manage tenants only; tenant admins never see that page.
+  if (user && isSuperAdmin && location.pathname !== "/tenants") {
+    return <Navigate to="/tenants" replace />
+  }
+  if (user && !isSuperAdmin && location.pathname === "/tenants") {
+    return <Navigate to="/" replace />
+  }
 
   return (
     <div dir="rtl" className="min-h-screen bg-brand-ivory flex">
@@ -93,7 +107,7 @@ export default function AdminLayout() {
         </div>
 
         <nav className="flex-1 overflow-y-auto p-3 space-y-1">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const isActive = location.pathname === item.path
             const Icon = item.icon
             return (

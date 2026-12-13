@@ -29,7 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const r = await api<{ token: string; user: User }>("/api/auth/login", {
       json: { login, password },
     })
-    if (r.user.role !== "ADMIN") {
+    if (r.user.role !== "ADMIN" && r.user.role !== "SUPER_ADMIN") {
       // Revoke the token we were just issued so it is not left valid server-side.
       await fetch(`${import.meta.env.VITE_API_URL}/api/auth/logout`, {
         method: "POST",
