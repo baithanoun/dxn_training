@@ -26,49 +26,54 @@ use App\Http\Controllers\Mobile\TeamMessageController;
 use App\Http\Controllers\Mobile\TreeController;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/auth/register', [AuthController::class, 'register'])->middleware(['throttle:5,1', 'maintenance']);
+Route::post('/auth/register', [AuthController::class, 'register'])->middleware(['throttle:5,1', 'tenant', 'maintenance']);
 Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 
 // Public, throttled, and deliberately outside the maintenance middleware so the app can render its locked state.
-Route::get('/app/config', [AppConfigController::class, 'index'])->middleware('throttle:60,1');
+Route::get('/app/config', [AppConfigController::class, 'index'])->middleware(['throttle:60,1', 'tenant']);
 
 Route::middleware('auth:sanctum')->group(function () {
+    // /me and /logout intentionally skip tenant scoping (plan decision 5):
+    // Sanctum resolves the user before the tenant middleware can run.
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get('/auth/me', [AuthController::class, 'me']);
-    Route::delete('/account', [AccountController::class, 'destroy'])->middleware('throttle:3,1');
 
-    // Mobile endpoints stay reachable for login/logout/me and all /admin routes during maintenance.
-    Route::middleware('maintenance')->group(function () {
-        Route::get('/sections/tree', TreeController::class);
-        Route::get('/users/{userId}/progress', [ProgressController::class, 'progress']);
-        Route::get('/users/{userId}/sections-progress', [ProgressController::class, 'sectionsProgress']);
-        Route::get('/users/{userId}/profile', [ProgressController::class, 'profile']);
-        Route::post('/levels/{levelId}/complete', CompletionController::class)->middleware('throttle:completion');
-        Route::get('/leader/team', LeaderTeamController::class);
-        Route::post('/events', EventController::class)->middleware('throttle:60,1');
+    Route::middleware('tenant')->group(function () {
+        Route::delete('/account', [AccountController::class, 'destroy'])->middleware('throttle:3,1');
 
-        // Chat: leader-member direct conversations.
-        Route::get('/chat/conversations', [TeamChatController::class, 'conversations']);
-        Route::get('/chat/{userId}/messages', [TeamChatController::class, 'messages']);
-        Route::post('/chat/{userId}/messages', [TeamChatController::class, 'send'])->middleware('throttle:30,1');
-        Route::post('/chat/{userId}/read', [TeamChatController::class, 'markRead']);
+        // Mobile endpoints stay reachable for login/logout/me and all /admin routes during maintenance.
+        Route::middleware('maintenance')->group(function () {
+            Route::get('/sections/tree', TreeController::class);
+            Route::get('/users/{userId}/progress', [ProgressController::class, 'progress']);
+            Route::get('/users/{userId}/sections-progress', [ProgressController::class, 'sectionsProgress']);
+            Route::get('/users/{userId}/profile', [ProgressController::class, 'profile']);
+            Route::post('/levels/{levelId}/complete', CompletionController::class)->middleware('throttle:completion');
+            Route::get('/leader/team', LeaderTeamController::class);
+            Route::post('/events', EventController::class)->middleware('throttle:60,1');
 
-        // Team chat: members and their leader can converse.
-        Route::get('/team/conversations', [TeamConversationController::class, 'index']);
-        Route::post('/team/conversations', [TeamConversationController::class, 'store']);
-        Route::get('/team/conversations/{conversation}/messages', [TeamMessageController::class, 'index']);
-        Route::post('/team/conversations/{conversation}/messages', [TeamMessageController::class, 'store']);
+            // Chat: leader-member direct conversations.
+            Route::get('/chat/conversations', [TeamChatController::class, 'conversations']);
+            Route::get('/chat/{userId}/messages', [TeamChatController::class, 'messages']);
+            Route::post('/chat/{userId}/messages', [TeamChatController::class, 'send'])->middleware('throttle:30,1');
+            Route::post('/chat/{userId}/read', [TeamChatController::class, 'markRead']);
 
-        // Team meetings (Google Meet): leader manages, members view and join.
-        Route::get('/team/meetings', [TeamMeetingController::class, 'index']);
-        Route::post('/team/meetings', [TeamMeetingController::class, 'store']);
-        Route::put('/team/meetings/{id}', [TeamMeetingController::class, 'update']);
-        Route::delete('/team/meetings/{id}', [TeamMeetingController::class, 'destroy']);
-        Route::post('/team/meetings/{id}/recording', [TeamMeetingController::class, 'uploadRecording']);
+            // Team chat: members and their leader can converse.
+            Route::get('/team/conversations', [TeamConversationController::class, 'index']);
+            Route::post('/team/conversations', [TeamConversationController::class, 'store']);
+            Route::get('/team/conversations/{conversation}/messages', [TeamMessageController::class, 'index']);
+            Route::post('/team/conversations/{conversation}/messages', [TeamMessageController::class, 'store']);
+
+            // Team meetings (Google Meet): leader manages, members view and join.
+            Route::get('/team/meetings', [TeamMeetingController::class, 'index']);
+            Route::post('/team/meetings', [TeamMeetingController::class, 'store']);
+            Route::put('/team/meetings/{id}', [TeamMeetingController::class, 'update']);
+            Route::delete('/team/meetings/{id}', [TeamMeetingController::class, 'destroy']);
+            Route::post('/team/meetings/{id}/recording', [TeamMeetingController::class, 'uploadRecording']);
+        });
     });
 });
 
-Route::middleware(['auth:sanctum', 'role:admin', 'audit'])->prefix('admin')->group(function () {
+Route::middleware(['auth:sanctum', 'tenant', 'role:admin', 'audit'])->prefix('admin')->group(function () {
     Route::get('audit-logs', [AuditLogController::class, 'index']);
     Route::get('users/export', [UserController::class, 'export']);
     Route::apiResource('users', UserController::class)->only(['index', 'show', 'store', 'update']);
