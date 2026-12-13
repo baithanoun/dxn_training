@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Setting;
+use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
@@ -40,7 +41,7 @@ class AppConfigTest extends TestCase
         sort($keys);
 
         $this->assertSame([
-            'appDownloadUrl', 'appName', 'appVersion', 'appVersionCode', 'maintenanceMode', 'teamBio', 'teamName', 'teamTagline', 'teamWelcome',
+            'appDownloadUrl', 'appName', 'appVersion', 'appVersionCode', 'logoUrl', 'maintenanceMode', 'requiresMemberId', 'teamBio', 'teamCode', 'teamName', 'teamTagline', 'teamWelcome',
         ], $keys);
     }
 
@@ -116,5 +117,35 @@ class AppConfigTest extends TestCase
 
         $this->actingAs(User::factory()->create(['role' => 'trainee']), 'sanctum')
             ->getJson('/api/sections/tree')->assertStatus(503);
+    }
+
+    public function test_config_by_team_code_returns_that_tenant_branding(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'tajweed']);
+        Setting::put('team_name', 'دار التجويد', $tenant->id);
+        Setting::put('requires_member_id', false, $tenant->id);
+        Setting::put('logo_url', 'https://example.org/tajweed-logo.png', $tenant->id);
+
+        $this->getJson('/api/app/config?team=tajweed')
+            ->assertOk()
+            ->assertJsonPath('teamName', 'دار التجويد')
+            ->assertJsonPath('teamCode', 'tajweed')
+            ->assertJsonPath('requiresMemberId', false)
+            ->assertJsonPath('logoUrl', 'https://example.org/tajweed-logo.png');
+    }
+
+    public function test_unknown_team_code_404(): void
+    {
+        $this->getJson('/api/app/config?team=nope')
+            ->assertStatus(404)
+            ->assertJson(['message' => 'كود الجهة غير صحيح']);
+    }
+
+    public function test_config_without_team_unchanged_for_default(): void
+    {
+        $this->getJson('/api/app/config')
+            ->assertOk()
+            ->assertJsonPath('teamCode', 'dxn')
+            ->assertJsonPath('requiresMemberId', true);
     }
 }

@@ -7,6 +7,7 @@ use App\Http\Resources\UserResource;
 use App\Models\Setting;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\CurrentTenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -22,19 +23,24 @@ class AuthController extends Controller
     {
         $data = $request->validated();
 
-        $dxnId = trim($data['dxnId']);
-        if ($dxnId === '') {
+        $dxnId = trim((string) ($data['dxnId'] ?? ''));
+        if ((bool) Setting::get('requires_member_id', true) && $dxnId === '') {
             return response()->json(['message' => 'رقم العضوية مطلوب', 'errors' => ['dxnId' => ['رقم العضوية مطلوب']]], 422);
         }
 
-        $hash = User::hashDxnId($dxnId);
-        if (User::where('dxn_id_hash', $hash)->exists()) {
-            return response()->json(['message' => 'رقم العضوية مسجّل مسبقاً', 'errors' => ['dxnId' => ['رقم العضوية مسجّل مسبقاً']]], 422);
+        if ($dxnId !== '') {
+            $hash = User::hashDxnId($dxnId);
+            if (User::withoutGlobalScopes()->where('dxn_id_hash', $hash)->exists()) {
+                return response()->json(['message' => 'رقم العضوية مسجّل مسبقاً', 'errors' => ['dxnId' => ['رقم العضوية مسجّل مسبقاً']]], 422);
+            }
         }
 
         $sponsorId = null;
         if (! empty($data['leaderDxnId'])) {
-            $leader = User::where('dxn_id_hash', User::hashDxnId($data['leaderDxnId']))
+            // Leader lookup stays inside the current tenant (joinCode tenant or the default).
+            $tenantId = app(CurrentTenant::class)->id() ?? Tenant::defaultId();
+            $leader = User::where('tenant_id', $tenantId)
+                ->where('dxn_id_hash', User::hashDxnId($data['leaderDxnId']))
                 ->where('role', 'leader')
                 ->first();
             if (! $leader) {
@@ -51,7 +57,7 @@ class AuthController extends Controller
             'email' => $data['email'] ?? null,
             'phone' => $data['phone'] ?? null,
             'password' => $data['password'],
-            'dxn_id' => $dxnId,
+            'dxn_id' => $dxnId === '' ? null : $dxnId,
             'role' => 'trainee',
             'sponsor_id' => $sponsorId,
             'terms_accepted_at' => now(),

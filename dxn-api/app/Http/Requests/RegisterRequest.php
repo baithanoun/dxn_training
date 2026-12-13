@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Setting;
+use App\Models\Tenant;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 class RegisterRequest extends FormRequest
@@ -13,12 +16,24 @@ class RegisterRequest extends FormRequest
 
     public function rules(): array
     {
+        $requiresMemberId = (bool) Setting::get('requires_member_id', true);
+
         return [
             'fullName' => ['required', 'string', 'max:255'],
             'email' => ['required_without:phone', 'nullable', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['required_without:email', 'nullable', 'string', 'max:32', 'unique:users,phone'],
             'password' => ['required', 'string', 'min:8'],
-            'dxnId' => ['required', 'string', 'max:64'],
+            'joinCode' => [
+                'nullable',
+                'string',
+                'max:32',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (is_string($value) && trim($value) !== '' && Tenant::findActiveByCode($value) === null) {
+                        $fail('كود الجهة غير صحيح');
+                    }
+                },
+            ],
+            'dxnId' => [$requiresMemberId ? 'required' : 'nullable', 'nullable', 'string', 'max:64'],
             'gender' => ['required', 'string', 'in:male,female'],
             'leaderDxnId' => ['nullable', 'string', 'max:64'],
             'acceptTerms' => ['required', 'accepted'],
@@ -35,6 +50,9 @@ class RegisterRequest extends FormRequest
         }
         if (is_string($this->input('leaderDxnId'))) {
             $this->merge(['leaderDxnId' => trim($this->input('leaderDxnId'))]);
+        }
+        if (is_string($this->input('joinCode'))) {
+            $this->merge(['joinCode' => strtolower(trim($this->input('joinCode')))]);
         }
     }
 
