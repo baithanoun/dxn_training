@@ -22,6 +22,9 @@ export interface AppSettings {
   xp_replay_ratio: number
   session_minutes: number
   quiz_rate_limit_per_minute: number
+  analytics_retention_days: number
+  requires_member_id: boolean
+  logo_url: string | null
 }
 
 export interface User {
