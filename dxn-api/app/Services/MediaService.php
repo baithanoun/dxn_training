@@ -59,22 +59,6 @@ class MediaService
     }
 
     /**
-     * Delete a stored public-disk file when no lesson card media references it anymore.
-     */
-    public function pruneUnreferenced(): void
-    {
-        $files = Storage::disk('public')->allFiles('media');
-        foreach ($files as $file) {
-            $url = Storage::disk('public')->url($file);
-            $referenced = CardMedia::where('url', $url)->exists()
-                || LessonCard::where('media_url', $url)->exists();
-            if (! $referenced) {
-                Storage::disk('public')->delete($file);
-            }
-        }
-    }
-
-    /**
      * Map a public-disk URL back to a media/ path. Anything outside media/ is ignored.
      */
     public function pathFromUrl(?string $url): ?string

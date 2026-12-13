@@ -46,14 +46,18 @@ class TeamMeetingController extends Controller
         return response()->json($this->serialize($meeting), 201);
     }
 
-    public function update(Request $request, string $id): JsonResponse
+    public function update(Request $request, string $id, MediaService $media): JsonResponse
     {
         if ($response = $this->requireLeader($request)) {
             return $response;
         }
 
         $meeting = $this->ownMeeting($request, $id);
-        $meeting->update($request->validate($this->rules(true), [], $this->attributes()));
+        $data = $request->validate($this->rules(true), [], $this->attributes());
+        if (array_key_exists('recording_url', $data) && $data['recording_url'] !== $meeting->recording_url) {
+            $this->deleteRecordingFile($meeting, $media);
+        }
+        $meeting->update($data);
 
         return response()->json($this->serialize($meeting));
     }
@@ -131,7 +135,8 @@ class TeamMeetingController extends Controller
     private function deleteRecordingFile(TeamMeeting $meeting, MediaService $media): void
     {
         $path = $meeting->recording_url ? $media->pathFromUrl($meeting->recording_url) : null;
-        if ($path && Storage::disk('public')->exists($path)) {
+        // Only files uploaded through uploadRecording live here; never touch lesson media.
+        if ($path && str_starts_with($path, 'media/recordings/') && Storage::disk('public')->exists($path)) {
             Storage::disk('public')->delete($path);
         }
     }
@@ -144,13 +149,19 @@ class TeamMeetingController extends Controller
         return [
             'title' => [$required, 'string', 'max:255'],
             'scheduled_at' => [$required, 'date'],
-            'meet_url' => [$required, 'url', function (string $attribute, mixed $value, \Closure $fail): void {
+            'meet_url' => [$required, 'url', 'max:255', function (string $attribute, mixed $value, \Closure $fail): void {
                 $host = strtolower(parse_url((string) $value, PHP_URL_HOST) ?? '');
                 if ($host !== 'meet.google.com') {
                     $fail('رابط الاجتماع يجب أن يكون رابط Google Meet صحيحاً (meet.google.com).');
                 }
             }],
-            'recording_url' => ['nullable', 'url'],
+            // External links only: our own /storage/ URLs are set by uploadRecording,
+            // and accepting them here would let a leader delete other files.
+            'recording_url' => ['nullable', 'url', 'max:255', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (app(MediaService::class)->pathFromUrl((string) $value) !== null || str_contains((string) $value, '/storage/')) {
+                    $fail('رابط التسجيل يجب أن يكون رابطاً خارجياً (مثل Google Drive).');
+                }
+            }],
         ];
     }
 

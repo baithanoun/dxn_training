@@ -198,4 +198,39 @@ class TeamMeetingTest extends TestCase
             ], ['Accept' => 'application/json'])
             ->assertStatus(403);
     }
+
+    public function test_leader_cannot_point_recording_at_stored_files(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('media/lesson.jpg', 'x');
+        $leader = $this->leader();
+        $meeting = TeamMeeting::create($this->payload() + ['leader_id' => $leader->id]);
+
+        $this->actingAs($leader, 'sanctum')
+            ->putJson("/api/team/meetings/{$meeting->id}", ['recording_url' => url('/storage/media/lesson.jpg')])
+            ->assertStatus(422)->assertJsonValidationErrors('recording_url');
+        $this->actingAs($leader, 'sanctum')->deleteJson("/api/team/meetings/{$meeting->id}")->assertOk();
+
+        Storage::disk('public')->assertExists('media/lesson.jpg');
+    }
+
+    public function test_replacing_uploaded_recording_with_link_deletes_file(): void
+    {
+        Storage::fake('public');
+        $leader = $this->leader();
+        $meeting = TeamMeeting::create($this->payload() + ['leader_id' => $leader->id]);
+
+        $url = $this->actingAs($leader, 'sanctum')
+            ->post("/api/team/meetings/{$meeting->id}/recording", [
+                'file' => UploadedFile::fake()->create('rec.mp4', 100, 'video/mp4'),
+            ], ['Accept' => 'application/json'])
+            ->assertOk()->json('recordingUrl');
+        $path = substr($url, strpos($url, '/storage/') + 9);
+        Storage::disk('public')->assertExists($path);
+
+        $this->actingAs($leader, 'sanctum')
+            ->putJson("/api/team/meetings/{$meeting->id}", ['recording_url' => 'https://drive.google.com/file/d/abc/view'])
+            ->assertOk()->assertJsonPath('recordingUrl', 'https://drive.google.com/file/d/abc/view');
+        Storage::disk('public')->assertMissing($path);
+    }
 }

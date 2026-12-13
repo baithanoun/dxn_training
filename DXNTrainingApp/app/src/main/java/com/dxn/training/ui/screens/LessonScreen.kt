@@ -272,7 +272,12 @@ private fun CardYouTubePlayer(item: CardMedia) {
                             settings.javaScriptEnabled = true
                             settings.domStorageEnabled = true
                             webViewClient = WebViewClient()
-                            loadUrl("https://www.youtube-nocookie.com/embed/$videoId?rel=0")
+                            // YouTube rejects WebView embeds that don't identify the app (Error 153).
+                            val origin = "https://${com.dxn.training.BuildConfig.APPLICATION_ID}"
+                            loadUrl(
+                                "https://www.youtube-nocookie.com/embed/$videoId?rel=0&origin=$origin",
+                                mapOf("Referer" to origin)
+                            )
                         }
                     },
                     modifier = Modifier.fillMaxSize(),

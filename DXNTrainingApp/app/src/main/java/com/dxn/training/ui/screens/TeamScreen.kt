@@ -644,7 +644,8 @@ private fun isVideoFileUrl(url: String): Boolean {
 
 private fun formatMeetingDate(iso: String): String =
     runCatching {
-        val dateTime = OffsetDateTime.parse(iso).toLocalDateTime()
+        // Convert the server's UTC instant to device-local time before formatting.
+        val dateTime = OffsetDateTime.parse(iso).atZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime()
         formatMeetingDateTime(dateTime)
     }.getOrElse { iso }
 

@@ -141,6 +141,18 @@ class ContentCrudTest extends TestCase
             ->assertStatus(422);
     }
 
+    public function test_put_empty_cards_is_allowed_for_quiz_levels(): void
+    {
+        $l = $this->level($this->skill($this->section()));
+        $l->update(['type' => 'quiz']);
+
+        $this->admin()->putJson("/api/admin/levels/{$l->id}/cards", ['cards' => []])
+            ->assertOk()->assertJsonCount(0, 'cards');
+        $this->admin()->putJson("/api/admin/levels/{$l->id}/cards", ['cards' => [
+            ['title' => 'A', 'body' => 'b', 'media' => [['type' => 'image', 'url' => 'https://x.test/'.str_repeat('a', 300)]]],
+        ]])->assertStatus(422)->assertJsonValidationErrors('cards.0.media.0.url');
+    }
+
     public function test_reorder_rejects_foreign_ids(): void
     {
         $a = $this->section();
