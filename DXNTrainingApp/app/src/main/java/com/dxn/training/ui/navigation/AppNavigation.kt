@@ -33,6 +33,7 @@ import com.dxn.training.data.repository.AppConfigRepository
 import com.dxn.training.data.repository.ContentRepository
 import com.dxn.training.data.repository.TeamChatRepository
 import com.dxn.training.data.repository.UserRepository
+import com.dxn.training.ui.components.LocalAppConfig
 import com.dxn.training.ui.components.UpdatePrompt
 import com.dxn.training.ui.screens.*
 import com.dxn.training.ui.text.LocalGender
@@ -47,12 +48,19 @@ internal fun shouldClearPendingLeaderDxnId(previousUserId: String?, currentUserI
 
 class AuthViewModelFactory(
     private val api: ApiService,
-    private val sessionStore: SessionStore
+    private val sessionStore: SessionStore,
+    private val appConfigRepository: AppConfigRepository? = null,
+    private val contentRepository: ContentRepository? = null
 ) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(AuthViewModel::class.java)) {
-            return AuthViewModel(api = api, sessionStore = sessionStore) as T
+            return AuthViewModel(
+                api = api,
+                sessionStore = sessionStore,
+                appConfigRepository = appConfigRepository,
+                contentRepository = contentRepository
+            ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }
@@ -108,7 +116,9 @@ class CompletionViewModelFactory(
 fun AppNavigation(
     navController: NavHostController,
     pendingLeaderDxnId: String? = null,
-    onLeaderDxnIdConsumed: () -> Unit = {}
+    onLeaderDxnIdConsumed: () -> Unit = {},
+    pendingJoinCode: String? = null,
+    onJoinCodeConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val api = ApiClient.api
@@ -121,7 +131,9 @@ fun AppNavigation(
     val completionViewModel: CompletionViewModel = viewModel(
         factory = CompletionViewModelFactory(contentRepository)
     )
-    val authViewModel: AuthViewModel = viewModel(factory = AuthViewModelFactory(api, sessionStore))
+    val authViewModel: AuthViewModel = viewModel(
+        factory = AuthViewModelFactory(api, sessionStore, appConfigRepository, contentRepository)
+    )
     val homeViewModel: HomeViewModel = viewModel(
         factory = HomeViewModelFactory(contentRepository, userRepository, sessionStore)
     )
@@ -133,14 +145,14 @@ fun AppNavigation(
         factory = ProfileViewModelFactory(userRepository, sessionStore)
     )
 
-    LaunchedEffect(Unit) {
-        appConfig = appConfigRepository.load()
-    }
-
     val session by sessionStore.session.collectAsState(initial = null)
     val profile by userRepository.user.collectAsState()
     var sessionChecked by remember { mutableStateOf(false) }
     var previousSessionUserId by remember { mutableStateOf(session?.userId) }
+    // Reload branding whenever the signed-in user changes (tenant code synced at login).
+    LaunchedEffect(session?.userId) {
+        appConfig = appConfigRepository.load()
+    }
     LaunchedEffect(session?.userId) {
         if (shouldClearPendingLeaderDxnId(previousSessionUserId, session?.userId)) {
             onLeaderDxnIdConsumed()
@@ -176,7 +188,7 @@ fun AppNavigation(
     // الملف الشخصي المحدث أولاً، ثم الجنس المحفوظ في الجلسة (الحسابات القديمة بلا جنس → المذكر).
     val profileGender = profile.gender.takeIf { profile.id == session?.userId }
     val currentGender = (profileGender ?: session?.gender).toGender()
-    CompositionLocalProvider(LocalGender provides currentGender) {
+    CompositionLocalProvider(LocalGender provides currentGender, LocalAppConfig provides appConfig) {
         UpdatePrompt(appConfig)
         NavHost(
             navController = navController,

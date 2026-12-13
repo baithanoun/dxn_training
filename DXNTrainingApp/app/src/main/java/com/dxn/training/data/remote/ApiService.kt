@@ -169,13 +169,14 @@ data class UserProfileResponse(
     val fullName: String,
     val email: String? = null,
     val phone: String? = null,
-    val dxnId: String,
+    val dxnId: String? = null,
     val role: String,
     val gender: String? = null,
     val totalXp: Int = 0,
     val currentStreak: Int = 0,
     val hearts: Int = 3,
     val gems: Int = 0,
+    val tenantCode: String? = null,
     val badges: List<String> = emptyList()
 )
 
@@ -242,7 +243,7 @@ interface ApiService {
     // ===================  إعدادات التطبيق العامة  ===================
 
     @GET("api/app/config")
-    suspend fun getAppConfig(): Response<AppConfigResponse>
+    suspend fun getAppConfig(@Query("team") team: String? = null): Response<AppConfigResponse>
 
     // ===================  المحتوى  ===================
 

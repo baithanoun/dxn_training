@@ -35,6 +35,10 @@
                     android:host="dxn-train.dockhosting.cloud"
                     android:pathPrefix="/join/"
                     android:scheme="https" />
+                <data
+                    android:host="dxn-train.dockhosting.cloud"
+                    android:pathPrefix="/t/"
+                    android:scheme="https" />
             </intent-filter>
         </activity>
 

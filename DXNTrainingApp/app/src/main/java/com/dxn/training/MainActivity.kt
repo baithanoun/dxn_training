@@ -25,11 +25,13 @@ import com.dxn.training.ui.theme.DXNTrainingTheme
 
 class MainActivity : ComponentActivity() {
     private var pendingLeaderDxnId by mutableStateOf<String?>(null)
+    private var pendingJoinCode by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ApiClient.init(this)
         pendingLeaderDxnId = extractLeaderDxnId(intent)
+        pendingJoinCode = extractJoinCode(intent)
         enableEdgeToEdge()
         setContent {
             DXNTrainingTheme {
@@ -47,7 +49,9 @@ class MainActivity : ComponentActivity() {
                         AppNavigation(
                             navController = navController,
                             pendingLeaderDxnId = pendingLeaderDxnId,
-                            onLeaderDxnIdConsumed = { pendingLeaderDxnId = null }
+                            onLeaderDxnIdConsumed = { pendingLeaderDxnId = null },
+                            pendingJoinCode = pendingJoinCode,
+                            onJoinCodeConsumed = { pendingJoinCode = null }
                         )
                     }
                 }
@@ -59,6 +63,14 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         extractLeaderDxnId(intent)?.let { pendingLeaderDxnId = it }
+        extractJoinCode(intent)?.let { pendingJoinCode = it }
+    }
+
+    private fun extractJoinCode(intent: Intent?): String? {
+        val data = intent?.data ?: return null
+        if (intent.action != Intent.ACTION_VIEW) return null
+        if (data.scheme != "https" || data.host != "dxn-train.dockhosting.cloud") return null
+        return extractJoinCodeFromSegments(data.pathSegments)
     }
 
     private fun extractLeaderDxnId(intent: Intent?): String? {
@@ -70,4 +82,10 @@ class MainActivity : ComponentActivity() {
         val dxnId = segments[1]
         return dxnId.takeIf { it.matches(Regex("^[A-Za-z0-9-]{1,32}$")) }
     }
+}
+
+/** Tenant code from a `/t/{code}` invite path, e.g. `["t", "tajweed"]` -> `"tajweed"`. */
+fun extractJoinCodeFromSegments(segments: List<String>?): String? {
+    if (segments == null || segments.size != 2 || segments[0] != "t") return null
+    return segments[1].takeIf { it.matches(Regex("^[A-Za-z0-9-]{3,32}$")) }
 }

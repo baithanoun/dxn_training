@@ -16,11 +16,46 @@ private val Context.appConfigDataStore: DataStore<Preferences> by preferencesDat
 
 class AppConfigRepository(private val api: ApiService, private val context: Context) {
     private val configKey = stringPreferencesKey("app_config_json")
+    private val teamCodeKey = stringPreferencesKey("team_code")
     private val gson = Gson()
+
+    suspend fun teamCode(): String? =
+        context.appConfigDataStore.data.first()[teamCodeKey]
+
+    /** Changing the tenant code invalidates the cached branding of the previous tenant. */
+    suspend fun setTeamCode(code: String?) {
+        context.appConfigDataStore.edit { prefs ->
+            if (prefs[teamCodeKey] != code) {
+                if (code.isNullOrBlank()) {
+                    prefs.remove(teamCodeKey)
+                } else {
+                    prefs[teamCodeKey] = code.trim().lowercase()
+                }
+                prefs.remove(configKey)
+            }
+        }
+    }
+
+    /** Fetches another tenant's public config for verification without persisting anything. */
+    suspend fun previewTeam(code: String): Result<AppConfigResponse> {
+        return try {
+            val response = api.getAppConfig(code.trim().lowercase())
+            val body = response.body()
+            if (response.isSuccessful && body != null) {
+                Result.success(body)
+            } else if (response.code() == 404) {
+                Result.failure(IllegalArgumentException("كود الجهة غير صحيح"))
+            } else {
+                Result.failure(IllegalStateException("config request failed: ${response.code()}"))
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
 
     suspend fun load(): AppConfigResponse {
         val fromNetwork = try {
-            val response = api.getAppConfig()
+            val response = api.getAppConfig(teamCode())
             if (response.isSuccessful) response.body() else null
         } catch (e: Exception) {
             null
