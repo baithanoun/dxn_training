@@ -19,6 +19,8 @@ class CardMedia extends Model
 
     public const TYPE_WORD = 'word';
 
+    public const TYPE_YOUTUBE = 'youtube';
+
     public function card(): BelongsTo
     {
         return $this->belongsTo(LessonCard::class, 'card_id');

@@ -76,7 +76,7 @@ export interface Section {
   skills?: Skill[]
 }
 
-export type CardMediaType = "image" | "video" | "audio" | "pdf" | "word"
+export type CardMediaType = "image" | "video" | "audio" | "pdf" | "word" | "youtube"
 
 export interface CardMediaItem {
   id: string

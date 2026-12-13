@@ -204,6 +204,47 @@ class MediaTest extends TestCase
             ->assertJsonPath('cards.0.mediaUrl', url('/storage/media/a.jpg'));
     }
 
+    public function test_put_cards_normalizes_youtube_urls(): void
+    {
+        Storage::fake('public');
+        $this->seed(ContentSeeder::class);
+        $admin = $this->admin();
+        $level = Level::firstOrFail();
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/admin/levels/{$level->id}/cards", [
+                'cards' => [[
+                    'title' => 'YT', 'body' => 'body',
+                    'media' => [
+                        ['type' => 'youtube', 'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s', 'order_index' => 0],
+                        ['type' => 'youtube', 'url' => 'https://youtu.be/abcdefghijk', 'order_index' => 1],
+                        ['type' => 'youtube', 'url' => 'https://www.youtube.com/shorts/1234567890A', 'order_index' => 2],
+                    ],
+                ]],
+            ])->assertOk()
+            ->assertJsonPath('cards.0.media.0.type', 'youtube')
+            ->assertJsonPath('cards.0.media.0.url', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ')
+            ->assertJsonPath('cards.0.media.1.url', 'https://www.youtube-nocookie.com/embed/abcdefghijk')
+            ->assertJsonPath('cards.0.media.2.url', 'https://www.youtube-nocookie.com/embed/1234567890A')
+            ->assertJsonPath('cards.0.mediaUrl', null);
+    }
+
+    public function test_put_cards_rejects_invalid_youtube_url(): void
+    {
+        Storage::fake('public');
+        $this->seed(ContentSeeder::class);
+        $admin = $this->admin();
+        $level = Level::firstOrFail();
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson("/api/admin/levels/{$level->id}/cards", [
+                'cards' => [[
+                    'title' => 'Bad', 'body' => 'body',
+                    'media' => [['type' => 'youtube', 'url' => 'https://vimeo.com/12345', 'order_index' => 0]],
+                ]],
+            ])->assertStatus(422);
+    }
+
     public function test_media_upload_disabled_returns_503(): void
     {
         config(['media.uploads_enabled' => false]);

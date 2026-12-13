@@ -1,5 +1,6 @@
 package com.dxn.training.data.remote
 
+import com.dxn.training.data.model.CardMedia
 import com.dxn.training.data.model.LessonCard
 import com.dxn.training.data.model.displayMedia
 import org.junit.Assert.assertEquals
@@ -86,5 +87,18 @@ class LessonCardMediaUrlTest {
         assertTrue(media[0].isAudio)
         assertTrue(media[1].isPdf)
         assertTrue(media[2].isWord)
+    }
+
+    @Test
+    fun youtubeEmbedAndWatchUrlsYieldVideoId() {
+        val embed = CardMedia(type = "youtube", url = "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ")
+        val watch = CardMedia(type = "youtube", url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=42s")
+        val short = CardMedia(type = "youtube", url = "https://youtu.be/dQw4w9WgXcQ?si=x")
+
+        assertTrue(embed.isYoutube)
+        assertEquals("dQw4w9WgXcQ", embed.youtubeVideoId())
+        assertEquals("dQw4w9WgXcQ", watch.youtubeVideoId())
+        assertEquals("dQw4w9WgXcQ", short.youtubeVideoId())
+        assertNull(CardMedia(type = "youtube", url = "https://vimeo.com/123").youtubeVideoId())
     }
 }

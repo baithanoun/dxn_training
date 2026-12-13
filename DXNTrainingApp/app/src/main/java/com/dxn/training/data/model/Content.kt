@@ -59,6 +59,20 @@ data class CardMedia(
     val isAudio: Boolean get() = type == "audio"
     val isPdf: Boolean get() = type == "pdf"
     val isWord: Boolean get() = type == "word"
+    val isYoutube: Boolean get() = type == "youtube"
+
+    /** YouTube video id from embed/watch/youtu.be/shorts/live URLs, or null. */
+    fun youtubeVideoId(): String? {
+        val candidate = when {
+            url.contains("/embed/") -> url.substringAfter("/embed/")
+            url.contains("/shorts/") -> url.substringAfter("/shorts/")
+            url.contains("/live/") -> url.substringAfter("/live/")
+            url.contains("youtu.be/") -> url.substringAfter("youtu.be/")
+            url.contains("v=") -> url.substringAfter("v=")
+            else -> null
+        }?.substringBefore('?')?.substringBefore('&')?.substringBefore('/')
+        return candidate?.takeIf { Regex("^[A-Za-z0-9_-]{6,20}$").matches(it) }
+    }
 }
 
 /**

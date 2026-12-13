@@ -13,7 +13,7 @@ class CardsRequest extends AdminRequest
             'cards.*.tip' => ['nullable', 'string'],
             'cards.*.mediaUrl' => ['nullable', 'string'],
             'cards.*.media' => ['nullable', 'array'],
-            'cards.*.media.*.type' => ['sometimes', 'in:image,video,audio,pdf,word'],
+            'cards.*.media.*.type' => ['sometimes', 'in:image,video,audio,pdf,word,youtube'],
             'cards.*.media.*.url' => ['sometimes', 'string', 'max:2048'],
             'cards.*.media.*.order_index' => ['sometimes', 'integer', 'min:0'],
         ];

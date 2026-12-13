@@ -14,6 +14,7 @@ use App\Models\Skill;
 use App\Services\MediaService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class LevelController extends Controller
 {
@@ -87,14 +88,31 @@ class LevelController extends Controller
                     $items = [['type' => CardMedia::TYPE_IMAGE, 'url' => $c['mediaUrl'], 'order_index' => 0]];
                 }
 
+                // Normalize YouTube links (watch/shorts/youtu.be/...) to the
+                // canonical embed URL the app plays in its WebView.
+                foreach ($items as $j => $m) {
+                    if (($m['type'] ?? null) === CardMedia::TYPE_YOUTUBE) {
+                        $videoId = self::extractYouTubeId($m['url']);
+                        if ($videoId === null) {
+                            throw ValidationException::withMessages([
+                                "cards.{$i}.media.{$j}.url" => 'رابط يوتيوب غير صالح. الصق رابط فيديو صحيح من يوتيوب.',
+                            ]);
+                        }
+                        $items[$j]['url'] = 'https://www.youtube-nocookie.com/embed/'.$videoId;
+                    }
+                }
+
                 $card = $l->cards()->create([
                     'title' => $c['title'],
                     'body' => $c['body'],
                     'tip' => $c['tip'] ?? null,
                     // Legacy single-image column: first image if any, else the
-                    // first item — keeps older app versions working.
+                    // first video/audio — documents and YouTube links have no
+                    // legacy-column value. Keeps older app versions working.
                     'media_url' => collect($items)->firstWhere('type', CardMedia::TYPE_IMAGE)['url']
-                        ?? $items[0]['url'] ?? null,
+                        ?? collect($items)->firstWhere('type', CardMedia::TYPE_VIDEO)['url']
+                        ?? collect($items)->firstWhere('type', CardMedia::TYPE_AUDIO)['url']
+                        ?? null,
                     'order_index' => $i + 1,
                 ]);
 
@@ -124,6 +142,35 @@ class LevelController extends Controller
         }
 
         return $this->detail($l);
+    }
+
+    /** Extract a YouTube video id from watch/shorts/live/embed/youtu.be URLs. */
+    private static function extractYouTubeId(string $url): ?string
+    {
+        $parts = parse_url(trim($url));
+        if ($parts === false || empty($parts['host'])) {
+            return null;
+        }
+
+        $host = strtolower($parts['host']);
+        $path = trim($parts['path'] ?? '', '/');
+        $candidate = null;
+
+        if ($host === 'youtu.be') {
+            $candidate = explode('/', $path)[0] ?? null;
+        } elseif (in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'www.youtube-nocookie.com', 'youtube-nocookie.com'], true)) {
+            if ($path === 'watch') {
+                parse_str($parts['query'] ?? '', $query);
+                $candidate = $query['v'] ?? null;
+            } else {
+                $segments = explode('/', $path);
+                if (count($segments) >= 2 && in_array($segments[0], ['embed', 'shorts', 'live', 'v'], true)) {
+                    $candidate = $segments[1];
+                }
+            }
+        }
+
+        return $candidate !== null && preg_match('/^[A-Za-z0-9_-]{6,20}$/', $candidate) ? $candidate : null;
     }
 
     /** Only one final quiz per section. */

@@ -10,6 +10,8 @@ import android.os.ParcelFileDescriptor
 import android.widget.MediaController
 import android.widget.Toast
 import android.widget.VideoView
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,6 +40,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
+import com.dxn.training.data.model.CardMedia
 import com.dxn.training.data.model.displayMedia
 import com.dxn.training.data.remote.EventSender
 import com.dxn.training.data.repository.ContentRepository
@@ -120,6 +123,8 @@ fun LessonScreen(
                     CardAudioPlayer(url = item.url)
                 } else if (item.isPdf) {
                     CardPdfMedia(url = item.url)
+                } else if (item.isYoutube) {
+                    CardYouTubePlayer(item = item)
                 } else if (item.isWord) {
                     CardDocumentMedia(
                         url = item.url,
@@ -243,6 +248,53 @@ private fun openMediaFile(context: Context, file: File, mime: String) {
         context.startActivity(Intent.createChooser(intent, "فتح المستند"))
     } catch (e: Exception) {
         Toast.makeText(context, "لا يوجد تطبيق لفتح هذا الملف على الجهاز", Toast.LENGTH_LONG).show()
+    }
+}
+
+/** YouTube link: plays the embedded player in a WebView inside the card. */
+@Composable
+private fun CardYouTubePlayer(item: CardMedia) {
+    val context = LocalContext.current
+    val videoId = item.youtubeVideoId()
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .aspectRatio(16f / 9f)
+            .clip(MaterialTheme.shapes.large)
+            .background(BrandIvory)
+    ) {
+        if (videoId != null) {
+            key(videoId) {
+                AndroidView(
+                    factory = { ctx ->
+                        WebView(ctx).apply {
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            webViewClient = WebViewClient()
+                            loadUrl("https://www.youtube-nocookie.com/embed/$videoId?rel=0")
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    onRelease = { it.destroy() }
+                )
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable {
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.url)))
+                        } catch (e: Exception) {
+                            Toast.makeText(context, "تعذر فتح رابط الفيديو", Toast.LENGTH_LONG).show()
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text("فيديو يوتيوب — اضغط للفتح", color = BrandPlum700, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     }
 }
 

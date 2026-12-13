@@ -20,6 +20,7 @@ import {
   Video,
   Music,
   FileText,
+  Play,
   X,
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -824,6 +825,69 @@ function mediaFileName(url: string): string {
   }
 }
 
+/** Extract a YouTube video id from watch/shorts/live/embed/youtu.be URLs. */
+function extractYouTubeId(raw: string): string | null {
+  let parsed: URL
+  try {
+    parsed = new URL(raw.trim())
+  } catch {
+    return null
+  }
+  const host = parsed.hostname.toLowerCase()
+  const segments = parsed.pathname.split("/").filter(Boolean)
+  let candidate: string | null = null
+  if (host === "youtu.be") {
+    candidate = segments[0] ?? null
+  } else if (["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "www.youtube-nocookie.com", "youtube-nocookie.com"].includes(host)) {
+    if (segments[0] === "watch") {
+      candidate = parsed.searchParams.get("v")
+    } else if (["embed", "shorts", "live", "v"].includes(segments[0] ?? "")) {
+      candidate = segments[1] ?? null
+    }
+  }
+  return candidate && /^[A-Za-z0-9_-]{6,20}$/.test(candidate) ? candidate : null
+}
+
+/** Small per-card row: paste a YouTube link and add it as a youtube media item. */
+function YouTubeAddRow({ onAdd }: { onAdd: (url: string) => void }) {
+  const [value, setValue] = useState("")
+  const [invalid, setInvalid] = useState(false)
+  const submit = () => {
+    const id = extractYouTubeId(value)
+    if (!id) {
+      setInvalid(true)
+      return
+    }
+    setInvalid(false)
+    onAdd(`https://www.youtube-nocookie.com/embed/${id}`)
+    setValue("")
+  }
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center gap-2">
+        <Play size={16} className="shrink-0 text-red-600" />
+        <Input
+          dir="ltr"
+          placeholder="رابط يوتيوب — https://www.youtube.com/watch?v=…"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault()
+              submit()
+            }
+          }}
+          className="max-w-md text-left"
+        />
+        <Button type="button" variant="outline" size="sm" onClick={submit} disabled={!value.trim()}>
+          إضافة فيديو يوتيوب
+        </Button>
+      </div>
+      {invalid && <p className="text-xs text-semantic-error">رابط يوتيوب غير صالح — الصق رابط فيديو صحيح من يوتيوب.</p>}
+    </div>
+  )
+}
+
 interface CardRow {
   key: number
   title: string
@@ -1055,6 +1119,12 @@ function LevelPanel({
                     }}
                   />
                 </label>
+                <YouTubeAddRow
+                  onAdd={(url) => {
+                    setUploadErr(null)
+                    setCard(i, { media: [...c.media, { type: "youtube" as CardMediaType, url }] })
+                  }}
+                />
                 {c.media.length > 0 && (
                   <div className="flex flex-wrap items-start gap-2">
                     {c.media.map((m, mi) => (
@@ -1065,6 +1135,19 @@ function LevelPanel({
                           <div className="flex h-20 w-56 items-center rounded bg-gray-50 px-2">
                             <audio src={m.url} controls preload="metadata" className="w-full" />
                           </div>
+                        ) : m.type === "youtube" ? (
+                          extractYouTubeId(m.url) ? (
+                            <img
+                              src={`https://img.youtube.com/vi/${extractYouTubeId(m.url)}/hqdefault.jpg`}
+                              alt="يوتيوب"
+                              className="h-20 w-32 rounded object-cover bg-black"
+                            />
+                          ) : (
+                            <div className="flex h-20 w-32 flex-col items-center justify-center gap-1 rounded border bg-gray-50 text-center">
+                              <Play size={20} className="text-red-600" />
+                              <span className="text-[10px] text-gray-600">رابط يوتيوب</span>
+                            </div>
+                          )
                         ) : m.type === "pdf" || m.type === "word" ? (
                           <div className="flex h-20 w-32 flex-col items-center justify-center gap-1 rounded border bg-gray-50 p-2 text-center">
                             <FileText size={20} className={m.type === "pdf" ? "text-red-500" : "text-blue-600"} />
@@ -1083,6 +1166,8 @@ function LevelPanel({
                             <Video size={10} />
                           ) : m.type === "audio" ? (
                             <Music size={10} />
+                          ) : m.type === "youtube" ? (
+                            <Play size={10} />
                           ) : m.type === "pdf" || m.type === "word" ? (
                             <FileText size={10} />
                           ) : (
@@ -1092,6 +1177,8 @@ function LevelPanel({
                             ? "فيديو"
                             : m.type === "audio"
                             ? "صوت"
+                            : m.type === "youtube"
+                            ? "يوتيوب"
                             : m.type === "pdf"
                             ? "PDF"
                             : m.type === "word"
