@@ -26,10 +26,19 @@
 
     <h1>انضم إلى الفريق</h1>
 
+    @if(filled($dxnId))
     <div class="invite">
         <div>انضم عبر القائد</div>
         <div class="leader-id">{{ $dxnId }}</div>
     </div>
+    @endif
+
+    @if(filled($teamCode ?? null))
+    <div class="invite">
+        <div>كود الجهة</div>
+        <div class="leader-id">{{ $teamCode }}</div>
+    </div>
+    @endif
 
     @if(filled($downloadUrl))
         <a class="download" href="{{ $downloadUrl }}">تحميل التطبيق</a>
@@ -37,7 +46,12 @@
         <span class="download" role="link" aria-disabled="true">تحميل التطبيق</span>
     @endif
 
+    @if(filled($dxnId))
     <p class="note">أدخل رقم القائد هذا عند التسجيل.</p>
+    @endif
+    @if(filled($teamCode ?? null))
+    <p class="note">أدخل كود الجهة هذا في خانة «كود الجهة» عند التسجيل.</p>
+    @endif
 </div>
 </body>
 </html>

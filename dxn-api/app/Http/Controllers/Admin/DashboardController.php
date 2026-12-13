@@ -10,6 +10,7 @@ use App\Models\Level;
 use App\Models\Section;
 use App\Models\Skill;
 use App\Models\User;
+use App\Support\CurrentTenant;
 use App\Models\UserLevelProgress;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -45,6 +46,7 @@ class DashboardController extends Controller
         if ($traineeCount > 0 && $publishedLevelCount > 0) {
             $completedByUser = UserLevelProgress::query()
                 ->join('users', 'users.id', '=', 'user_level_progress.user_id')
+                ->where('users.tenant_id', app(CurrentTenant::class)->idOrDefault())
                 ->where('users.role', 'trainee')
                 ->where('user_level_progress.status', 'completed')
                 ->selectRaw('user_level_progress.user_id, COUNT(*) as aggregate')
@@ -68,7 +70,7 @@ class DashboardController extends Controller
                 AnalyticsEvent::whereBetween('created_at', [$start, $end])->distinct('user_id')->count('user_id'),
                 $avgCompletion,
                 $avgStreak,
-                Certificate::whereBetween('issued_at', [$start, $end])->count(),
+                Certificate::whereHas('user')->whereBetween('issued_at', [$start, $end])->count(),
             ];
         };
 

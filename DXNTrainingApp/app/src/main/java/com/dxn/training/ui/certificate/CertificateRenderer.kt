@@ -36,7 +36,8 @@ object CertificateRenderer {
         name: String,
         certificateTitle: String,
         code: String,
-        issuedAt: String
+        issuedAt: String,
+        teamName: String = "حكاية تميّز · DXN"
     ): Bitmap {
         val bitmap = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -94,7 +95,7 @@ object CertificateRenderer {
         drawCentered(canvas, rtl(certificateTitle), centerX, 744f, textPaint(medium, 56f, TextPrimary.toArgb()))
         drawCentered(canvas, rtl("التاريخ: $date"), centerX, 852f, textPaint(regular, 40f, TextMuted.toArgb()))
         drawCentered(canvas, rtl("رمز الشهادة: $code"), centerX, 926f, textPaint(regular, 36f, BrandPlum700.toArgb()))
-        drawCentered(canvas, rtl("حكاية تميّز · DXN"), centerX, 1022f, textPaint(bold, 42f, BrandPlum.toArgb()))
+        drawCentered(canvas, rtl(teamName), centerX, 1022f, textPaint(bold, 42f, BrandPlum.toArgb()))
         return bitmap
     }
 

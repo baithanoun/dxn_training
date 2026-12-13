@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Setting;
+use App\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -37,6 +38,37 @@ class JoinPageTest extends TestCase
         $response->assertOk();
         $response->assertSee('A &amp; B &quot;C&quot;', false);
         $response->assertSee('href="https://example.org/app?a=1&amp;b=2"', false);
+        $response->assertDontSee('&amp;amp;', false);
+    }
+
+    public function test_tenant_join_page_shows_tenant_name(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'tajweed']);
+        Setting::put('team_name', 'دار التجويد', $tenant->id);
+        Setting::put('team_tagline', 'أهلاً بك', $tenant->id);
+
+        $response = $this->get('/t/tajweed');
+
+        $response->assertOk()
+            ->assertSee('دار التجويد')
+            ->assertSee('تحميل التطبيق')
+            ->assertDontSee('انضم عبر القائد');
+    }
+
+    public function test_unknown_tenant_join_page_404(): void
+    {
+        $this->get('/t/nope')->assertNotFound();
+    }
+
+    public function test_tenant_name_is_escaped(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'tajweed']);
+        Setting::put('team_name', 'A & B "C"', $tenant->id);
+
+        $response = $this->get('/t/tajweed');
+
+        $response->assertOk();
+        $response->assertSee('A &amp; B &quot;C&quot;', false);
         $response->assertDontSee('&amp;amp;', false);
     }
 }

@@ -6,8 +6,10 @@ use App\Models\Level;
 use App\Models\Section;
 use App\Models\Setting;
 use App\Models\Skill;
+use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 class SettingsTest extends TestCase
@@ -34,7 +36,7 @@ class SettingsTest extends TestCase
         $this->assertSame(0.25, $settings['xp_replay_ratio']);
         $this->assertSame(60, $settings['session_minutes']);
         $this->assertSame(10, $settings['quiz_rate_limit_per_minute']);
-        $this->assertCount(18, $settings);
+        $this->assertCount(20, $settings);
     }
 
     public function test_defaults_include_team_keys(): void
@@ -121,5 +123,76 @@ class SettingsTest extends TestCase
             ->assertOk();
         $this->postJson("/api/levels/{$level->id}/complete", [])
             ->assertStatus(429);
+    }
+
+    public function test_settings_are_isolated_per_tenant(): void
+    {
+        $tenantB = Tenant::factory()->create(['code' => 'tajweed']);
+        $adminA = $this->admin();
+        $adminB = User::factory()->create(['role' => 'admin', 'tenant_id' => $tenantB->id]);
+
+        $this->actingAs($adminB, 'sanctum')
+            ->putJson('/api/admin/settings', ['team_name' => 'دار التجويد'])
+            ->assertOk();
+
+        $this->actingAs($adminA, 'sanctum')
+            ->getJson('/api/admin/settings')
+            ->assertOk()
+            ->assertJsonPath('team_name', 'حكاية تميّز');
+
+        $this->actingAs($adminB, 'sanctum')
+            ->getJson('/api/admin/settings')
+            ->assertOk()
+            ->assertJsonPath('team_name', 'دار التجويد');
+    }
+
+    public function test_non_default_tenant_cannot_write_global_keys(): void
+    {
+        $tenantB = Tenant::factory()->create(['code' => 'tajweed']);
+        $adminB = User::factory()->create(['role' => 'admin', 'tenant_id' => $tenantB->id]);
+
+        $this->actingAs($adminB, 'sanctum')
+            ->putJson('/api/admin/settings', ['app_version' => '9.9.9'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('app_version');
+    }
+
+    public function test_global_keys_are_read_from_default_tenant(): void
+    {
+        // Isolate from any real published APK manifest (same pattern as AppConfigTest).
+        $publicDir = sys_get_temp_dir().'/dxn-config-public-'.uniqid();
+        File::ensureDirectoryExists($publicDir.'/downloads');
+        $this->app->usePublicPath($publicDir);
+
+        try {
+            Tenant::factory()->create(['code' => 'tajweed']);
+
+            $this->actingAs($this->admin(), 'sanctum')
+                ->putJson('/api/admin/settings', ['app_version' => '2.0.0'])
+                ->assertOk();
+
+            $this->getJson('/api/app/config?team=tajweed')
+                ->assertOk()
+                ->assertJsonPath('appVersion', '2.0.0');
+        } finally {
+            File::deleteDirectory($publicDir);
+        }
+    }
+
+    public function test_requires_member_id_and_logo_url_round_trip(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson('/api/admin/settings', [
+                'requires_member_id' => false,
+                'logo_url' => 'https://example.org/logo.png',
+            ])->assertOk();
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/admin/settings')
+            ->assertOk()
+            ->assertJsonPath('requires_member_id', false)
+            ->assertJsonPath('logo_url', 'https://example.org/logo.png');
     }
 }

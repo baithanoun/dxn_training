@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\Admin\AdminUserResource;
 use App\Models\User;
 use App\Services\ProgressService;
+use App\Support\CurrentTenant;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
@@ -91,7 +93,7 @@ class UserController extends Controller
             'password' => 'required|string|min:8',
             'dxnId' => 'nullable|string|max:64',
             'role' => 'required|in:admin,leader,trainee',
-            'leaderId' => 'nullable|exists:users,id',
+            'leaderId' => ['nullable', Rule::exists('users', 'id')->where('tenant_id', app(CurrentTenant::class)->id())],
             'gender' => 'nullable|in:male,female',
         ]);
 
@@ -133,7 +135,7 @@ class UserController extends Controller
             'password' => 'sometimes|string|min:8',
             'dxnId' => 'sometimes|nullable|string|max:64',
             'role' => 'sometimes|in:admin,leader,trainee',
-            'leaderId' => 'sometimes|nullable|exists:users,id',
+            'leaderId' => ['sometimes', 'nullable', Rule::exists('users', 'id')->where('tenant_id', app(CurrentTenant::class)->id())],
             'isActive' => 'sometimes|boolean',
             'gender' => 'sometimes|nullable|in:male,female',
         ]);

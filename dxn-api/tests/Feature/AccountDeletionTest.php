@@ -70,6 +70,7 @@ class AccountDeletionTest extends TestCase
         ]);
         DB::table('analytics_events')->insert([
             'user_id' => $user->id,
+            'tenant_id' => $user->tenant_id,
             'event_name' => 'level_completed',
             'created_at' => now(),
         ]);

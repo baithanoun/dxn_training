@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -9,6 +10,8 @@ class UserResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $tenant = $this->tenant_id === null ? null : $this->tenant;
+
         return [
             'id' => (string) $this->id,
             'fullName' => $this->name,
@@ -23,6 +26,11 @@ class UserResource extends JsonResource
             'hearts' => $this->hearts,
             'gems' => $this->gems,
             'isActive' => $this->is_active,
+            'tenantId' => $this->tenant_id === null ? null : (string) $this->tenant_id,
+            'tenantName' => $tenant?->name,
+            'tenantCode' => $tenant?->code,
+            'tenantIsDefault' => (bool) ($tenant?->is_default ?? false),
+            'tenantLogoUrl' => $this->tenant_id === null ? null : Setting::get('logo_url', null, (int) $this->tenant_id),
         ];
     }
 }

@@ -16,6 +16,10 @@ php artisan db:seed --class=ContentSeeder --force
 if [ -n "$ADMIN_PASSWORD" ]; then
   php artisan db:seed --class=AdminSeeder --force
 fi
+# Same for the platform super admin: set SUPER_ADMIN_EMAIL/SUPER_ADMIN_PASSWORD once, then remove them.
+if [ -n "$SUPER_ADMIN_PASSWORD" ]; then
+  php artisan db:seed --class=SuperAdminSeeder --force
+fi
 
 # The symlink may already exist when storage is on a persistent volume.
 php artisan storage:link || true

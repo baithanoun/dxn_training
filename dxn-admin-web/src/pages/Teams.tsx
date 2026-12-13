@@ -18,11 +18,13 @@ const roleLabels: Record<Role, string> = {
   TRAINEE: "متدرب",
   LEADER: "قائد",
   ADMIN: "مدير",
+  SUPER_ADMIN: "مدير منصة",
 }
 const roleVariants: Record<Role, "default" | "secondary" | "warning"> = {
   TRAINEE: "default",
   LEADER: "secondary",
   ADMIN: "warning",
+  SUPER_ADMIN: "default",
 }
 
 function errMessage(e: unknown) {

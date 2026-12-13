@@ -5,7 +5,7 @@ data class User(
     val fullName: String,
     val email: String,
     val phone: String,
-    val dxnId: String,
+    val dxnId: String? = null,
     val role: UserRole,
     val gender: String? = null,
     val sponsorId: String? = null,
@@ -15,7 +15,8 @@ data class User(
     val gems: Int = 0,
     // Computed badge ids from the server; no local award state (D5 option أ).
     val badges: List<String> = emptyList(),
-    val certificates: List<Certificate> = emptyList()
+    val certificates: List<Certificate> = emptyList(),
+    val tenantCode: String? = null
 )
 
 enum class UserRole {

@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\Setting;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Support\CurrentTenant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -21,19 +23,24 @@ class AuthController extends Controller
     {
         $data = $request->validated();
 
-        $dxnId = trim($data['dxnId']);
-        if ($dxnId === '') {
+        $dxnId = trim((string) ($data['dxnId'] ?? ''));
+        if ((bool) Setting::get('requires_member_id', true) && $dxnId === '') {
             return response()->json(['message' => 'رقم العضوية مطلوب', 'errors' => ['dxnId' => ['رقم العضوية مطلوب']]], 422);
         }
 
-        $hash = User::hashDxnId($dxnId);
-        if (User::where('dxn_id_hash', $hash)->exists()) {
-            return response()->json(['message' => 'رقم العضوية مسجّل مسبقاً', 'errors' => ['dxnId' => ['رقم العضوية مسجّل مسبقاً']]], 422);
+        if ($dxnId !== '') {
+            $hash = User::hashDxnId($dxnId);
+            if (User::withoutGlobalScopes()->where('dxn_id_hash', $hash)->exists()) {
+                return response()->json(['message' => 'رقم العضوية مسجّل مسبقاً', 'errors' => ['dxnId' => ['رقم العضوية مسجّل مسبقاً']]], 422);
+            }
         }
 
         $sponsorId = null;
         if (! empty($data['leaderDxnId'])) {
-            $leader = User::where('dxn_id_hash', User::hashDxnId($data['leaderDxnId']))
+            // Leader lookup stays inside the current tenant (joinCode tenant or the default).
+            $tenantId = app(CurrentTenant::class)->id() ?? Tenant::defaultId();
+            $leader = User::where('tenant_id', $tenantId)
+                ->where('dxn_id_hash', User::hashDxnId($data['leaderDxnId']))
                 ->where('role', 'leader')
                 ->first();
             if (! $leader) {
@@ -50,7 +57,7 @@ class AuthController extends Controller
             'email' => $data['email'] ?? null,
             'phone' => $data['phone'] ?? null,
             'password' => $data['password'],
-            'dxn_id' => $dxnId,
+            'dxn_id' => $dxnId === '' ? null : $dxnId,
             'role' => 'trainee',
             'sponsor_id' => $sponsorId,
             'terms_accepted_at' => now(),
@@ -89,12 +96,21 @@ class AuthController extends Controller
         if (! $user->is_active) {
             return response()->json(['message' => 'Account is inactive'], 403);
         }
+        if ($user->role === 'super_admin' && $request->header('X-Client') === 'android') {
+            return response()->json(['message' => 'حساب إدارة المنصة يعمل من لوحة الإدارة فقط'], 403);
+        }
+        if ($user->tenant_id !== null) {
+            $tenant = Tenant::find($user->tenant_id);
+            if ($tenant !== null && ! $tenant->isActive()) {
+                return response()->json(['message' => 'تم إيقاف هذه الجهة'], 403);
+            }
+        }
 
         RateLimiter::clear($throttleKey);
 
         $tokenName = $request->header('X-Client') === 'android' ? 'mobile' : 'dashboard';
         $token = $tokenName === 'dashboard'
-            ? $user->createToken('dashboard', ['*'], now()->addMinutes((int) Setting::get('session_minutes', Setting::DEFAULTS['session_minutes'])))
+            ? $user->createToken('dashboard', ['*'], now()->addMinutes((int) Setting::get('session_minutes', Setting::DEFAULTS['session_minutes'], $user->tenant_id)))
             : $user->createToken('mobile');
 
         return response()->json([

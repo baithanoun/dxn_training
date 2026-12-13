@@ -3,14 +3,27 @@
 namespace App\Http\Controllers;
 
 use App\Models\Setting;
+use App\Models\Tenant;
+use App\Support\CurrentTenant;
+use Illuminate\Http\Request;
 
 class AppConfigController extends Controller
 {
     /** Written by scripts/release-android.ps1 next to the published APK. */
     public const LATEST_APK_MANIFEST = 'downloads/latest.json';
 
-    public function index()
+    public function index(Request $request)
     {
+        $code = $request->query('team');
+        $tenant = null;
+        if (is_string($code) && trim($code) !== '') {
+            $tenant = Tenant::findActiveByCode($code);
+            if ($tenant === null) {
+                return response()->json(['message' => 'كود الجهة غير صحيح'], 404);
+            }
+        }
+        $displayTenant = $tenant ?? Tenant::find(app(CurrentTenant::class)->idOrDefault());
+
         $value = function (string $key): mixed {
             return Setting::get($key, Setting::DEFAULTS[$key]);
         };
@@ -29,6 +42,9 @@ class AppConfigController extends Controller
                 ?: ($latest ? asset('downloads/'.$latest['file']) : null),
             'appVersion' => $latest['versionName'] ?? $value('app_version'),
             'appVersionCode' => $latest['versionCode'] ?? null,
+            'teamCode' => $displayTenant?->code,
+            'requiresMemberId' => (bool) $value('requires_member_id'),
+            'logoUrl' => $value('logo_url'),
         ]);
     }
 

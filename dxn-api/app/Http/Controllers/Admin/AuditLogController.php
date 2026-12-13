@@ -11,7 +11,8 @@ class AuditLogController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = AuditLog::query()->with('actor:id,name');
+        // Only actions by this tenant's users (the actor relation is tenant-scoped).
+        $query = AuditLog::query()->whereHas('actor')->with('actor:id,name');
 
         if ($actorId = $request->input('actorId')) {
             $query->where('actor_id', $actorId);

@@ -18,7 +18,7 @@ class UserRepository(
 ) {
     // قيم فارغة مؤقتاً حتى يصل الملف الشخصي من السيرفر؛ لا بيانات تجريبية هنا.
     private val _user = MutableStateFlow(
-        User(id = "", fullName = "", email = "", phone = "", dxnId = "", role = UserRole.TRAINEE)
+        User(id = "", fullName = "", email = "", phone = "", dxnId = null, role = UserRole.TRAINEE)
     )
     val user: StateFlow<User> = _user.asStateFlow()
 
@@ -72,7 +72,8 @@ internal fun com.dxn.training.data.remote.UserProfileResponse.toDomain(): User =
     hearts = hearts,
     gems = gems,
     badges = badges,
-    certificates = emptyList()
+    certificates = emptyList(),
+    tenantCode = tenantCode
 )
 
 private fun String.toUserRole(): UserRole = try {

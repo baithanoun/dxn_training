@@ -14,7 +14,11 @@ data class AppConfigResponse(
     // Latest published Android build; null when nothing is published yet.
     val appDownloadUrl: String? = null,
     val appVersion: String? = null,
-    val appVersionCode: Int? = null
+    val appVersionCode: Int? = null,
+    val teamCode: String? = null,
+    // Null only for pre-tenant cached configs; null means "required" (default tenant behaviour).
+    val requiresMemberId: Boolean? = null,
+    val logoUrl: String? = null
 )
 
 /**

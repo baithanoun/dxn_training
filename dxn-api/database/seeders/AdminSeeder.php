@@ -49,7 +49,7 @@ class AdminSeeder extends Seeder
             ['name' => 'Admin', 'role' => 'admin', 'password' => $password, 'is_active' => true],
         ));
 
-        Setting::updateOrCreate(['key' => self::MARKER_KEY], ['value' => $secretHash]);
+        Setting::put(self::MARKER_KEY, $secretHash);
 
         $this->log('[bootstrap] admin '.self::mask($email).': '.($user->wasRecentlyCreated ? 'created' : 'password reset from ADMIN_PASSWORD'));
     }

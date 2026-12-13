@@ -66,7 +66,7 @@ function PhoneMockup() {
             <img src={LOGO_URL} alt="" className="h-9 w-9 shrink-0 rounded-full" />
             <div>
               <p className="text-[12px] font-bold leading-tight text-brand-plum-500">
-                مرحباً بك عضو فريق حكاية تميّز
+                مرحباً بك في لوحة الإدارة
               </p>
               <p className="text-[9px] text-brand-muted">هل أنت جاهز للانطلاق في رحلة تميّز جديدة؟</p>
             </div>
@@ -202,7 +202,7 @@ export default function Login() {
             alt="شعار حكاية تميّز"
             className="mx-auto mb-5 h-28 w-28 rounded-full shadow-sm"
           />
-          <h1 className="text-2xl font-bold text-brand-plum-500">مرحباً بك عضو فريق حكاية تميّز</h1>
+          <h1 className="text-2xl font-bold text-brand-plum-500">مرحباً بك في لوحة الإدارة</h1>
           <p className="mt-2 text-sm text-brand-muted">هل أنت جاهز للانطلاق في رحلة تميّز جديدة؟</p>
 
           <form onSubmit={submit} className="mt-8 space-y-4 text-right">

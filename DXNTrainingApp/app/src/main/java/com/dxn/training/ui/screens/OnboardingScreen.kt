@@ -40,16 +40,6 @@ fun OnboardingScreen(page: Int, config: AppConfigResponse, onNext: () -> Unit, o
 
         if (page == 1) {
             BrandMark(size = BrandMarkSize.Large)
-            // BrandMark already shows the app name; only repeat a different team name.
-            if (config.teamName.isNotBlank() && config.teamName != "حكاية تميّز") {
-                Spacer(modifier = Modifier.height(20.dp))
-                Text(
-                    text = config.teamName,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = BrandPlum700,
-                    textAlign = TextAlign.Center
-                )
-            }
             config.teamTagline?.takeIf { it.isNotBlank() }?.let { tagline ->
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(

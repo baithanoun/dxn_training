@@ -177,6 +177,14 @@ class ContentRepository private constructor(
 
     suspend fun refreshAll(userId: String): Boolean = loadContent(userId)
 
+    /** Drops cached content (used when the tenant changes at login). */
+    fun clearCache() {
+        contentCache?.clear()
+        _sections.value = MockData.sections
+        _progress.value = emptyMap()
+        _sectionProgress.value = emptyMap()
+    }
+
     // ===================  مزامنة السيرفر  ===================
 
     /**

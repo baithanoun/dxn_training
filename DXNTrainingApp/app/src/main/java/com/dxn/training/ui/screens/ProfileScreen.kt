@@ -92,11 +92,13 @@ fun ProfileScreen(
                     style = MaterialTheme.typography.headlineMedium,
                     color = BrandPlum700
                 )
-                Text(
-                    text = user.dxnId,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextMuted
-                )
+                user.dxnId?.takeIf { it.isNotBlank() }?.let { dxnId ->
+                    Text(
+                        text = dxnId,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextMuted
+                    )
+                }
             }
         }
 
@@ -122,8 +124,9 @@ fun ProfileScreen(
             BadgeChips(badgeIds = user.badges)
         }
 
-        if (isLeader && user.dxnId.isNotBlank()) {
-            val inviteLink = "https://dxn-train.dockhosting.cloud/join/${user.dxnId}"
+        val leaderDxnId = user.dxnId
+        if (isLeader && !leaderDxnId.isNullOrBlank()) {
+            val inviteLink = "https://dxn-train.dockhosting.cloud/join/$leaderDxnId"
             DxCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text(
                     text = "رابط دعوتي",

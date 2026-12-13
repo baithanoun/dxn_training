@@ -36,6 +36,9 @@
 7. حدّث `DXNTrainingApp/app/build.gradle.kts`: استبدل `https://<domain>/` في `release` بعنوان HTTPS الحقيقي قبل نشر التطبيق على المتاجر. مسار debug يبقى `http://10.0.2.2:8000/` وcleartext مسموح في debug فقط.
 8. افتح `https://<domain>/admin/` وسجّل الدخول بحساب المدير الذي أنشأته. التأكد من أن `/admin/login` و`/admin/content` تعيدان صفحة React (SPA fallback).
 
+9. **مدير المنصة (اختياري):** أضف `SUPER_ADMIN_EMAIL` و`SUPER_ADMIN_PASSWORD` في Variables عند الحاجة؛ ينشئ `SuperAdminSeeder` عند بدء الحاوية حساب `super_admin` (بلا جهة) لإدارة الجهات من `/admin/tenants`، ويتخطى بصمت إن لم تُضبط كلمة المرور. أزل `SUPER_ADMIN_PASSWORD` بعد أول دخول ناجح إن أردت تثبيت كلمة المرور كما تفعل مع `ADMIN_PASSWORD`.
+10. **قبل أي نشر يتضمن هجرات جديدة:** خذ نسخة احتياطية كاملة من قاعدة MySQL أولاً (النسخ الاحتياطي المدير من المضيف، أو `deploy/backup.sh`)، لأن `entrypoint.sh` ينفّذ `migrate --force` تلقائياً عند بدء الحاوية، وإعادة نشر commit سابق **لا** يتراجع بالهجرات المنفذة.
+
 `entrypoint.sh` ينفّذ `package:discover` ثم `config:cache` و`route:cache` و`migrate --force`، ثم `storage:link || true` (يتجاهل وجود الرابط سابقاً)، ثم `exec apache2-foreground`. أي فشل في migrate يُوقف بدء الحاوية حتى تظهر المشكلة في السجلات بدل تشغيل تطبيق بمخطط قديم. السجلات تُكتب إلى stdout/stderr ليجمعها المضيف.
 
 ## 4. أوامر البناء المحلية
@@ -75,11 +78,11 @@ docker build .
 > تنبيه: لم نفتح متصفحاً، ولم نُجرّب login فعلياً ضد MySQL على المضيف (قاعدة MySQL المحلية غير مشغّلة أثناء الفحص). اختبارات PHPUnit على SQLite تغطي منطق API، لكن اختبار الدخول End-to-end بعد النشر مطلوب من المالك.
 
 
-## ������� ����
+## ������� ����
 
-- ������ �������� (Sanctum) ��� ������ (sanctum.expiration = null) �����: ������ �������� (deactivate) �������Ǻ ����� ���� ������ �� ���� ������� ����� ������ �������� �����.
-- ��� ��� ����: ���� ���� ���� ������ �� ���� ������� �� ���� `ADMIN_PASSWORD` �� Variables (���� ������ 6 �����).
-- ���� ������ (X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, HSTS �� ������̡ CSP �����) ����� �������� ��� `App\Http\Middleware\SecurityHeaders`.
+- ������ �������� (Sanctum) ��� ������ (sanctum.expiration = null) �����: ������ �������� (deactivate) �������Ǻ ����� ���� ������ �� ���� ������� ����� ������ �������� �����.
+- ��� ��� ����: ���� ���� ���� ������ �� ���� ������� �� ���� `ADMIN_PASSWORD` �� Variables (���� ������ 6 �����).
+- ���� ������ (X-Content-Type-Options, X-Frame-Options, Referrer-Policy, Permissions-Policy, HSTS �� ������̡ CSP �����) ����� �������� ��� `App\Http\Middleware\SecurityHeaders`.
 
 ## Smoke tests (ط¨ط¹ط¯ ط§ظ„ظ†ط´ط±)
 

@@ -23,6 +23,7 @@ import com.dxn.training.data.repository.ContentRepository
 import com.dxn.training.ui.certificate.CertificatePdfWriter
 import com.dxn.training.ui.certificate.CertificateRenderer
 import com.dxn.training.ui.components.DxButton
+import com.dxn.training.ui.components.LocalAppConfig
 import com.dxn.training.ui.components.DxOutlinedButton
 import com.dxn.training.ui.components.DxProgressBar
 import com.dxn.training.ui.share.ShareHelper
@@ -53,7 +54,10 @@ fun CompletionScreen(
     val levelName = level?.title.orEmpty()
     val passThreshold = level?.passThreshold ?: 80
     val sharePrefix = g("أكملتُ", "أكملتُ")
-    val traineeNameFallback = g("متدرب DXN", "متدربة DXN")
+    val appConfig = LocalAppConfig.current
+    val isDefaultTenant = appConfig?.teamCode.isNullOrBlank() || appConfig?.teamCode == "dxn"
+    val teamName = appConfig?.teamName?.takeIf { it.isNotBlank() } ?: "حكاية تميّز"
+    val traineeNameFallback = if (isDefaultTenant) g("متدرب DXN", "متدربة DXN") else g("متدرب $teamName", "متدربة $teamName")
 
     Column(
         modifier = Modifier
@@ -221,7 +225,8 @@ fun CompletionScreen(
                     prefix = sharePrefix,
                     levelName = levelName,
                     scorePercent = ok?.response?.score,
-                    appDownloadUrl = appDownloadUrl
+                    appDownloadUrl = appDownloadUrl,
+                    teamName = teamName
                 )
                 if (ok != null && ok.response.certificateIssued) {
                     scope.launch {
@@ -244,7 +249,8 @@ fun CompletionScreen(
                                     userName.ifBlank { traineeNameFallback },
                                     certTitle,
                                     code,
-                                    issuedAt
+                                    issuedAt,
+                                    if (isDefaultTenant) "حكاية تميّز · DXN" else teamName
                                 )
                                 try {
                                     CertificatePdfWriter.write(context.applicationContext, bitmap, safeName)

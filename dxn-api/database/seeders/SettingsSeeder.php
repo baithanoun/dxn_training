@@ -14,7 +14,7 @@ class SettingsSeeder extends Seeder
             'xp_replay_ratio' => 0.25,
         ];
         foreach ($defaults as $key => $value) {
-            Setting::updateOrCreate(['key' => $key], ['value' => $value]);
+            Setting::put($key, $value);
         }
     }
 }

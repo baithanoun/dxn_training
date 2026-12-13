@@ -10,12 +10,13 @@ object ShareHelper {
         prefix: String,
         levelName: String,
         scorePercent: Int?,
-        appDownloadUrl: String?
+        appDownloadUrl: String?,
+        teamName: String = "حكاية تميّز"
     ): String = buildString {
         append(prefix)
         if (levelName.isNotBlank()) append(" ").append(levelName)
         if (scorePercent != null) append("\nالدرجة: $scorePercent%")
-        append("\nمع فريق حكاية تميّز")
+        append("\nمع فريق $teamName")
         val download = appDownloadUrl?.takeIf { it.isNotBlank() }
         if (download != null) append("\n").append(download)
     }

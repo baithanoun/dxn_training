@@ -1,5 +1,5 @@
 // Mirrors API Resources (UserResource, Admin/*Resource). All ids are strings.
-export type Role = "ADMIN" | "LEADER" | "TRAINEE"
+export type Role = "SUPER_ADMIN" | "ADMIN" | "LEADER" | "TRAINEE"
 export type ContentStatus = "draft" | "published"
 export type LevelType = "lesson" | "quiz" | "chat_battle" | "match_pairs" | "order_sequence"
 
@@ -22,6 +22,9 @@ export interface AppSettings {
   xp_replay_ratio: number
   session_minutes: number
   quiz_rate_limit_per_minute: number
+  analytics_retention_days: number
+  requires_member_id: boolean
+  logo_url: string | null
 }
 
 export interface User {
@@ -38,6 +41,22 @@ export interface User {
   hearts: number
   gems: number
   isActive: boolean
+  tenantId: string | null
+  tenantName: string | null
+  tenantCode: string | null
+  tenantIsDefault: boolean
+  tenantLogoUrl: string | null
+}
+
+// Mirrors Super\TenantResource.
+export interface Tenant {
+  id: string
+  name: string
+  code: string
+  status: "active" | "suspended"
+  isDefault: boolean
+  usersCount: number
+  createdAt: string | null
 }
 
 export interface Level {

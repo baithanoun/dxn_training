@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { api, ApiError } from "@/lib/api"
+import { useAuth } from "@/lib/auth"
 import type { AdminUser, AppSettings, Paginated } from "@/lib/types"
 
 const DEFAULTS: AppSettings = {
@@ -33,6 +34,9 @@ const DEFAULTS: AppSettings = {
   xp_replay_ratio: 0.25,
   session_minutes: 60,
   quiz_rate_limit_per_minute: 10,
+  analytics_retention_days: 180,
+  requires_member_id: true,
+  logo_url: null,
 }
 
 const tabs = [
@@ -60,6 +64,8 @@ function toNumber(value: string, fallback: number) {
 }
 
 export default function SettingsPage() {
+  const { user } = useAuth()
+  const isDefaultTenant = user?.tenantIsDefault ?? true
   const [activeTab, setActiveTab] = useState<TabId>("general")
   const [settings, setSettings] = useState<AppSettings>(DEFAULTS)
   const [loading, setLoading] = useState(true)
@@ -118,9 +124,15 @@ export default function SettingsPage() {
     setSaveMsg(null)
     setSaveErr(null)
     try {
+      // Global keys belong to the default tenant: non-default tenants never send them.
+      const payload = Object.fromEntries(
+        Object.entries(settings).filter(
+          ([key]) => isDefaultTenant || (key !== "app_download_url" && key !== "app_version"),
+        ),
+      )
       const res = await api<{ message?: string }>("/api/admin/settings", {
         method: "PUT",
-        json: settings,
+        json: payload,
       })
       setSaveMsg(res.message ?? "تم حفظ الإعدادات")
     } catch (e) {
@@ -172,6 +184,7 @@ export default function SettingsPage() {
         <>
           {activeTab === "general" && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {isDefaultTenant && (
               <Card className="border-0 shadow-sm lg:col-span-2">
                 <CardHeader>
                   <CardTitle className="text-lg">تحميل التطبيق</CardTitle>
@@ -203,6 +216,7 @@ export default function SettingsPage() {
                   </div>
                 </CardContent>
               </Card>
+              )}
               <Card className="border-0 shadow-sm lg:col-span-2">
                 <CardHeader>
                   <CardTitle className="text-lg">هوية الفريق</CardTitle>
@@ -226,6 +240,17 @@ export default function SettingsPage() {
                         maxLength={150}
                       />
                     </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">رابط الشعار (https)</label>
+                    <Input
+                      dir="ltr"
+                      type="url"
+                      placeholder="https://example.org/logo.png"
+                      value={settings.logo_url ?? ""}
+                      onChange={(e) => setField("logo_url", e.target.value.trim() || null)}
+                      maxLength={500}
+                    />
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium">رسالة الترحيب</label>
@@ -291,6 +316,19 @@ export default function SettingsPage() {
                       checked={settings.maintenance_mode}
                       onChange={(e) => setField("maintenance_mode", e.target.checked)}
                       className="w-5 h-5"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <div>
+                      <p className="text-sm font-medium">يتطلب رقم عضوية</p>
+                      <p className="text-xs text-muted-foreground">إلزام رقم العضوية عند تسجيل متدرب جديد في هذه الجهة</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={settings.requires_member_id}
+                      onChange={(e) => setField("requires_member_id", e.target.checked)}
+                      className="w-5 h-5"
+                      aria-label="يتطلب رقم عضوية"
                     />
                   </div>
                 </CardContent>

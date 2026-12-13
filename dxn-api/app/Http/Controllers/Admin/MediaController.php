@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\CardMedia;
 use App\Models\LessonCard;
+use App\Models\Level;
 use App\Services\MediaService;
+use App\Support\CurrentTenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -54,7 +56,11 @@ class MediaController extends Controller
 
         $validated = $request->validate([
             'file' => 'required|file',
-            'card_id' => 'sometimes|required|exists:lesson_cards,id',
+            'card_id' => ['sometimes', 'required', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (! self::cardInCurrentTenant($value)) {
+                    $fail('البطاقة غير موجودة.');
+                }
+            }],
             'type' => 'sometimes|required|in:image,video,audio,pdf,word',
         ]);
 
@@ -102,7 +108,7 @@ class MediaController extends Controller
         }
 
         // Store with the vetted extension (sniffed mime would name DOCX files .zip).
-        $path = $file->storeAs('media', Str::random(40).'.'.$extension, 'public');
+        $path = $file->storeAs('media/'.app(CurrentTenant::class)->idOrDefault(), Str::random(40).'.'.$extension, 'public');
         $url = Storage::disk('public')->url($path);
 
         // If card_id provided, attach media to the card
@@ -133,6 +139,7 @@ class MediaController extends Controller
     public function destroy(Request $request, string $id, MediaService $media): JsonResponse
     {
         $item = CardMedia::findOrFail($id);
+        abort_unless(self::cardInCurrentTenant($item->card_id), 404);
         $url = $item->url;
         $item->delete();
 
@@ -145,5 +152,13 @@ class MediaController extends Controller
         }
 
         return response()->json(['message' => 'تم حذف الوسيلة'], 200);
+    }
+
+    /** CardMedia/LessonCard carry no tenant_id: a card is ours when its level is visible through the tenant scope. */
+    private static function cardInCurrentTenant(mixed $cardId): bool
+    {
+        $levelId = LessonCard::whereKey($cardId)->value('level_id');
+
+        return $levelId !== null && Level::whereKey($levelId)->exists();
     }
 }

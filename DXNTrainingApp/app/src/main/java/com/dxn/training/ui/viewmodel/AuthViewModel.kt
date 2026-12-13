@@ -9,6 +9,8 @@ import com.dxn.training.data.remote.ApiService
 import com.dxn.training.data.remote.AuthResponse
 import com.dxn.training.data.remote.LoginRequest
 import com.dxn.training.data.remote.RegisterRequest
+import com.dxn.training.data.repository.AppConfigRepository
+import com.dxn.training.data.repository.ContentRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,7 +32,9 @@ sealed class AuthUiState {
 
 class AuthViewModel(
     private val api: ApiService,
-    private val sessionStore: SessionStore
+    private val sessionStore: SessionStore,
+    private val appConfigRepository: AppConfigRepository? = null,
+    private val contentRepository: ContentRepository? = null
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<AuthUiState>(AuthUiState.Idle)
@@ -77,7 +81,8 @@ class AuthViewModel(
         dxnId: String,
         leaderDxnId: String,
         gender: String,
-        acceptTerms: Boolean = false
+        acceptTerms: Boolean = false,
+        joinCode: String = ""
     ) {
         viewModelScope.launch {
             _state.value = AuthUiState.Loading
@@ -90,10 +95,11 @@ class AuthViewModel(
                         email = if (isEmail) value else null,
                         phone = if (isEmail) null else value,
                         password = password,
-                        dxnId = dxnId.trim(),
+                        dxnId = dxnId.trim().takeIf { it.isNotEmpty() },
                         gender = gender,
                         leaderDxnId = leaderDxnId.trim().takeIf { it.isNotEmpty() },
-                        acceptTerms = acceptTerms
+                        acceptTerms = acceptTerms,
+                        joinCode = joinCode.trim().lowercase().takeIf { it.isNotEmpty() }
                     )
                 )
                 handleAuth(response, "تعذر إنشاء الحساب")
@@ -126,6 +132,7 @@ class AuthViewModel(
             val body = response.body()
             if (body != null) {
                 sessionStore.save(body.token, body.user.id, body.user.role, body.user.gender)
+                syncTenantCode(body.user.tenantCode)
                 _state.value = AuthUiState.LoggedIn
             } else {
                 _state.value = AuthUiState.Error("تعذر الاتصال بالخادم")
@@ -133,6 +140,15 @@ class AuthViewModel(
         } else {
             val (field, message) = errorMessage(response.errorBody()?.string())
             _state.value = AuthUiState.Error(message ?: fallback, field)
+        }
+    }
+
+    /** Persist the signed-in user's tenant; the code survives logout on this device. */
+    private suspend fun syncTenantCode(code: String?) {
+        val repository = appConfigRepository ?: return
+        if (repository.teamCode() != code) {
+            repository.setTeamCode(code)
+            contentRepository?.clearCache()
         }
     }
 

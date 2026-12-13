@@ -20,6 +20,7 @@ import { cn, formatNumber } from "@/lib/utils"
 import type {
   AdminUser,
   AdminUserDetail,
+  AppSettings,
   Paginated,
   Role,
 } from "@/lib/types"
@@ -36,11 +37,13 @@ const roleLabels: Record<Role, string> = {
   TRAINEE: "متدرب",
   LEADER: "قائد",
   ADMIN: "مدير",
+  SUPER_ADMIN: "مدير منصة",
 }
 const roleVariants: Record<Role, "default" | "secondary" | "warning"> = {
   TRAINEE: "default",
   LEADER: "secondary",
   ADMIN: "warning",
+  SUPER_ADMIN: "default",
 }
 
 function genderLabel(gender: AdminUser["gender"]) {
@@ -105,7 +108,15 @@ export default function Users() {
   const [creating, setCreating] = useState(false)
   const [detailId, setDetailId] = useState<string | null>(null)
   const [leaders, setLeaders] = useState<AdminUser[]>([])
+  const [requiresMemberId, setRequiresMemberId] = useState(true)
   const [exporting, setExporting] = useState(false)
+
+  // The member-id (DXN) field only exists for tenants that require it.
+  useEffect(() => {
+    api<AppSettings>("/api/admin/settings")
+      .then((s) => setRequiresMemberId(s.requires_member_id ?? true))
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -213,6 +224,7 @@ export default function Users() {
       {creating && (
         <CreateUserForm
           leaders={leaders}
+          requiresMemberId={requiresMemberId}
           onCancel={() => setCreating(false)}
           onCreated={() => {
             setCreating(false)
@@ -374,10 +386,12 @@ export default function Users() {
 
 function CreateUserForm({
   leaders,
+  requiresMemberId,
   onCancel,
   onCreated,
 }: {
   leaders: AdminUser[]
+  requiresMemberId: boolean
   onCancel: () => void
   onCreated: () => void
 }) {
@@ -433,9 +447,11 @@ function CreateUserForm({
             <Field label="الاسم الكامل">
               <Input required value={f.fullName} onChange={set("fullName")} />
             </Field>
-            <Field label="رقم العضوية DXN">
-              <Input value={f.dxnId} onChange={set("dxnId")} />
-            </Field>
+            {requiresMemberId && (
+              <Field label="رقم العضوية DXN">
+                <Input value={f.dxnId} onChange={set("dxnId")} />
+              </Field>
+            )}
             <Field label="البريد الإلكتروني">
               <Input type="email" value={f.email} onChange={set("email")} />
             </Field>

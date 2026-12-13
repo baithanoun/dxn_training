@@ -4,6 +4,7 @@ use App\Http\Middleware\AuditAdminActions;
 use App\Http\Middleware\BlockWhenMaintenance;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetCurrentTenant;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => EnsureRole::class,
             'maintenance' => BlockWhenMaintenance::class,
             'audit' => AuditAdminActions::class,
+            'tenant' => SetCurrentTenant::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
