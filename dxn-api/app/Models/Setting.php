@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Support\CurrentTenant;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Cache;
 
 class Setting extends Model
 {
-    private const CACHE_KEY = 'settings:all';
+    /** Keys shared by all tenants (single app), always read/written on the default tenant. */
+    public const GLOBAL_KEYS = ['app_download_url', 'app_version'];
 
     public const DEFAULTS = [
         'app_name' => 'حكاية تميّز',
@@ -28,15 +31,11 @@ class Setting extends Model
         'session_minutes' => 60,
         'quiz_rate_limit_per_minute' => 10,
         'analytics_retention_days' => 180,
+        'requires_member_id' => true,
+        'logo_url' => null,
     ];
 
-    protected $primaryKey = 'key';
-
-    public $incrementing = false;
-
-    protected $keyType = 'string';
-
-    protected $fillable = ['key', 'value'];
+    protected $fillable = ['tenant_id', 'key', 'value'];
 
     protected $casts = [
         'value' => 'json',
@@ -44,30 +43,86 @@ class Setting extends Model
 
     protected static function booted(): void
     {
-        // Invalidate the settings cache whenever a row changes.
-        static::saved(fn () => Cache::forget(self::CACHE_KEY));
-        static::deleted(fn () => Cache::forget(self::CACHE_KEY));
+        // Safety net for direct creates (seeders/tests): fill the tenant like put() does.
+        static::creating(function (self $setting) {
+            if ($setting->tenant_id === null) {
+                $setting->tenant_id = self::resolveTenantId($setting->key, null);
+            }
+        });
+
+        // Invalidate the rows cache of the changed tenant whenever a row changes.
+        static::saved(fn (self $setting) => Cache::forget(self::cacheKey((int) $setting->tenant_id)));
+        static::deleted(fn (self $setting) => Cache::forget(self::cacheKey((int) $setting->tenant_id)));
     }
 
-    /**
-     * Every stored setting as key => decoded value, loaded once per cache window.
-     *
-     * @return array<string, mixed>
-     */
-    public static function values(): array
+    public function tenant(): BelongsTo
     {
-        return Cache::rememberForever(self::CACHE_KEY, function (): array {
+        return $this->belongsTo(Tenant::class);
+    }
+
+    private static function cacheKey(int $tenantId): string
+    {
+        return "settings:rows:{$tenantId}";
+    }
+
+    private static function resolveTenantId(string $key, ?int $tenantId): int
+    {
+        if (in_array($key, self::GLOBAL_KEYS, true)) {
+            return Tenant::defaultId();
+        }
+
+        return $tenantId ?? app(CurrentTenant::class)->idOrDefault();
+    }
+
+    /** @return array<string, mixed> stored rows of one tenant as key => decoded value */
+    private static function rowsFor(int $tenantId): array
+    {
+        return Cache::rememberForever(self::cacheKey($tenantId), function () use ($tenantId): array {
             return static::query()
+                ->where('tenant_id', $tenantId)
                 ->get(['key', 'value'])
                 ->mapWithKeys(fn (self $setting): array => [$setting->key => $setting->value])
                 ->all();
         });
     }
 
-    public static function get(string $key, mixed $default = null): mixed
+    /**
+     * Every setting visible to a tenant: its own rows overlaid on the default
+     * tenant's, with global keys always taken from the default tenant.
+     *
+     * @return array<string, mixed>
+     */
+    public static function values(?int $tenantId = null): array
     {
-        $values = static::values();
+        $resolved = $tenantId ?? app(CurrentTenant::class)->idOrDefault();
+        $defaultId = Tenant::defaultId();
+        $defaultRows = self::rowsFor($defaultId);
+        $ownRows = $resolved === $defaultId ? $defaultRows : self::rowsFor($resolved);
+
+        $merged = array_merge($defaultRows, $ownRows);
+        foreach (self::GLOBAL_KEYS as $key) {
+            if (array_key_exists($key, $defaultRows)) {
+                $merged[$key] = $defaultRows[$key];
+            } else {
+                unset($merged[$key]);
+            }
+        }
+
+        return $merged;
+    }
+
+    public static function get(string $key, mixed $default = null, ?int $tenantId = null): mixed
+    {
+        $values = self::values(self::resolveTenantId($key, $tenantId));
 
         return array_key_exists($key, $values) ? $values[$key] : $default;
+    }
+
+    public static function put(string $key, mixed $value, ?int $tenantId = null): void
+    {
+        static::query()->updateOrCreate(
+            ['tenant_id' => self::resolveTenantId($key, $tenantId), 'key' => $key],
+            ['value' => $value]
+        );
     }
 }

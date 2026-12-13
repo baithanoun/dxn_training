@@ -94,7 +94,7 @@ class AuthController extends Controller
 
         $tokenName = $request->header('X-Client') === 'android' ? 'mobile' : 'dashboard';
         $token = $tokenName === 'dashboard'
-            ? $user->createToken('dashboard', ['*'], now()->addMinutes((int) Setting::get('session_minutes', Setting::DEFAULTS['session_minutes'])))
+            ? $user->createToken('dashboard', ['*'], now()->addMinutes((int) Setting::get('session_minutes', Setting::DEFAULTS['session_minutes'], $user->tenant_id)))
             : $user->createToken('mobile');
 
         return response()->json([

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Models\Tenant;
+use App\Support\CurrentTenant;
 use Illuminate\Http\Request;
 
 class SettingsController extends Controller
@@ -27,6 +29,8 @@ class SettingsController extends Controller
         'session_minutes' => 'integer|min:15|max:1440',
         'quiz_rate_limit_per_minute' => 'integer|min:1|max:120',
         'analytics_retention_days' => 'integer|min:7|max:3650',
+        'requires_member_id' => 'boolean',
+        'logo_url' => 'nullable|url:https|max:500',
     ];
 
     public function index()
@@ -52,9 +56,22 @@ class SettingsController extends Controller
             return response()->json(['message' => 'مفتاح غير معروف', 'errors' => $errors], 422);
         }
 
+        $isDefaultTenant = app(CurrentTenant::class)->idOrDefault() === Tenant::defaultId();
+        if (! $isDefaultTenant) {
+            $globalErrors = [];
+            foreach (Setting::GLOBAL_KEYS as $key) {
+                if ($request->exists($key)) {
+                    $globalErrors[$key] = ['هذا الإعداد عام ويُدار من الجهة الرئيسية'];
+                }
+            }
+            if ($globalErrors !== []) {
+                return response()->json(['message' => 'هذا الإعداد عام ويُدار من الجهة الرئيسية', 'errors' => $globalErrors], 422);
+            }
+        }
+
         $data = $request->validate(self::RULES);
         foreach ($data as $key => $value) {
-            Setting::updateOrCreate(['key' => $key], ['value' => $value]);
+            Setting::put($key, $value);
         }
 
         return response()->json(['message' => 'تم حفظ الإعدادات']);

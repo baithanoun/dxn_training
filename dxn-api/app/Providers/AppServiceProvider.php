@@ -25,7 +25,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         RateLimiter::for('completion', fn (Request $request): Limit => Limit::perMinute(
-            (int) Setting::get('quiz_rate_limit_per_minute', Setting::DEFAULTS['quiz_rate_limit_per_minute'])
+            (int) Setting::get('quiz_rate_limit_per_minute', Setting::DEFAULTS['quiz_rate_limit_per_minute'], $request->user()?->tenant_id)
         )->by($request->user()?->id ?: $request->ip()));
     }
 }
