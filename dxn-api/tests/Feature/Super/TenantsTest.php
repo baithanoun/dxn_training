@@ -74,6 +74,75 @@ class TenantsTest extends TestCase
         $this->assertNull($response->json('brandPrimaryColor'));
     }
 
+    public function test_create_tenant_with_manager_creates_both_atomically(): void
+    {
+        $response = $this->actingAs($this->superAdmin(), 'sanctum')
+            ->postJson('/api/super/tenants', [
+                'name' => 'دار التجويد',
+                'code' => 'tajweed',
+                'fullName' => 'مدير التجويد',
+                'email' => 'manager@tajweed.local',
+                'password' => 'secret123',
+            ])->assertCreated()
+            ->assertJsonPath('code', 'tajweed');
+
+        $tenantId = (int) $response->json('id');
+        $manager = User::withoutGlobalScopes()->where('email', 'manager@tajweed.local')->first();
+        $this->assertNotNull($manager);
+        $this->assertSame('admin', $manager->role);
+        $this->assertSame($tenantId, $manager->tenant_id);
+
+        $this->postJson('/api/auth/login', ['login' => 'manager@tajweed.local', 'password' => 'secret123'])
+            ->assertOk()
+            ->assertJsonPath('user.tenantCode', 'tajweed');
+    }
+
+    public function test_create_tenant_with_partial_manager_data_rejected_and_nothing_created(): void
+    {
+        $this->actingAs($this->superAdmin(), 'sanctum')
+            ->postJson('/api/super/tenants', [
+                'name' => 'جهة ناقصة',
+                'code' => 'partial-tenant',
+                'fullName' => 'مدير ناقص',
+            ])->assertStatus(422)
+            ->assertJsonValidationErrors(['password', 'email']);
+
+        $this->assertSame(0, Tenant::where('code', 'partial-tenant')->count());
+    }
+
+    public function test_update_tenant_edits_name_code_logo_and_manual_palette(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'oldcode']);
+
+        $this->actingAs($this->superAdmin(), 'sanctum')
+            ->patchJson("/api/super/tenants/{$tenant->id}", [
+                'name' => 'اسم جديد',
+                'code' => 'NEWCODE',
+                'logo_url' => 'https://example.org/new-logo.png',
+                'brand_primary_color' => '#123456',
+                'brand_secondary_color' => '#abcdef',
+            ])->assertOk()
+            ->assertJsonPath('name', 'اسم جديد')
+            ->assertJsonPath('code', 'newcode')
+            ->assertJsonPath('logoUrl', 'https://example.org/new-logo.png')
+            ->assertJsonPath('brandPrimaryColor', '#123456')
+            ->assertJsonPath('brandSecondaryColor', '#abcdef');
+
+        $this->assertSame('#123456', Setting::get('brand_primary_color', null, $tenant->id));
+        $this->assertSame('#abcdef', Setting::get('brand_secondary_color', null, $tenant->id));
+    }
+
+    public function test_update_tenant_duplicate_code_rejected(): void
+    {
+        $first = Tenant::factory()->create(['code' => 'first-code']);
+        $second = Tenant::factory()->create(['code' => 'second-code']);
+
+        $this->actingAs($this->superAdmin(), 'sanctum')
+            ->patchJson("/api/super/tenants/{$second->id}", ['code' => $first->code])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('code');
+    }
+
     public function test_super_admin_can_upload_tenant_logo_media(): void
     {
         Storage::fake('public');

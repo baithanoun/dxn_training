@@ -35,11 +35,37 @@ class TenantController extends Controller
             'code' => 'nullable|string|regex:/^[A-Za-z0-9-]{3,32}$/|unique:tenants,code',
             // Plain url (not url:https): same-origin uploads are http in dev.
             'logo_url' => 'nullable|url|max:500',
+            // Optional first-manager block: all-or-nothing (validated below).
+            'fullName' => 'nullable|string|max:255',
+            'email' => 'nullable|email|max:255|unique:users,email',
+            'phone' => 'nullable|string|max:32|unique:users,phone',
+            'password' => 'nullable|string|min:8',
         ]);
+
+        $wantsAdmin = $request->filled('fullName') || $request->filled('email')
+            || $request->filled('phone') || $request->filled('password');
+        if ($wantsAdmin) {
+            $errors = [];
+            if (empty($data['fullName'] ?? null)) {
+                $errors['fullName'] = ['اسم المدير مطلوب'];
+            }
+            if (empty($data['password'] ?? null)) {
+                $errors['password'] = ['كلمة المرور مطلوبة (8 أحرف على الأقل)'];
+            }
+            if (empty($data['email'] ?? null) && empty($data['phone'] ?? null)) {
+                $errors['email'] = ['البريد الإلكتروني أو الهاتف مطلوب'];
+            }
+            if ($errors !== []) {
+                return response()->json([
+                    'message' => 'بيانات المدير غير مكتملة',
+                    'errors' => $errors,
+                ], 422);
+            }
+        }
 
         $code = $data['code'] ?? $this->generateCode();
 
-        $tenant = DB::transaction(function () use ($data, $code) {
+        $tenant = DB::transaction(function () use ($data, $code, $wantsAdmin) {
             $tenant = Tenant::create([
                 'name' => $data['name'],
                 'code' => $code,
@@ -60,6 +86,18 @@ class TenantController extends Controller
                 $this->derivePalette($data['logo_url'], $tenant->id);
             }
 
+            if ($wantsAdmin) {
+                User::forceCreate([
+                    'name' => $data['fullName'],
+                    'email' => $data['email'] ?? null,
+                    'phone' => $data['phone'] ?? null,
+                    'password' => $data['password'],
+                    'role' => 'admin',
+                    'tenant_id' => $tenant->id,
+                    'is_active' => true,
+                ]);
+            }
+
             return $tenant;
         });
 
@@ -70,10 +108,17 @@ class TenantController extends Controller
     {
         $tenant = Tenant::findOrFail($id);
 
+        if ($request->filled('code')) {
+            $request->merge(['code' => strtolower(trim((string) $request->input('code')))]);
+        }
+
         $data = $request->validate([
             'name' => 'sometimes|string|max:100',
+            'code' => 'sometimes|string|regex:/^[A-Za-z0-9-]{3,32}$/|unique:tenants,code,'.$tenant->id,
             'status' => 'sometimes|in:active,suspended',
             'logo_url' => 'nullable|url|max:500',
+            'brand_primary_color' => 'nullable|regex:/^#[0-9a-fA-F]{6}$/',
+            'brand_secondary_color' => 'nullable|regex:/^#[0-9a-fA-F]{6}$/',
         ]);
 
         if (($data['status'] ?? null) === 'suspended' && $tenant->is_default) {
@@ -86,16 +131,27 @@ class TenantController extends Controller
         $logoProvided = array_key_exists('logo_url', $data);
         $logoUrl = $data['logo_url'] ?? null;
         unset($data['logo_url']);
+
+        $paletteProvided = array_key_exists('brand_primary_color', $data)
+            || array_key_exists('brand_secondary_color', $data);
+        $manualPrimary = $data['brand_primary_color'] ?? null;
+        $manualSecondary = $data['brand_secondary_color'] ?? null;
+        unset($data['brand_primary_color'], $data['brand_secondary_color']);
+
         $tenant->update($data);
 
         if ($logoProvided) {
             Setting::put('logo_url', $logoUrl, $tenant->id);
-            if ($logoUrl) {
-                $this->derivePalette($logoUrl, $tenant->id);
-            } else {
-                Setting::put('brand_primary_color', null, $tenant->id);
-                Setting::put('brand_secondary_color', null, $tenant->id);
-            }
+        }
+        if ($paletteProvided) {
+            // Manual colors win over derivation for this request.
+            Setting::put('brand_primary_color', $manualPrimary, $tenant->id);
+            Setting::put('brand_secondary_color', $manualSecondary, $tenant->id);
+        } elseif ($logoProvided && $logoUrl) {
+            $this->derivePalette($logoUrl, $tenant->id);
+        } elseif ($logoProvided) {
+            Setting::put('brand_primary_color', null, $tenant->id);
+            Setting::put('brand_secondary_color', null, $tenant->id);
         }
 
         if (($data['status'] ?? null) === 'suspended') {

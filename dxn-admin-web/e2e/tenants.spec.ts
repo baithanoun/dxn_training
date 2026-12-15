@@ -75,7 +75,7 @@ async function signInAs(page: Page, user: object) {
 }
 
 test.describe("Tenants (super admin)", () => {
-  test("super admin sees only tenants nav and creates a tenant", async ({ page }) => {
+  test("super admin sees only tenants nav and creates a tenant with its manager", async ({ page }) => {
     const tenants: object[] = [{ ...DEFAULT_TENANT }];
     let postedBody: unknown = null;
 
@@ -112,10 +112,56 @@ test.describe("Tenants (super admin)", () => {
 
     await page.getByLabel("اسم الجهة").fill("دار التجويد");
     await page.getByLabel("كود الجهة (اختياري)").fill("tajweed");
-    await page.getByRole("button", { name: "إنشاء الجهة" }).click();
+    await page.getByLabel("اسم المدير").fill("مدير التجويد");
+    await page.getByLabel("البريد الإلكتروني").fill("manager@tajweed.local");
+    await page.getByLabel("كلمة المرور").fill("secret123");
+    await page.getByRole("button", { name: "إنشاء الجهة والمدير" }).click();
 
-    await expect.poll(() => postedBody).toEqual({ name: "دار التجويد", code: "tajweed" });
+    await expect.poll(() => postedBody).toEqual({
+      name: "دار التجويد",
+      code: "tajweed",
+      fullName: "مدير التجويد",
+      email: "manager@tajweed.local",
+      password: "secret123",
+    });
     await expect(page.getByRole("row", { name: /دار التجويد/ })).toBeVisible();
+  });
+
+  test("clicking a registered tenant opens the edit modal and saves changes", async ({ page }) => {
+    const tenants: object[] = [
+      { ...DEFAULT_TENANT, logoUrl: null, brandPrimaryColor: null, brandSecondaryColor: null },
+    ];
+    let patchBody: unknown = null;
+
+    await mockApi(page, SUPER_USER, tenants);
+    await page.route("**/api/super/tenants/*", async (route) => {
+      if (route.request().method() === "PATCH") {
+        patchBody = route.request().postDataJSON();
+        const updated = { ...DEFAULT_TENANT, ...(patchBody as object) };
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify(updated),
+        });
+        return;
+      }
+      await route.fallback();
+    });
+
+    await signInAs(page, SUPER_USER);
+    await page.goto("/admin/");
+    await expect(page).toHaveURL(/\/admin\/tenants\/?$/);
+
+    await page.getByRole("row", { name: /حكاية تميّز/ }).click();
+
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByLabel("اسم الجهة").fill("حكاية مميزة");
+    await dialog.getByRole("button", { name: "حفظ التعديلات" }).click();
+
+    await expect.poll(() => patchBody).toMatchObject({ name: "حكاية مميزة" });
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText("تم حفظ تعديلات الجهة بنجاح")).toBeVisible();
   });
 
   test("admin cannot open tenants page", async ({ page }) => {

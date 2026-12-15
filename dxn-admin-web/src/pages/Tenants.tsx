@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { Building2, Check, Copy, Upload, X } from "lucide-react"
+import { Building2, Check, Copy, Pencil, Upload, X } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
@@ -37,12 +37,22 @@ export default function Tenants() {
   const [logoUploading, setLogoUploading] = useState(false)
   const [createErrors, setCreateErrors] = useState<FieldErrors>({})
 
-  const [adminTenantId, setAdminTenantId] = useState("")
-  const [adminName, setAdminName] = useState("")
-  const [adminEmail, setAdminEmail] = useState("")
-  const [adminPhone, setAdminPhone] = useState("")
-  const [adminPassword, setAdminPassword] = useState("")
-  const [adminErrors, setAdminErrors] = useState<FieldErrors>({})
+  // First manager, created together with the tenant in one card/process.
+  const [mgrName, setMgrName] = useState("")
+  const [mgrEmail, setMgrEmail] = useState("")
+  const [mgrPhone, setMgrPhone] = useState("")
+  const [mgrPassword, setMgrPassword] = useState("")
+
+  // Edit modal (opens when a registered tenant row is clicked).
+  const [editing, setEditing] = useState<Tenant | null>(null)
+  const [editName, setEditName] = useState("")
+  const [editCode, setEditCode] = useState("")
+  const [editStatus, setEditStatus] = useState<"active" | "suspended">("active")
+  const [editLogoUrl, setEditLogoUrl] = useState("")
+  const [editPrimary, setEditPrimary] = useState("#69163D")
+  const [editSecondary, setEditSecondary] = useState("#A6567A")
+  const [editErrors, setEditErrors] = useState<FieldErrors>({})
+  const [editBusy, setEditBusy] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -57,13 +67,7 @@ export default function Tenants() {
     void load()
   }, [load])
 
-  useEffect(() => {
-    if (adminTenantId === "" && tenants && tenants.length > 0) {
-      setAdminTenantId(tenants[0].id)
-    }
-  }, [tenants, adminTenantId])
-
-  const uploadLogo = async (file: File | null) => {
+  const uploadLogoFile = async (file: File | null, apply: (url: string) => void) => {
     if (!file) return
     setLogoUploading(true)
     setBanner(null)
@@ -71,7 +75,7 @@ export default function Tenants() {
       const form = new FormData()
       form.append("file", file)
       const { url } = await api<{ url: string }>("/api/super/media", { body: form })
-      setLogoUrl(url)
+      apply(url)
     } catch (e) {
       setBanner(e instanceof ApiError ? e.message : "تعذّر رفع صورة الشعار")
     } finally {
@@ -89,18 +93,79 @@ export default function Tenants() {
           name: name.trim(),
           ...(code.trim() ? { code: code.trim() } : {}),
           ...(logoUrl.trim() ? { logo_url: logoUrl.trim() } : {}),
+          fullName: mgrName.trim(),
+          ...(mgrEmail.trim() ? { email: mgrEmail.trim() } : {}),
+          ...(mgrPhone.trim() ? { phone: mgrPhone.trim() } : {}),
+          password: mgrPassword,
         },
       })
       setName("")
       setCode("")
       setLogoUrl("")
-      setSuccess("تم إنشاء الجهة بنجاح")
+      setMgrName("")
+      setMgrEmail("")
+      setMgrPhone("")
+      setMgrPassword("")
+      setSuccess("تم إنشاء الجهة ومديرها بنجاح")
       await load()
     } catch (e) {
       if (e instanceof ApiError) setCreateErrors(e.errors)
       setBanner(bannerMessage(e))
     } finally {
       setBusy(false)
+    }
+  }
+
+  const openEdit = (tenant: Tenant) => {
+    setEditing(tenant)
+    setEditName(tenant.name)
+    setEditCode(tenant.code)
+    setEditStatus(tenant.status)
+    setEditLogoUrl(tenant.logoUrl ?? "")
+    setEditPrimary(tenant.brandPrimaryColor ?? "#69163D")
+    setEditSecondary(tenant.brandSecondaryColor ?? "#A6567A")
+    setEditErrors({})
+  }
+
+  const closeEdit = () => {
+    setEditing(null)
+    setEditErrors({})
+  }
+
+  useEffect(() => {
+    if (!editing) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeEdit()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [editing])
+
+  const saveEdit = async () => {
+    if (!editing) return
+    setEditBusy(true)
+    setEditErrors({})
+    setSuccess(null)
+    try {
+      await api<Tenant>(`/api/super/tenants/${editing.id}`, {
+        method: "PATCH",
+        json: {
+          name: editName.trim(),
+          ...(editCode.trim() ? { code: editCode.trim() } : {}),
+          status: editStatus,
+          logo_url: editLogoUrl.trim() || null,
+          brand_primary_color: editPrimary,
+          brand_secondary_color: editSecondary,
+        },
+      })
+      closeEdit()
+      setSuccess("تم حفظ تعديلات الجهة بنجاح")
+      await load()
+    } catch (e) {
+      if (e instanceof ApiError) setEditErrors(e.errors)
+      setBanner(bannerMessage(e))
+    } finally {
+      setEditBusy(false)
     }
   }
 
@@ -114,33 +179,6 @@ export default function Tenants() {
       setSuccess(next === "suspended" ? "تم إيقاف الجهة وإلغاء توكنات مستخدميها" : "تم تفعيل الجهة")
       await load()
     } catch (e) {
-      setBanner(bannerMessage(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const createAdmin = async () => {
-    setBusy(true)
-    setAdminErrors({})
-    setSuccess(null)
-    try {
-      await api(`/api/super/tenants/${adminTenantId}/admins`, {
-        json: {
-          fullName: adminName.trim(),
-          ...(adminEmail.trim() ? { email: adminEmail.trim() } : {}),
-          ...(adminPhone.trim() ? { phone: adminPhone.trim() } : {}),
-          password: adminPassword,
-        },
-      })
-      setAdminName("")
-      setAdminEmail("")
-      setAdminPhone("")
-      setAdminPassword("")
-      setSuccess("تم إنشاء مدير الجهة بنجاح")
-      await load()
-    } catch (e) {
-      if (e instanceof ApiError) setAdminErrors(e.errors)
       setBanner(bannerMessage(e))
     } finally {
       setBusy(false)
@@ -181,11 +219,11 @@ export default function Tenants() {
 
       <Card className="border-0 shadow-sm">
         <CardHeader>
-          <CardTitle>جهة جديدة</CardTitle>
-          <CardDescription>اسم الجهة وكودها الذي سيسجل به مستخدموها (الكود اختياري وسيُولَّد تلقائياً إن تركته فارغاً)</CardDescription>
+          <CardTitle>جهة جديدة ومديرها</CardTitle>
+          <CardDescription>تُنشأ الجهة ومديرها معًا — مدير الجهة يدير محتوى جهته ومستخدميها فقط من لوحة الإدارة (الكود اختياري وسيُولَّد تلقائياً إن تركته فارغاً)</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
             <div className="space-y-1">
               <label htmlFor="tenant-name" className="text-sm font-medium">اسم الجهة</label>
               <Input id="tenant-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="مثال: دار التجويد" />
@@ -195,11 +233,6 @@ export default function Tenants() {
               <label htmlFor="tenant-code" className="text-sm font-medium">كود الجهة (اختياري)</label>
               <Input id="tenant-code" dir="ltr" value={code} onChange={(e) => setCode(e.target.value)} placeholder="tajweed" />
               <FieldError errors={createErrors} name="code" />
-            </div>
-            <div className="md:pt-6">
-              <Button onClick={() => void createTenant()} disabled={busy || !name.trim()}>
-                إنشاء الجهة
-              </Button>
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start mt-4">
@@ -227,7 +260,7 @@ export default function Tenants() {
                   accept="image/png,image/jpeg,image/webp,image/gif"
                   className="hidden"
                   disabled={logoUploading}
-                  onChange={(e) => void uploadLogo(e.target.files?.[0] ?? null)}
+                  onChange={(e) => void uploadLogoFile(e.target.files?.[0] ?? null, setLogoUrl)}
                 />
                 {logoUrl && (
                   <button
@@ -252,6 +285,38 @@ export default function Tenants() {
                 className="h-16 w-16 rounded-full border border-input bg-white object-cover"
               />
             )}
+          </div>
+
+          <h3 className="mt-6 border-t border-input pt-4 text-base font-semibold">بيانات مدير الجهة</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-3">
+            <div className="space-y-1">
+              <label htmlFor="mgr-name" className="text-sm font-medium">اسم المدير</label>
+              <Input id="mgr-name" value={mgrName} onChange={(e) => setMgrName(e.target.value)} />
+              <FieldError errors={createErrors} name="fullName" />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="mgr-email" className="text-sm font-medium">البريد الإلكتروني</label>
+              <Input id="mgr-email" type="email" dir="ltr" value={mgrEmail} onChange={(e) => setMgrEmail(e.target.value)} />
+              <FieldError errors={createErrors} name="email" />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="mgr-phone" className="text-sm font-medium">الهاتف (بديل عن البريد)</label>
+              <Input id="mgr-phone" dir="ltr" value={mgrPhone} onChange={(e) => setMgrPhone(e.target.value)} />
+              <FieldError errors={createErrors} name="phone" />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="mgr-password" className="text-sm font-medium">كلمة المرور</label>
+              <Input id="mgr-password" type="password" dir="ltr" value={mgrPassword} onChange={(e) => setMgrPassword(e.target.value)} />
+              <FieldError errors={createErrors} name="password" />
+            </div>
+          </div>
+          <div className="mt-4">
+            <Button
+              onClick={() => void createTenant()}
+              disabled={busy || !name.trim() || !mgrName.trim() || !mgrPassword || (!mgrEmail.trim() && !mgrPhone.trim())}
+            >
+              إنشاء الجهة والمدير
+            </Button>
           </div>
         </CardContent>
       </Card>
@@ -280,7 +345,12 @@ export default function Tenants() {
               </TableHeader>
               <TableBody>
                 {tenants.map((tenant) => (
-                  <TableRow key={tenant.id}>
+                  <TableRow
+                    key={tenant.id}
+                    onClick={() => openEdit(tenant)}
+                    className="cursor-pointer"
+                    title="اضغط لتعديل الجهة"
+                  >
                     <TableCell>
                       <span className="flex items-center gap-2 font-medium">
                         {tenant.logoUrl && (
@@ -291,6 +361,7 @@ export default function Tenants() {
                           />
                         )}
                         {tenant.name}
+                        <Pencil size={14} className="shrink-0 text-muted-foreground" aria-hidden="true" />
                         {tenant.isDefault && <Badge variant="secondary">الافتراضية</Badge>}
                         {(tenant.brandPrimaryColor || tenant.brandSecondaryColor) && (
                           <span className="flex items-center gap-1" title="ألوان الهوية المشتقة من الشعار">
@@ -312,7 +383,7 @@ export default function Tenants() {
                         <code dir="ltr" className="text-xs text-muted-foreground truncate max-w-56">
                           {`${window.location.origin}/t/${tenant.code}`}
                         </code>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => void copyJoinLink(tenant)} aria-label={`نسخ رابط انضمام ${tenant.name}`}>
+                        <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={(e) => { e.stopPropagation(); void copyJoinLink(tenant) }} aria-label={`نسخ رابط انضمام ${tenant.name}`}>
                           {copiedId === tenant.id ? <Check size={14} /> : <Copy size={14} />}
                         </Button>
                       </span>
@@ -329,7 +400,7 @@ export default function Tenants() {
                           variant="outline"
                           size="sm"
                           disabled={busy}
-                          onClick={() => void toggleStatus(tenant)}
+                          onClick={(e) => { e.stopPropagation(); void toggleStatus(tenant) }}
                           className={tenant.status === "active" ? "text-semantic-error" : undefined}
                         >
                           {tenant.status === "active" ? "إيقاف" : "تفعيل"}
@@ -344,58 +415,141 @@ export default function Tenants() {
         </CardContent>
       </Card>
 
-      <Card className="border-0 shadow-sm">
-        <CardHeader>
-          <CardTitle>إنشاء مدير لجهة</CardTitle>
-          <CardDescription>مدير الجهة يدير محتوى جهته ومستخدميها فقط من لوحة الإدارة</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="space-y-1">
-              <label htmlFor="admin-tenant" className="text-sm font-medium">الجهة</label>
-              <select
-                id="admin-tenant"
-                className={cn(fieldCls, "h-10")}
-                value={adminTenantId}
-                onChange={(e) => setAdminTenantId(e.target.value)}
-              >
-                {(tenants ?? []).map((tenant) => (
-                  <option key={tenant.id} value={tenant.id}>{tenant.name}</option>
-                ))}
-              </select>
-              <FieldError errors={adminErrors} name="tenant_id" />
+      {editing && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeEdit()
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`تعديل جهة ${editing.name}`}
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-xl"
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-xl font-bold text-brand-plum-500">تعديل الجهة</h2>
+              <button type="button" onClick={closeEdit} aria-label="إغلاق" className="rounded-md p-2 text-muted-foreground hover:bg-accent">
+                <X size={18} />
+              </button>
             </div>
-            <div className="space-y-1">
-              <label htmlFor="admin-name" className="text-sm font-medium">اسم المدير</label>
-              <Input id="admin-name" value={adminName} onChange={(e) => setAdminName(e.target.value)} />
-              <FieldError errors={adminErrors} name="fullName" />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label htmlFor="edit-tenant-name" className="text-sm font-medium">اسم الجهة</label>
+                <Input id="edit-tenant-name" autoFocus value={editName} onChange={(e) => setEditName(e.target.value)} />
+                <FieldError errors={editErrors} name="name" />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="edit-tenant-code" className="text-sm font-medium">كود الجهة</label>
+                <Input id="edit-tenant-code" dir="ltr" value={editCode} onChange={(e) => setEditCode(e.target.value)} />
+                <FieldError errors={editErrors} name="code" />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="edit-tenant-status" className="text-sm font-medium">الحالة</label>
+                <select
+                  id="edit-tenant-status"
+                  className={cn(fieldCls, "h-10")}
+                  value={editStatus}
+                  disabled={editing.isDefault}
+                  onChange={(e) => setEditStatus(e.target.value as "active" | "suspended")}
+                >
+                  <option value="active">نشطة</option>
+                  <option value="suspended">موقوفة</option>
+                </select>
+                {editing.isDefault && (
+                  <p className="text-xs text-muted-foreground">الجهة الافتراضية لا يمكن إيقافها</p>
+                )}
+                <FieldError errors={editErrors} name="status" />
+              </div>
+              <div className="space-y-1">
+                <label className="text-sm font-medium">ألوان الهوية من الشعار</label>
+                <div className="flex items-center gap-3">
+                  <input
+                    type="color"
+                    aria-label="اللون الأساسي"
+                    value={editPrimary}
+                    onChange={(e) => setEditPrimary(e.target.value)}
+                    className="h-10 w-14 cursor-pointer rounded-md border border-input bg-white"
+                  />
+                  <input
+                    type="color"
+                    aria-label="اللون الثانوي"
+                    value={editSecondary}
+                    onChange={(e) => setEditSecondary(e.target.value)}
+                    className="h-10 w-14 cursor-pointer rounded-md border border-input bg-white"
+                  />
+                  <FieldError errors={editErrors} name="brand_primary_color" />
+                </div>
+              </div>
+              <div className="space-y-1 md:col-span-2">
+                <label htmlFor="edit-tenant-logo" className="text-sm font-medium">شعار الجهة</label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="edit-tenant-logo"
+                    dir="ltr"
+                    type="url"
+                    value={editLogoUrl}
+                    onChange={(e) => setEditLogoUrl(e.target.value)}
+                    placeholder="https://example.org/logo.png"
+                  />
+                  <label
+                    htmlFor="edit-tenant-logo-file"
+                    className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-accent"
+                  >
+                    <Upload size={16} />
+                    {logoUploading ? "جارٍ الرفع…" : "رفع صورة"}
+                  </label>
+                  <input
+                    id="edit-tenant-logo-file"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    className="hidden"
+                    disabled={logoUploading}
+                    onChange={(e) => void uploadLogoFile(e.target.files?.[0] ?? null, setEditLogoUrl)}
+                  />
+                  {editLogoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setEditLogoUrl("")}
+                      aria-label="إزالة الشعار"
+                      className="shrink-0 rounded-md p-2 text-semantic-error hover:bg-semantic-error-bg"
+                    >
+                      <X size={16} />
+                    </button>
+                  )}
+                  {editLogoUrl && (
+                    <img
+                      src={editLogoUrl}
+                      alt="معاينة شعار الجهة"
+                      className="h-12 w-12 shrink-0 rounded-full border border-input bg-white object-cover"
+                    />
+                  )}
+                </div>
+                <FieldError errors={editErrors} name="logo_url" />
+                <p className="text-xs text-muted-foreground">
+                  تظهر هذه الألوان في شاشة دخول مدير الجهة، وتُستمد تلقائياً من الشعار عند حفظه ما لم تعدّلها هنا.
+                </p>
+              </div>
+              <div
+                className="h-3 rounded-full md:col-span-2"
+                style={{ background: `linear-gradient(90deg, ${editPrimary}, ${editSecondary})` }}
+                aria-hidden="true"
+              />
             </div>
-            <div className="space-y-1">
-              <label htmlFor="admin-email" className="text-sm font-medium">البريد الإلكتروني</label>
-              <Input id="admin-email" type="email" dir="ltr" value={adminEmail} onChange={(e) => setAdminEmail(e.target.value)} />
-              <FieldError errors={adminErrors} name="email" />
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="admin-phone" className="text-sm font-medium">الهاتف (بديل عن البريد)</label>
-              <Input id="admin-phone" dir="ltr" value={adminPhone} onChange={(e) => setAdminPhone(e.target.value)} />
-              <FieldError errors={adminErrors} name="phone" />
-            </div>
-            <div className="space-y-1">
-              <label htmlFor="admin-password" className="text-sm font-medium">كلمة المرور</label>
-              <Input id="admin-password" type="password" dir="ltr" value={adminPassword} onChange={(e) => setAdminPassword(e.target.value)} />
-              <FieldError errors={adminErrors} name="password" />
+
+            <div className="mt-6 flex items-center justify-end gap-2">
+              <Button variant="outline" onClick={closeEdit} disabled={editBusy}>
+                إلغاء
+              </Button>
+              <Button onClick={() => void saveEdit()} disabled={editBusy || !editName.trim()}>
+                حفظ التعديلات
+              </Button>
             </div>
           </div>
-          <div className="mt-4">
-            <Button
-              onClick={() => void createAdmin()}
-              disabled={busy || !adminTenantId || !adminName.trim() || !adminPassword}
-            >
-              إنشاء المدير
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        </div>
+      )}
     </div>
   )
 }
