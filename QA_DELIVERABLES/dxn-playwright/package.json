@@ -21,12 +21,12 @@
     "lint:fix": "eslint . --ext .ts --fix",
     "format": "prettier --write \"tests/**/*.ts\" \"*.ts\" \"*.json\"",
     "typecheck": "tsc --noEmit",
-    "prepare": "playwright install --with-deps"
+    "prepare": "playwright install chromium"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.9.1",
     "@faker-js/faker": "^8.4.1",
-    "@playwright/test": "1.49.1",
+    "@playwright/test": "1.64.0",
     "@types/node": "^20.12.12",
     "@typescript-eslint/eslint-plugin": "^7.10.0",
     "@typescript-eslint/parser": "^7.10.0",
@@ -39,7 +39,7 @@
   },
 
   "overrides": {
-    "playwright-core": "1.49.1"
+    "playwright-core": "1.64.0"
   },
   "engines": {
     "node": ">=18"

@@ -55,7 +55,10 @@ export default defineConfig({
     colorScheme: 'light',
   },
 
-  /* Configure projects for major browsers + mobile */
+  /* Configure projects for major browsers + mobile.
+     No unconditional storageState here: auth.setup may skip when the app is
+     unreachable, and tests/fixtures/auth.ts already checks for the optional
+     storage-state files and falls back to UI login / skips gracefully. */
   projects: [
     {
       name: 'setup',
@@ -71,7 +74,6 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         channel: 'chromium',
-        storageState: 'playwright/.auth/trainee.json',
       },
       dependencies: ['setup'],
     },
@@ -79,7 +81,6 @@ export default defineConfig({
       name: 'firefox',
       use: {
         ...devices['Desktop Firefox'],
-        storageState: 'playwright/.auth/trainee.json',
       },
       dependencies: ['setup'],
     },
@@ -87,7 +88,6 @@ export default defineConfig({
       name: 'webkit',
       use: {
         ...devices['Desktop Safari'],
-        storageState: 'playwright/.auth/trainee.json',
       },
       dependencies: ['setup'],
     },
@@ -96,7 +96,6 @@ export default defineConfig({
       name: 'mobile-chrome',
       use: {
         ...devices['Pixel 7'],
-        storageState: 'playwright/.auth/trainee.json',
       },
       dependencies: ['setup'],
     },
@@ -104,7 +103,6 @@ export default defineConfig({
       name: 'mobile-safari',
       use: {
         ...devices['iPhone 14'],
-        storageState: 'playwright/.auth/trainee.json',
       },
       dependencies: ['setup'],
     },
@@ -114,7 +112,6 @@ export default defineConfig({
       testMatch: /admin|social/,
       use: {
         ...devices['Desktop Chrome'],
-        storageState: 'playwright/.auth/admin.json',
       },
       dependencies: ['setup'],
     },
@@ -123,7 +120,6 @@ export default defineConfig({
       testMatch: /social/,
       use: {
         ...devices['Desktop Chrome'],
-        storageState: 'playwright/.auth/leader.json',
       },
       dependencies: ['setup'],
     },
