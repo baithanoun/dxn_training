@@ -1,26 +1,29 @@
 import { Page, Locator, expect } from '@playwright/test';
 
+/**
+ * Real dxn-admin-web login screen (src/pages/Login.tsx, route /admin/login).
+ * The app has no register or forgot-password UI; those flows live in the
+ * Android app, not the admin web.
+ */
 export class LoginPage {
   readonly page: Page;
+  readonly heading: Locator;
   readonly emailInput: Locator;
   readonly passwordInput: Locator;
   readonly submitButton: Locator;
-  readonly registerLink: Locator;
-  readonly forgotPasswordLink: Locator;
   readonly errorMessage: Locator;
 
   constructor(page: Page) {
     this.page = page;
-    this.emailInput = page.getByLabel(/البريد|رقم الهاتف/);
+    this.heading = page.getByRole('heading', { name: 'مرحباً بك عضو فريق حكاية تميّز' });
+    this.emailInput = page.getByLabel('البريد الإلكتروني أو الهاتف');
     this.passwordInput = page.getByLabel('كلمة المرور');
-    this.submitButton = page.getByRole('button', { name: 'دخول' });
-    this.registerLink = page.getByRole('link', { name: 'سجّل' });
-    this.forgotPasswordLink = page.getByRole('link', { name: 'نسيت كلمة المرور' });
-    this.errorMessage = page.getByTestId('login-error');
+    this.submitButton = page.getByRole('button', { name: 'تسجيل الدخول' });
+    this.errorMessage = page.getByRole('alert');
   }
 
   async goto(): Promise<void> {
-    await this.page.goto('/login');
+    await this.page.goto('/admin/login');
   }
 
   async fillEmail(email: string): Promise<void> {
@@ -35,15 +38,20 @@ export class LoginPage {
     await this.submitButton.click();
   }
 
+  /** Fills the form and submits; on success the router lands on /admin/. */
   async login(email: string, password: string): Promise<void> {
     await this.goto();
     await this.fillEmail(email);
     await this.fillPassword(password);
     await this.clickSubmit();
-    await this.page.waitForURL('/');
+    await this.page.waitForURL(/\/admin\/?$/);
   }
 
   async expectError(message: string | RegExp): Promise<void> {
     await expect(this.errorMessage).toContainText(message);
+  }
+
+  async storedToken(): Promise<string | null> {
+    return this.page.evaluate(() => localStorage.getItem('dxn_admin_token'));
   }
 }

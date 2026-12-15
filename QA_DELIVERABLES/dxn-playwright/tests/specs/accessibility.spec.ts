@@ -1,58 +1,54 @@
 import { test, expect } from '../fixtures/base';
 import AxeBuilder from '@axe-core/playwright';
+import { mockApi } from '../utils/api-mocks';
 import { config } from '../utils/config';
 
-const screens = [
-  { name: 'Login', route: '/login' },
-  { name: 'Register', route: '/register' },
-  { name: 'Home', route: '/' },
-  { name: 'Learn', route: '/learn' },
-  { name: 'Lesson', route: '/lesson/l1' },
-  { name: 'Quiz', route: '/quiz/l1' },
-  { name: 'Chat Battle', route: '/chat/l3' },
-  { name: 'Profile', route: '/profile' },
-  { name: 'Team', route: '/team' },
-  { name: 'Admin', route: '/admin/overview' },
-];
+async function expectNoCriticalOrSerious(page: import('@playwright/test').Page, label: string) {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze();
+
+  const blocking = results.violations.filter(
+    (v) => v.impact === 'critical' || v.impact === 'serious',
+  );
+
+  expect(
+    blocking,
+    `Critical/serious axe violations on ${label}: ${blocking
+      .map((v) => `${v.id} (${v.nodes.length} nodes)`)
+      .join(', ')}`,
+  ).toHaveLength(0);
+}
 
 test.describe('Accessibility Scans @a11y', () => {
-  test.use({ locale: 'ar-SA' });
-
   test.beforeEach(({}, testInfo) => {
     if (!config.featureFlags.a11y) {
       testInfo.skip();
     }
+    // axe injection + scan can exceed the global timeout under parallel load.
+    test.setTimeout(120_000);
   });
 
-  for (const screen of screens) {
-    test(`should have no critical/serious axe violations on ${screen.name}`, async ({ page }) => {
-      await page.goto(screen.route);
-      await page.waitForLoadState('networkidle');
+  test('login page has no critical/serious axe violations', async ({ page, loginPage }) => {
+    await mockApi(page);
+    await loginPage.goto();
+    await expect(loginPage.heading).toBeVisible();
+    await expectNoCriticalOrSerious(page, 'Login');
+  });
 
-      const accessibilityScanResults = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-        .analyze();
+  test('admin overview has no critical/serious axe violations', async ({
+    authenticatedAsAdmin: page,
+    adminPage,
+  }) => {
+    await adminPage.goto();
+    await adminPage.expectOverviewLoaded();
+    await expectNoCriticalOrSerious(page, 'Overview');
+  });
 
-      const criticalAndSerious = accessibilityScanResults.violations.filter(
-        (v) => v.impact === 'critical' || v.impact === 'serious',
-      );
+  test('keyboard tab reaches the login form fields', async ({ page, loginPage }) => {
+    await mockApi(page);
+    await loginPage.goto();
 
-      expect(
-        criticalAndSerious,
-        `Critical/serious a11y issues found on ${screen.name}: ${criticalAndSerious
-          .map((v) => `${v.id} (${v.nodes.length} nodes)`)
-          .join(', ')}`,
-      ).toHaveLength(0);
-    });
-  }
-
-  test('keyboard navigation should reach all interactive elements on home', async ({ page, homePage }) => {
-    await homePage.goto();
-    const interactive = page.locator('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
-    const count = await interactive.count();
-    expect(count).toBeGreaterThan(0);
-
-    // Tab through first few elements and ensure focus is visible
     await page.keyboard.press('Tab');
     const focused = page.locator(':focus');
     await expect(focused).toBeVisible();

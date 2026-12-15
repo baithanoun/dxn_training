@@ -5,23 +5,18 @@ import path from 'path';
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 
 export const config = {
-  baseURL: process.env.BASE_URL || 'http://localhost:3000',
-  apiBaseURL: process.env.API_BASE_URL || process.env.BASE_URL || 'http://localhost:3000',
+  // Real target: dxn-admin-web (Vite dev) at localhost:5173, basename /admin.
+  // `localhost` (not 127.0.0.1) matches Laravel's CORS allow-list for dev.
+  // For the Laravel-served production build use http://127.0.0.1:8000 instead.
+  baseURL: process.env.BASE_URL || 'http://localhost:5173',
+  apiBaseURL: process.env.API_BASE_URL || 'http://127.0.0.1:8000',
 
   users: {
-    trainee: {
-      email: process.env.TEST_USER_EMAIL || 'test.distributor@example.com',
-      password: process.env.TEST_USER_PASSWORD || 'ChangeMe123!',
-      phone: process.env.TEST_USER_PHONE || '+966500000001',
-      dxnId: process.env.TEST_DXN_ID || 'DXN-TEST-001',
-    },
-    leader: {
-      email: process.env.LEADER_EMAIL || 'test.leader@example.com',
-      password: process.env.LEADER_PASSWORD || 'ChangeMeLeader123!',
-    },
+    // Seeded local Laravel admin (dxn-api/.env ADMIN_EMAIL/ADMIN_PASSWORD).
+    // Only needed by the opt-in real-backend spec; mocked specs ignore it.
     admin: {
-      email: process.env.ADMIN_EMAIL || 'test.admin@example.com',
-      password: process.env.ADMIN_PASSWORD || 'ChangeMeAdmin123!',
+      email: process.env.ADMIN_EMAIL || 'admin@dxn.local',
+      password: process.env.ADMIN_PASSWORD || 'change-me-locally',
     },
   },
 
@@ -45,4 +40,4 @@ export const config = {
   },
 } as const;
 
-export type UserRole = 'trainee' | 'leader' | 'admin';
+export type UserRole = 'admin';

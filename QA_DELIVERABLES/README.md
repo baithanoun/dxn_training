@@ -16,19 +16,20 @@ This folder contains a complete QA audit and production-ready Playwright automat
 
 ```bash
 cd dxn-playwright
-cp .env.example .env
-# Edit .env with real URLs and credentials
-npm install
-npx playwright install --with-deps
-npm run test:smoke
+cp .env.example .env        # defaults: http://localhost:5173 (dxn-admin-web)
+npm install                 # prepare script installs Chromium
+npx playwright install chromium
+npm run test:smoke -- --project=chromium   # starts the Vite dev server itself
 npm run report
 ```
 
+Requires the sibling app installed once: `cd ../dxn-admin-web && npm install` (see `dxn-playwright/README.md`).
+
 ## Framework Highlights
 
-- **15 Page Objects** — one per app screen
-- **Custom fixtures** — trainee, leader, admin authentication
-- **Tagged tests** — @smoke, @critical, @regression, @a11y, @perf
+- **Page Objects** — Login + Admin shell/Overview, using the app's real Arabic role/label names
+- **Custom fixtures** — mocked admin session seeding (`dxn_admin_token` + `/api/auth/me`)
+- **Tagged tests** — @smoke, @critical, @a11y, @perf, @real (opt-in)
 - **Multi-browser** — Chromium, Firefox, WebKit
 - **Mobile viewports** — Pixel 7, iPhone 14
 - **Accessibility** — axe-core WCAG 2.1 AA scans
@@ -38,18 +39,20 @@ npm run report
 
 ## Assumptions
 
-This audit was performed against the **16 wireframes/screens generated earlier** for the DXN Training App, assuming a responsive web SPA target. Update the following in `.env` and POM selectors once the real application is available:
+The audit above was performed against the **16 wireframes/screens generated earlier** for the DXN Training App, assuming a responsive web SPA target.
 
-- Exact framework (React/Next.js/Vue)
-- Production URLs
-- Authentication flow details
-- Real data-testid / ARIA labels
-- Backend API endpoints
+**Update — adapted to the real app:** the Playwright suite has since been
+adapted to the actual web target in this repo, `dxn-admin-web` (Vite dev
+server, basename `/admin`, Laravel API in `dxn-api`), with real Arabic
+role/label selectors and deterministic `/api/**` mocks. The learner-flow
+specs from the wireframe phase (lessons/quizzes/chat…) were removed: those
+flows exist only in the Android app (`DXNTrainingApp`), not on the web.
+An opt-in real-backend spec (`REAL_BACKEND=1`) verifies a genuine Laravel
+login with no mocks. See `dxn-playwright/README.md`.
 
 ## Next Steps
 
-1. Fill in `.env` with real environment details.
-2. Align POM selectors with actual implementation attributes.
-3. Replace mock data/API stubs with real backend calls.
-4. Run `@smoke` and `@critical` tests in CI.
-5. Triage bugs from `bugs.json` / `bugs.csv`.
+1. Triage bugs from `bugs.json` / `bugs.csv`.
+2. Keep `@smoke` + `@critical` green in CI.
+3. Cover the Android learner flows with a mobile test strategy (separate
+   from this web suite).

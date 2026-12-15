@@ -21,7 +21,7 @@
     "playwright/no-element-handle": "error",
     "playwright/prefer-web-first-assertions": "error",
     "playwright/no-conditional-in-test": "warn",
-    "playwright/expect-expect": "error"
+    "playwright/expect-expect": ["error", { "assertFunctionNames": ["expect", "expectNoCriticalOrSerious"] }]
   },
   "ignorePatterns": ["node_modules/", "playwright-report/", "test-results/", "dist/"]
 }
