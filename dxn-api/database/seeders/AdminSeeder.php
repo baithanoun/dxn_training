@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Setting;
+use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 
@@ -39,6 +40,11 @@ class AdminSeeder extends Seeder
         // Apply ADMIN_PASSWORD only when it is new. A password changed from the admin UI
         // survives restarts while ADMIN_PASSWORD stays unchanged (and should be removed).
         if ($existing && Setting::get(self::MARKER_KEY) === $secretHash) {
+            // Backfill admins seeded before tenant assignment existed (their
+            // tenant-scoped API calls would otherwise 403 forever).
+            if ($existing->tenant_id === null && Tenant::defaultId() > 0) {
+                $existing->forceFill(['tenant_id' => Tenant::defaultId()])->save();
+            }
             $this->log('[bootstrap] admin '.self::mask($email).': unchanged (ADMIN_PASSWORD already applied)');
 
             return;
@@ -46,7 +52,13 @@ class AdminSeeder extends Seeder
 
         $user = User::unguarded(fn () => User::updateOrCreate(
             ['email' => $email],
-            ['name' => 'Admin', 'role' => 'admin', 'password' => $password, 'is_active' => true],
+            [
+                'name' => 'Admin',
+                'role' => 'admin',
+                'password' => $password,
+                'tenant_id' => Tenant::defaultId() ?: null,
+                'is_active' => true,
+            ],
         ));
 
         Setting::put(self::MARKER_KEY, $secretHash);

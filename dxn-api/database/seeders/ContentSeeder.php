@@ -3,11 +3,12 @@
 namespace Database\Seeders;
 
 use App\Models\GameRound;
-use App\Models\Level;
 use App\Models\LessonCard;
+use App\Models\Level;
 use App\Models\RoundOption;
 use App\Models\Section;
 use App\Models\Skill;
+use App\Models\Tenant;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -24,9 +25,14 @@ class ContentSeeder extends Seeder
 
         DB::transaction(function () use ($sections) {
             $sectionIdByOrder = [];
+            // Seeding runs with model events disabled (WithoutModelEvents on
+            // DatabaseSeeder), so BelongsToTenant's creating hook never sets
+            // tenant_id. Pass it explicitly via forceCreate (not fillable).
+            $tenantId = Tenant::defaultId();
 
             foreach ($sections as $s) {
-                $section = Section::create([
+                $section = Section::forceCreate([
+                    'tenant_id' => $tenantId,
                     'title' => $s['title'],
                     'description' => $s['description'],
                     'order_index' => $s['orderIndex'],
@@ -42,7 +48,8 @@ class ContentSeeder extends Seeder
 
                 $lastLevel = null;
                 foreach ($s['skills'] as $k) {
-                    $skill = Skill::create([
+                    $skill = Skill::forceCreate([
+                        'tenant_id' => $tenantId,
                         'section_id' => $section->id,
                         'title' => $k['title'],
                         'order_index' => $k['orderIndex'],
@@ -50,7 +57,8 @@ class ContentSeeder extends Seeder
                     ]);
 
                     foreach ($k['levels'] as $l) {
-                        $level = Level::create([
+                        $level = Level::forceCreate([
+                            'tenant_id' => $tenantId,
                             'skill_id' => $skill->id,
                             'title' => $l['title'],
                             'type' => $l['type'],
