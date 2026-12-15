@@ -15,7 +15,9 @@ export class LoginPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.heading = page.getByRole('heading', { name: 'مرحباً بك عضو فريق حكاية تميّز' });
+    // Greeting text differs by branch ("…عضو فريق حكاية تميّز" on main,
+    // "…في لوحة الإدارة" on release); match the stable prefix.
+    this.heading = page.getByRole('heading', { name: /مرحباً بك/ });
     this.emailInput = page.getByLabel('البريد الإلكتروني أو الهاتف');
     this.passwordInput = page.getByLabel('كلمة المرور');
     this.submitButton = page.getByRole('button', { name: 'تسجيل الدخول' });

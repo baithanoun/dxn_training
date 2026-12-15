@@ -31,9 +31,7 @@ test.describe('Performance Budgets @perf', () => {
     });
 
     await page.goto('/admin/login');
-    await expect(
-      page.getByRole('heading', { name: 'مرحباً بك عضو فريق حكاية تميّز' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: /مرحباً بك/ })).toBeVisible();
 
     await expect
       .poll(
@@ -55,9 +53,7 @@ test.describe('Performance Budgets @perf', () => {
   test('login page layout shift stays within CLS budget', async ({ page }) => {
     await mockApi(page);
     await page.goto('/admin/login');
-    await expect(
-      page.getByRole('heading', { name: 'مرحباً بك عضو فريق حكاية تميّز' }),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: /مرحباً بك/ })).toBeVisible();
 
     const cls = await page.evaluate(() => {
       return new Promise<number>((resolve) => {
