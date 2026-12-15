@@ -46,6 +46,15 @@ class JoinController extends Controller
             'teamName' => (string) $value('team_name'),
             'teamTagline' => (string) ($value('team_tagline') ?? ''),
             'downloadUrl' => $downloadUrl ? (string) $downloadUrl : null,
+            'logoUrl' => $value('logo_url') ? (string) $value('logo_url') : null,
+            'brandPrimary' => self::hexColor($value('brand_primary_color')),
+            'brandSecondary' => self::hexColor($value('brand_secondary_color')),
         ]);
+    }
+
+    /** Only #rrggbb values may reach the inline CSS custom properties. */
+    private static function hexColor(mixed $value): ?string
+    {
+        return is_string($value) && preg_match('/^#[0-9a-fA-F]{6}$/', $value) === 1 ? $value : null;
     }
 }

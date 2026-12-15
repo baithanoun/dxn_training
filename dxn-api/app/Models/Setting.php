@@ -33,6 +33,8 @@ class Setting extends Model
         'analytics_retention_days' => 180,
         'requires_member_id' => true,
         'logo_url' => null,
+        'brand_primary_color' => null,
+        'brand_secondary_color' => null,
     ];
 
     protected $fillable = ['tenant_id', 'key', 'value'];

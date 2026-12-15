@@ -55,6 +55,27 @@ class JoinPageTest extends TestCase
             ->assertDontSee('انضم عبر القائد');
     }
 
+    public function test_tenant_join_page_is_manager_login_with_tenant_branding(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'tajweed']);
+        Setting::put('team_name', 'دار التجويد', $tenant->id);
+        Setting::put('logo_url', 'https://example.org/tajweed.png', $tenant->id);
+        Setting::put('brand_primary_color', '#7a1e3f', $tenant->id);
+        Setting::put('brand_secondary_color', '#2e7d6b', $tenant->id);
+
+        $response = $this->get('/t/tajweed');
+
+        $response->assertOk()
+            ->assertSee('تسجيل دخول المدير')
+            ->assertSee('دار التجويد')
+            ->assertSee('https://example.org/tajweed.png', false)
+            ->assertSee('--brand-primary: #7a1e3f', false)
+            ->assertSee('--brand-secondary: #2e7d6b', false)
+            ->assertSee('dxn_admin_token', false)
+            ->assertSee('/api/auth/login', false)
+            ->assertSee('تحميل التطبيق');
+    }
+
     public function test_unknown_tenant_join_page_404(): void
     {
         $this->get('/t/nope')->assertNotFound();

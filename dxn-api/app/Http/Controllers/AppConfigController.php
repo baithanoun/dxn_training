@@ -45,6 +45,8 @@ class AppConfigController extends Controller
             'teamCode' => $displayTenant?->code,
             'requiresMemberId' => (bool) $value('requires_member_id'),
             'logoUrl' => $value('logo_url'),
+            'brandPrimaryColor' => $value('brand_primary_color'),
+            'brandSecondaryColor' => $value('brand_secondary_color'),
         ]);
     }
 

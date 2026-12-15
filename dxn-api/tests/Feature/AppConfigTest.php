@@ -41,7 +41,7 @@ class AppConfigTest extends TestCase
         sort($keys);
 
         $this->assertSame([
-            'appDownloadUrl', 'appName', 'appVersion', 'appVersionCode', 'logoUrl', 'maintenanceMode', 'requiresMemberId', 'teamBio', 'teamCode', 'teamName', 'teamTagline', 'teamWelcome',
+            'appDownloadUrl', 'appName', 'appVersion', 'appVersionCode', 'brandPrimaryColor', 'brandSecondaryColor', 'logoUrl', 'maintenanceMode', 'requiresMemberId', 'teamBio', 'teamCode', 'teamName', 'teamTagline', 'teamWelcome',
         ], $keys);
     }
 
@@ -125,13 +125,17 @@ class AppConfigTest extends TestCase
         Setting::put('team_name', 'دار التجويد', $tenant->id);
         Setting::put('requires_member_id', false, $tenant->id);
         Setting::put('logo_url', 'https://example.org/tajweed-logo.png', $tenant->id);
+        Setting::put('brand_primary_color', '#7a1e3f', $tenant->id);
+        Setting::put('brand_secondary_color', '#2e7d6b', $tenant->id);
 
         $this->getJson('/api/app/config?team=tajweed')
             ->assertOk()
             ->assertJsonPath('teamName', 'دار التجويد')
             ->assertJsonPath('teamCode', 'tajweed')
             ->assertJsonPath('requiresMemberId', false)
-            ->assertJsonPath('logoUrl', 'https://example.org/tajweed-logo.png');
+            ->assertJsonPath('logoUrl', 'https://example.org/tajweed-logo.png')
+            ->assertJsonPath('brandPrimaryColor', '#7a1e3f')
+            ->assertJsonPath('brandSecondaryColor', '#2e7d6b');
     }
 
     public function test_unknown_team_code_404(): void

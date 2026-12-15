@@ -37,6 +37,8 @@ const DEFAULTS: AppSettings = {
   analytics_retention_days: 180,
   requires_member_id: true,
   logo_url: null,
+  brand_primary_color: null,
+  brand_secondary_color: null,
 }
 
 const tabs = [
@@ -251,6 +253,35 @@ export default function SettingsPage() {
                       onChange={(e) => setField("logo_url", e.target.value.trim() || null)}
                       maxLength={500}
                     />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">ألوان الهوية من الشعار</label>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <input
+                        type="color"
+                        aria-label="اللون الأساسي"
+                        value={settings.brand_primary_color ?? "#69163D"}
+                        onChange={(e) => setField("brand_primary_color", e.target.value)}
+                        className="h-10 w-14 cursor-pointer rounded-md border border-input bg-white"
+                      />
+                      <input
+                        type="color"
+                        aria-label="اللون الثانوي"
+                        value={settings.brand_secondary_color ?? "#A6567A"}
+                        onChange={(e) => setField("brand_secondary_color", e.target.value)}
+                        className="h-10 w-14 cursor-pointer rounded-md border border-input bg-white"
+                      />
+                      {settings.logo_url && (
+                        <img
+                          src={settings.logo_url}
+                          alt="معاينة الشعار"
+                          className="h-12 w-12 rounded-full border border-input bg-white object-cover"
+                        />
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      تظهر هذه الألوان في شاشة دخول مدير الجهة، وتُستمد تلقائياً من الشعار عند حفظه ما لم تختر ألواناً بنفسك.
+                    </p>
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium">رسالة الترحيب</label>

@@ -36,7 +36,7 @@ class SettingsTest extends TestCase
         $this->assertSame(0.25, $settings['xp_replay_ratio']);
         $this->assertSame(60, $settings['session_minutes']);
         $this->assertSame(10, $settings['quiz_rate_limit_per_minute']);
-        $this->assertCount(20, $settings);
+        $this->assertCount(22, $settings);
     }
 
     public function test_defaults_include_team_keys(): void
@@ -194,5 +194,27 @@ class SettingsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('requires_member_id', false)
             ->assertJsonPath('logo_url', 'https://example.org/logo.png');
+    }
+
+    public function test_brand_palette_round_trip_and_validation(): void
+    {
+        $admin = $this->admin();
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson('/api/admin/settings', [
+                'brand_primary_color' => '#7a1e3f',
+                'brand_secondary_color' => '#2e7d6b',
+            ])->assertOk();
+
+        $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/admin/settings')
+            ->assertOk()
+            ->assertJsonPath('brand_primary_color', '#7a1e3f')
+            ->assertJsonPath('brand_secondary_color', '#2e7d6b');
+
+        $this->actingAs($admin, 'sanctum')
+            ->putJson('/api/admin/settings', ['brand_primary_color' => 'purple'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('brand_primary_color');
     }
 }

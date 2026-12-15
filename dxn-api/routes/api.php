@@ -96,4 +96,6 @@ Route::middleware(['auth:sanctum', 'tenant', 'role:admin', 'audit'])->prefix('ad
 Route::middleware(['auth:sanctum', 'role:super_admin'])->prefix('super')->group(function () {
     Route::apiResource('tenants', TenantController::class)->only(['index', 'store', 'update']);
     Route::post('tenants/{id}/admins', [TenantController::class, 'storeAdmin']);
+    // Same uploader as the admin group (no card attached): used for tenant logos.
+    Route::post('media', [MediaController::class, 'store']);
 });

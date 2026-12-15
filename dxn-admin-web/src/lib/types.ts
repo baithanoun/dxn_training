@@ -25,6 +25,8 @@ export interface AppSettings {
   analytics_retention_days: number
   requires_member_id: boolean
   logo_url: string | null
+  brand_primary_color: string | null
+  brand_secondary_color: string | null
 }
 
 export interface User {
@@ -55,6 +57,9 @@ export interface Tenant {
   code: string
   status: "active" | "suspended"
   isDefault: boolean
+  logoUrl: string | null
+  brandPrimaryColor: string | null
+  brandSecondaryColor: string | null
   usersCount: number
   createdAt: string | null
 }

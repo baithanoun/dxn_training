@@ -8,6 +8,7 @@ use App\Http\Resources\Super\TenantResource;
 use App\Models\Setting;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\LogoPalette;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,8 @@ class TenantController extends Controller
         $data = $request->validate([
             'name' => 'required|string|max:100',
             'code' => 'nullable|string|regex:/^[A-Za-z0-9-]{3,32}$/|unique:tenants,code',
+            // Plain url (not url:https): same-origin uploads are http in dev.
+            'logo_url' => 'nullable|url|max:500',
         ]);
 
         $code = $data['code'] ?? $this->generateCode();
@@ -52,6 +55,11 @@ class TenantController extends Controller
             Setting::put('team_welcome', '', $tenant->id);
             Setting::put('requires_member_id', false, $tenant->id);
 
+            if (! empty($data['logo_url'])) {
+                Setting::put('logo_url', $data['logo_url'], $tenant->id);
+                $this->derivePalette($data['logo_url'], $tenant->id);
+            }
+
             return $tenant;
         });
 
@@ -65,6 +73,7 @@ class TenantController extends Controller
         $data = $request->validate([
             'name' => 'sometimes|string|max:100',
             'status' => 'sometimes|in:active,suspended',
+            'logo_url' => 'nullable|url|max:500',
         ]);
 
         if (($data['status'] ?? null) === 'suspended' && $tenant->is_default) {
@@ -74,7 +83,20 @@ class TenantController extends Controller
             ], 422);
         }
 
+        $logoProvided = array_key_exists('logo_url', $data);
+        $logoUrl = $data['logo_url'] ?? null;
+        unset($data['logo_url']);
         $tenant->update($data);
+
+        if ($logoProvided) {
+            Setting::put('logo_url', $logoUrl, $tenant->id);
+            if ($logoUrl) {
+                $this->derivePalette($logoUrl, $tenant->id);
+            } else {
+                Setting::put('brand_primary_color', null, $tenant->id);
+                Setting::put('brand_secondary_color', null, $tenant->id);
+            }
+        }
 
         if (($data['status'] ?? null) === 'suspended') {
             $userIds = User::withoutGlobalScopes()->where('tenant_id', $tenant->id)->pluck('id');
@@ -115,6 +137,16 @@ class TenantController extends Controller
         ]);
 
         return response()->json(new AdminUserResource($user->load('sponsor')), 201);
+    }
+
+    /** Stores the palette derived from the logo; failure keeps nulls (views fall back to defaults). */
+    private function derivePalette(string $logoUrl, int $tenantId): void
+    {
+        $palette = LogoPalette::fromUrl($logoUrl);
+        if ($palette !== null) {
+            Setting::put('brand_primary_color', $palette['primary'], $tenantId);
+            Setting::put('brand_secondary_color', $palette['secondary'], $tenantId);
+        }
     }
 
     private function generateCode(): string

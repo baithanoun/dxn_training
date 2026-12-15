@@ -6,6 +6,8 @@ use App\Models\Setting;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
 
@@ -54,6 +56,33 @@ class TenantsTest extends TestCase
         $this->assertSame('دار التجويد', Setting::get('team_name', null, $id));
         $this->assertSame('', Setting::get('team_tagline', null, $id));
         $this->assertFalse(Setting::get('requires_member_id', true, $id));
+    }
+
+    public function test_create_tenant_with_logo_url_saves_branding(): void
+    {
+        $response = $this->actingAs($this->superAdmin(), 'sanctum')
+            ->postJson('/api/super/tenants', [
+                'name' => 'دار التجويد',
+                'code' => 'tajweed',
+                'logo_url' => 'https://example.org/tajweed-logo.png',
+            ])->assertCreated()
+            ->assertJsonPath('logoUrl', 'https://example.org/tajweed-logo.png');
+
+        $id = (int) $response->json('id');
+        $this->assertSame('https://example.org/tajweed-logo.png', Setting::get('logo_url', null, $id));
+        // example.org serves HTML, not an image: derivation must degrade to null, not fail.
+        $this->assertNull($response->json('brandPrimaryColor'));
+    }
+
+    public function test_super_admin_can_upload_tenant_logo_media(): void
+    {
+        Storage::fake('public');
+
+        $this->actingAs($this->superAdmin(), 'sanctum')
+            ->post('/api/super/media', [
+                'file' => UploadedFile::fake()->image('logo.png', 120, 120),
+            ])->assertCreated()
+            ->assertJsonPath('type', 'image');
     }
 
     public function test_duplicate_code_rejected(): void

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { Building2, Check, Copy } from "lucide-react"
+import { Building2, Check, Copy, Upload, X } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
@@ -33,6 +33,8 @@ export default function Tenants() {
 
   const [name, setName] = useState("")
   const [code, setCode] = useState("")
+  const [logoUrl, setLogoUrl] = useState("")
+  const [logoUploading, setLogoUploading] = useState(false)
   const [createErrors, setCreateErrors] = useState<FieldErrors>({})
 
   const [adminTenantId, setAdminTenantId] = useState("")
@@ -61,16 +63,37 @@ export default function Tenants() {
     }
   }, [tenants, adminTenantId])
 
+  const uploadLogo = async (file: File | null) => {
+    if (!file) return
+    setLogoUploading(true)
+    setBanner(null)
+    try {
+      const form = new FormData()
+      form.append("file", file)
+      const { url } = await api<{ url: string }>("/api/super/media", { body: form })
+      setLogoUrl(url)
+    } catch (e) {
+      setBanner(e instanceof ApiError ? e.message : "تعذّر رفع صورة الشعار")
+    } finally {
+      setLogoUploading(false)
+    }
+  }
+
   const createTenant = async () => {
     setBusy(true)
     setCreateErrors({})
     setSuccess(null)
     try {
       await api<Tenant>("/api/super/tenants", {
-        json: { name: name.trim(), ...(code.trim() ? { code: code.trim() } : {}) },
+        json: {
+          name: name.trim(),
+          ...(code.trim() ? { code: code.trim() } : {}),
+          ...(logoUrl.trim() ? { logo_url: logoUrl.trim() } : {}),
+        },
       })
       setName("")
       setCode("")
+      setLogoUrl("")
       setSuccess("تم إنشاء الجهة بنجاح")
       await load()
     } catch (e) {
@@ -179,6 +202,57 @@ export default function Tenants() {
               </Button>
             </div>
           </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start mt-4">
+            <div className="space-y-1 md:col-span-2">
+              <label htmlFor="tenant-logo" className="text-sm font-medium">شعار الجهة (اختياري)</label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="tenant-logo"
+                  dir="ltr"
+                  type="url"
+                  value={logoUrl}
+                  onChange={(e) => setLogoUrl(e.target.value)}
+                  placeholder="https://example.org/logo.png"
+                />
+                <label
+                  htmlFor="tenant-logo-file"
+                  className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-accent"
+                >
+                  <Upload size={16} />
+                  {logoUploading ? "جارٍ الرفع…" : "رفع صورة"}
+                </label>
+                <input
+                  id="tenant-logo-file"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  className="hidden"
+                  disabled={logoUploading}
+                  onChange={(e) => void uploadLogo(e.target.files?.[0] ?? null)}
+                />
+                {logoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setLogoUrl("")}
+                    aria-label="إزالة الشعار"
+                    className="shrink-0 rounded-md p-2 text-semantic-error hover:bg-semantic-error-bg"
+                  >
+                    <X size={16} />
+                  </button>
+                )}
+              </div>
+              <FieldError errors={createErrors} name="logo_url" />
+              <p className="text-xs text-muted-foreground">
+                يظهر الشعار مكان شعار حكاية تميّز في شاشة دخول مدير الجهة، وتُستمد ألوان الهوية منه تلقائياً عند الإنشاء.
+              </p>
+            </div>
+            {logoUrl && (
+              <img
+                src={logoUrl}
+                alt="معاينة شعار الجهة"
+                className="h-16 w-16 rounded-full border border-input bg-white object-cover"
+              />
+            )}
+          </div>
         </CardContent>
       </Card>
 
@@ -209,8 +283,25 @@ export default function Tenants() {
                   <TableRow key={tenant.id}>
                     <TableCell>
                       <span className="flex items-center gap-2 font-medium">
+                        {tenant.logoUrl && (
+                          <img
+                            src={tenant.logoUrl}
+                            alt=""
+                            className="h-8 w-8 shrink-0 rounded-full border border-input bg-white object-cover"
+                          />
+                        )}
                         {tenant.name}
                         {tenant.isDefault && <Badge variant="secondary">الافتراضية</Badge>}
+                        {(tenant.brandPrimaryColor || tenant.brandSecondaryColor) && (
+                          <span className="flex items-center gap-1" title="ألوان الهوية المشتقة من الشعار">
+                            {tenant.brandPrimaryColor && (
+                              <span className="h-3 w-3 rounded-full border border-input" style={{ backgroundColor: tenant.brandPrimaryColor }} />
+                            )}
+                            {tenant.brandSecondaryColor && (
+                              <span className="h-3 w-3 rounded-full border border-input" style={{ backgroundColor: tenant.brandSecondaryColor }} />
+                            )}
+                          </span>
+                        )}
                       </span>
                     </TableCell>
                     <TableCell>

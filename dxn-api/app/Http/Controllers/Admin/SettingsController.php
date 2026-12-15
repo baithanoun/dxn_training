@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Models\Tenant;
 use App\Support\CurrentTenant;
+use App\Support\LogoPalette;
 use Illuminate\Http\Request;
 
 class SettingsController extends Controller
@@ -31,6 +32,8 @@ class SettingsController extends Controller
         'analytics_retention_days' => 'integer|min:7|max:3650',
         'requires_member_id' => 'boolean',
         'logo_url' => 'nullable|url:https|max:500',
+        'brand_primary_color' => 'nullable|regex:/^#[0-9a-fA-F]{6}$/',
+        'brand_secondary_color' => 'nullable|regex:/^#[0-9a-fA-F]{6}$/',
     ];
 
     public function index()
@@ -70,6 +73,22 @@ class SettingsController extends Controller
         }
 
         $data = $request->validate(self::RULES);
+
+        // A newly saved logo re-derives the palette unless the request
+        // explicitly carries manual colors; clearing the logo clears both.
+        if (array_key_exists('logo_url', $data)) {
+            if ($data['logo_url'] && empty($data['brand_primary_color'] ?? null)) {
+                $palette = LogoPalette::fromUrl($data['logo_url']);
+                if ($palette !== null) {
+                    $data['brand_primary_color'] = $palette['primary'];
+                    $data['brand_secondary_color'] = $palette['secondary'];
+                }
+            } elseif (! $data['logo_url']) {
+                $data['brand_primary_color'] = null;
+                $data['brand_secondary_color'] = null;
+            }
+        }
+
         foreach ($data as $key => $value) {
             Setting::put($key, $value);
         }
