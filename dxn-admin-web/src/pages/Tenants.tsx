@@ -14,6 +14,8 @@ const fieldCls =
 
 type FieldErrors = Record<string, string[]>
 
+type TenantAdmin = { id: string; fullName: string; email: string | null; phone: string | null }
+
 function FieldError({ errors, name }: { errors: FieldErrors; name: string }) {
   const message = errors[name]?.[0]
   return message ? <p className="text-xs text-semantic-error">{message}</p> : null
@@ -53,6 +55,9 @@ export default function Tenants() {
   const [editSecondary, setEditSecondary] = useState("#A6567A")
   const [editErrors, setEditErrors] = useState<FieldErrors>({})
   const [editBusy, setEditBusy] = useState(false)
+  const [mgrAdmins, setMgrAdmins] = useState<TenantAdmin[]>([])
+  const [editManagerId, setEditManagerId] = useState("")
+  const [editManagerPassword, setEditManagerPassword] = useState("")
 
   const load = useCallback(async () => {
     try {
@@ -125,11 +130,24 @@ export default function Tenants() {
     setEditPrimary(tenant.brandPrimaryColor ?? "#69163D")
     setEditSecondary(tenant.brandSecondaryColor ?? "#A6567A")
     setEditErrors({})
+    setMgrAdmins([])
+    setEditManagerId("")
+    setEditManagerPassword("")
+    void api<TenantAdmin[]>(`/api/super/tenants/${tenant.id}/admins`)
+      .then((list) => {
+        const admins = Array.isArray(list) ? list : []
+        setMgrAdmins(admins)
+        if (admins.length > 0) setEditManagerId(admins[0].id)
+      })
+      .catch(() => {
+        // Selector stays empty with its hint; tenant fields remain editable.
+      })
   }
 
   const closeEdit = () => {
     setEditing(null)
     setEditErrors({})
+    setEditManagerPassword("")
   }
 
   useEffect(() => {
@@ -156,6 +174,9 @@ export default function Tenants() {
           logo_url: editLogoUrl.trim() || null,
           brand_primary_color: editPrimary,
           brand_secondary_color: editSecondary,
+          ...(editManagerPassword
+            ? { manager_id: Number(editManagerId), manager_password: editManagerPassword }
+            : {}),
         },
       })
       closeEdit()
@@ -537,6 +558,47 @@ export default function Tenants() {
                 style={{ background: `linear-gradient(90deg, ${editPrimary}, ${editSecondary})` }}
                 aria-hidden="true"
               />
+            </div>
+
+            <div className="mt-6 space-y-3 border-t border-input pt-4">
+              <h3 className="text-base font-semibold">مدير الجهة</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <label htmlFor="edit-manager" className="text-sm font-medium">المدير</label>
+                  <select
+                    id="edit-manager"
+                    className={cn(fieldCls, "h-10")}
+                    value={editManagerId}
+                    disabled={mgrAdmins.length === 0}
+                    onChange={(e) => setEditManagerId(e.target.value)}
+                  >
+                    {mgrAdmins.length === 0 ? (
+                      <option value="">لا يوجد مدير مسجل لهذه الجهة</option>
+                    ) : (
+                      mgrAdmins.map((admin) => (
+                        <option key={admin.id} value={admin.id}>
+                          {admin.fullName}
+                          {admin.email ? ` — ${admin.email}` : admin.phone ? ` — ${admin.phone}` : ""}
+                        </option>
+                      ))
+                    )}
+                  </select>
+                  <FieldError errors={editErrors} name="manager_id" />
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="edit-manager-password" className="text-sm font-medium">كلمة المرور الجديدة</label>
+                  <Input
+                    id="edit-manager-password"
+                    type="password"
+                    dir="ltr"
+                    value={editManagerPassword}
+                    disabled={mgrAdmins.length === 0}
+                    onChange={(e) => setEditManagerPassword(e.target.value)}
+                    placeholder="اتركها فارغة للإبقاء على الحالية"
+                  />
+                  <FieldError errors={editErrors} name="manager_password" />
+                </div>
+              </div>
             </div>
 
             <div className="mt-6 flex items-center justify-end gap-2">

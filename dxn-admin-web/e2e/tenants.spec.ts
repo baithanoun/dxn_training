@@ -134,6 +134,19 @@ test.describe("Tenants (super admin)", () => {
     let patchBody: unknown = null;
 
     await mockApi(page, SUPER_USER, tenants);
+    await page.route("**/api/super/tenants/*/admins", async (route) => {
+      if (route.request().method() === "GET") {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify([
+            { id: "5", fullName: "مدير التجويد", email: "manager@tajweed.local", phone: null },
+          ]),
+        });
+        return;
+      }
+      await route.fallback();
+    });
     await page.route("**/api/super/tenants/*", async (route) => {
       if (route.request().method() === "PATCH") {
         patchBody = route.request().postDataJSON();
@@ -157,9 +170,12 @@ test.describe("Tenants (super admin)", () => {
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await dialog.getByLabel("اسم الجهة").fill("حكاية مميزة");
+    await dialog.getByLabel("كلمة المرور الجديدة").fill("newsecret456");
     await dialog.getByRole("button", { name: "حفظ التعديلات" }).click();
 
-    await expect.poll(() => patchBody).toMatchObject({ name: "حكاية مميزة" });
+    await expect
+      .poll(() => patchBody)
+      .toMatchObject({ name: "حكاية مميزة", manager_id: 5, manager_password: "newsecret456" });
     await expect(dialog).toHaveCount(0);
     await expect(page.getByText("تم حفظ تعديلات الجهة بنجاح")).toBeVisible();
   });

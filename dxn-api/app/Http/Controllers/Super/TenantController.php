@@ -119,6 +119,8 @@ class TenantController extends Controller
             'logo_url' => 'nullable|url|max:500',
             'brand_primary_color' => 'nullable|regex:/^#[0-9a-fA-F]{6}$/',
             'brand_secondary_color' => 'nullable|regex:/^#[0-9a-fA-F]{6}$/',
+            'manager_id' => 'nullable|integer',
+            'manager_password' => 'nullable|string|min:8',
         ]);
 
         if (($data['status'] ?? null) === 'suspended' && $tenant->is_default) {
@@ -127,6 +129,27 @@ class TenantController extends Controller
                 'errors' => ['status' => ['لا يمكن إيقاف الجهة الافتراضية']],
             ], 422);
         }
+
+        // Optional manager password reset, resolved before any mutation so a
+        // bad manager selection rejects the whole edit atomically.
+        $manager = null;
+        if (! empty($data['manager_password'])) {
+            $manager = User::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->id)
+                ->where('role', 'admin')
+                ->find($data['manager_id'] ?? null);
+            if ($manager === null) {
+                return response()->json([
+                    'message' => 'مدير الجهة غير موجود',
+                    'errors' => ['manager_id' => ['اختر مديرًا صالحًا من مديري هذه الجهة']],
+                ], 422);
+            }
+        }
+
+        if ($manager !== null) {
+            $manager->forceFill(['password' => $data['manager_password']])->save();
+        }
+        unset($data['manager_id'], $data['manager_password']);
 
         $logoProvided = array_key_exists('logo_url', $data);
         $logoUrl = $data['logo_url'] ?? null;
@@ -162,6 +185,26 @@ class TenantController extends Controller
         }
 
         return response()->json(new TenantResource($tenant));
+    }
+
+    /** Admins (managers) of one tenant, for the edit modal's manager selector. */
+    public function indexAdmins(string $id): JsonResponse
+    {
+        $tenant = Tenant::findOrFail($id);
+
+        $admins = User::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->where('role', 'admin')
+            ->orderBy('name')
+            ->get(['id', 'name', 'email', 'phone'])
+            ->map(fn (User $admin): array => [
+                'id' => (string) $admin->id,
+                'fullName' => $admin->name,
+                'email' => $admin->email,
+                'phone' => $admin->phone,
+            ]);
+
+        return response()->json($admins);
     }
 
     public function storeAdmin(Request $request, string $id): JsonResponse

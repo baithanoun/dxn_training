@@ -7,6 +7,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\TestCase;
@@ -141,6 +142,59 @@ class TenantsTest extends TestCase
             ->patchJson("/api/super/tenants/{$second->id}", ['code' => $first->code])
             ->assertStatus(422)
             ->assertJsonValidationErrors('code');
+    }
+
+    public function test_super_admin_can_reset_tenant_manager_password_via_update(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'reset-tenant']);
+        $manager = $this->tenantAdmin($tenant);
+
+        $this->actingAs($this->superAdmin(), 'sanctum')
+            ->patchJson("/api/super/tenants/{$tenant->id}", [
+                'manager_id' => $manager->id,
+                'manager_password' => 'newsecret456',
+            ])->assertOk();
+
+        $this->assertTrue(Hash::check('newsecret456', $manager->fresh()->password));
+
+        $this->postJson('/api/auth/login', ['login' => $manager->email, 'password' => 'newsecret456'])
+            ->assertOk()
+            ->assertJsonPath('user.tenantCode', 'reset-tenant');
+    }
+
+    public function test_reset_rejects_manager_from_another_tenant_without_applying_edit(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'first-tenant', 'name' => 'الأولى']);
+        $other = Tenant::factory()->create(['code' => 'second-tenant']);
+        $foreignManager = $this->tenantAdmin($other);
+
+        $this->actingAs($this->superAdmin(), 'sanctum')
+            ->patchJson("/api/super/tenants/{$tenant->id}", [
+                'name' => 'اسم يجب ألا يُحفظ',
+                'manager_id' => $foreignManager->id,
+                'manager_password' => 'newsecret456',
+            ])->assertStatus(422)
+            ->assertJsonValidationErrors('manager_id');
+
+        $this->assertSame('الأولى', $tenant->fresh()->name);
+    }
+
+    public function test_list_tenant_admins_returns_only_that_tenants_admins(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'listed-tenant']);
+        $own = $this->tenantAdmin($tenant);
+        $otherTenant = Tenant::factory()->create(['code' => 'other-tenant']);
+        $this->tenantAdmin($otherTenant);
+
+        $this->actingAs($this->superAdmin(), 'sanctum')
+            ->getJson("/api/super/tenants/{$tenant->id}/admins")
+            ->assertOk()
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.id', (string) $own->id);
+
+        $this->actingAs($this->tenantAdmin($tenant), 'sanctum')
+            ->getJson("/api/super/tenants/{$tenant->id}/admins")
+            ->assertStatus(403);
     }
 
     public function test_super_admin_can_upload_tenant_logo_media(): void

@@ -95,6 +95,7 @@ Route::middleware(['auth:sanctum', 'tenant', 'role:admin', 'audit'])->prefix('ad
 // tenant middleware (super_admin belongs to no tenant).
 Route::middleware(['auth:sanctum', 'role:super_admin'])->prefix('super')->group(function () {
     Route::apiResource('tenants', TenantController::class)->only(['index', 'store', 'update']);
+    Route::get('tenants/{id}/admins', [TenantController::class, 'indexAdmins']);
     Route::post('tenants/{id}/admins', [TenantController::class, 'storeAdmin']);
     // Same uploader as the admin group (no card attached): used for tenant logos.
     Route::post('media', [MediaController::class, 'store']);
