@@ -3,6 +3,7 @@ package com.dxn.training.data
 import com.dxn.training.extractJoinCodeFromSegments
 import com.dxn.training.data.remote.AppConfigResponse
 import com.dxn.training.data.remote.UserProfileResponse
+import com.dxn.training.data.repository.isForcedUpdate
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -30,6 +31,14 @@ class AppConfigRepositoryTest {
         assertTrue(config.requiresMemberId != false)
         assertNull(config.teamCode)
         assertNull(config.logoUrl)
+    }
+
+    @Test
+    fun forced_update_only_when_server_is_newer() {
+        org.junit.Assert.assertTrue(isForcedUpdate(installedVersionCode = 11, serverVersionCode = 12))
+        org.junit.Assert.assertFalse(isForcedUpdate(installedVersionCode = 11, serverVersionCode = 11))
+        org.junit.Assert.assertFalse(isForcedUpdate(installedVersionCode = 11, serverVersionCode = 10))
+        org.junit.Assert.assertFalse(isForcedUpdate(installedVersionCode = 11, serverVersionCode = null))
     }
 
     @Test
