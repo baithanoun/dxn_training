@@ -123,6 +123,22 @@ class UserController extends Controller
         return response()->json(new AdminUserResource($user->load('sponsor')), 201);
     }
 
+    /** Issue a temporary password for a leader/trainee who forgot theirs; shown once to the admin. */
+    public function resetPassword(string $id)
+    {
+        $user = User::findOrFail($id);
+        if (! in_array($user->role, ['leader', 'trainee'], true)) {
+            return response()->json(['message' => 'يمكن إعادة تعيين كلمة مرور القادة والمتدربين فقط'], 422);
+        }
+
+        // Unambiguous characters so it can be read out or typed from a message.
+        $temporary = collect(range(1, 8))->map(fn () => '23456789abcdefghjkmnpqrstuvwxyz'[random_int(0, 30)])->implode('');
+        $user->forceFill(['password' => $temporary, 'must_change_password' => true])->save();
+        $user->tokens()->delete();
+
+        return response()->json(['temporaryPassword' => $temporary]);
+    }
+
     public function update(Request $request, string $id)
     {
         $user = User::findOrFail($id);

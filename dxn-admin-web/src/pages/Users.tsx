@@ -4,6 +4,7 @@ import {
   Search,
   UserCog,
   Ban,
+  KeyRound,
   Check,
   Award,
   ChevronLeft,
@@ -579,6 +580,25 @@ function UserPanel({
     }
   }
 
+  // Password recovery is admin-led: the app tells users to ask their admin, who issues a one-time password.
+  const [tempPassword, setTempPassword] = useState<string | null>(null)
+  const resetPassword = async () => {
+    if (!detail) return
+    if (!window.confirm(`إنشاء كلمة مرور مؤقتة لـ ${detail.fullName}؟ ستُلغى جلساته الحالية، وسيُطلب منه تغييرها عند أول دخول.`)) return
+    setBusy(true)
+    setErr(null)
+    try {
+      const r = await api<{ temporaryPassword: string }>(`/api/admin/users/${id}/reset-password`, { method: "POST" })
+      setTempPassword(r.temporaryPassword)
+      toast("✔ تم إنشاء كلمة مرور مؤقتة")
+    } catch (e) {
+      setErr(errMessage(e))
+      toast(errMessage(e), "error")
+    } finally {
+      setBusy(false)
+    }
+  }
+
   if (!detail)
     return (
       <div className="p-6 space-y-3 text-center">
@@ -698,6 +718,29 @@ function UserPanel({
               {detail.isActive ? "تعطيل" : "تفعيل"}
             </Button>
           </div>
+          {(detail.role === "LEADER" || detail.role === "TRAINEE") && (
+            <div className="space-y-2 pt-2 border-t">
+              <Button variant="outline" className="w-full gap-2" disabled={busy} onClick={() => void resetPassword()}>
+                <KeyRound size={16} /> نسي كلمة المرور؟ إنشاء كلمة مرور مؤقتة
+              </Button>
+              {tempPassword && (
+                <div className="rounded-lg bg-brand-plum-500/5 p-3 text-sm space-y-2">
+                  <p>كلمة المرور المؤقتة (تظهر مرة واحدة فقط):</p>
+                  <div className="flex items-center gap-2">
+                    <code dir="ltr" className="flex-1 rounded bg-background px-3 py-2 text-base tracking-widest select-all">{tempPassword}</code>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void navigator.clipboard.writeText(tempPassword).then(() => toast("✔ تم النسخ"))}
+                    >
+                      نسخ
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">أرسلها للمستخدم؛ سيدخل بها ثم يختار كلمة مرور جديدة.</p>
+                </div>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 

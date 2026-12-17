@@ -126,6 +126,29 @@ class AuthController extends Controller
         return response()->noContent();
     }
 
+    /**
+     * Change the signed-in user's password. The current password is required, except right
+     * after an admin-issued temporary password (must_change_password), which the user just typed.
+     */
+    public function changePassword(Request $request)
+    {
+        $user = $request->user();
+        $data = $request->validate([
+            'currentPassword' => [$user->must_change_password ? 'nullable' : 'required', 'string'],
+            'newPassword' => ['required', 'string', 'min:8'],
+        ], [], ['currentPassword' => 'كلمة المرور الحالية', 'newPassword' => 'كلمة المرور الجديدة']);
+
+        if (! $user->must_change_password && ! Hash::check($data['currentPassword'], $user->password)) {
+            return response()->json(['message' => 'كلمة المرور الحالية غير صحيحة', 'errors' => ['currentPassword' => ['كلمة المرور الحالية غير صحيحة']]], 422);
+        }
+
+        $user->forceFill(['password' => $data['newPassword'], 'must_change_password' => false])->save();
+        // Sign out other devices; keep this session.
+        $user->tokens()->where('id', '!=', $user->currentAccessToken()?->id)->delete();
+
+        return new UserResource($user);
+    }
+
     public function me(Request $request)
     {
         // /me skips the tenant middleware, so check suspension here too.

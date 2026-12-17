@@ -1,5 +1,7 @@
 package com.dxn.training.ui.viewmodel
 
+import com.dxn.training.data.remote.UserProfileResponse
+import com.dxn.training.data.remote.ChangePasswordRequest
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dxn.training.data.local.Session
@@ -29,6 +31,8 @@ sealed class AuthUiState {
     /** [fields] holds every field error from the server so the form can mark them all at once. */
     data class Error(val message: String, val field: String? = null, val fields: Map<String, String> = emptyMap()) : AuthUiState()
     object LoggedIn : AuthUiState()
+    /** Signed in with an admin-issued temporary password: a new password is required first. */
+    data class MustChangePassword(val token: String, val user: UserProfileResponse, val error: String? = null) : AuthUiState()
 }
 
 class AuthViewModel(
@@ -71,6 +75,31 @@ class AuthViewModel(
                 throw e
             } catch (e: Exception) {
                 _state.value = AuthUiState.Error("تعذر الاتصال بالخادم")
+            }
+        }
+    }
+
+    fun setNewPassword(newPassword: String, confirm: String) {
+        val pending = _state.value as? AuthUiState.MustChangePassword ?: return
+        when {
+            newPassword.length < 8 -> { _state.value = pending.copy(error = "كلمة المرور 8 أحرف على الأقل"); return }
+            newPassword != confirm -> { _state.value = pending.copy(error = "كلمتا المرور غير متطابقتين"); return }
+        }
+        viewModelScope.launch {
+            try {
+                val response = api.changePassword("Bearer ${pending.token}", ChangePasswordRequest(newPassword = newPassword))
+                if (response.isSuccessful) {
+                    sessionStore.save(pending.token, pending.user.id, pending.user.role, pending.user.gender)
+                    syncTenantCode(pending.user.tenantCode)
+                    _state.value = AuthUiState.LoggedIn
+                } else {
+                    val (_, message) = errorMessage(response.errorBody()?.string())
+                    _state.value = pending.copy(error = message ?: "تعذر تغيير كلمة المرور")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.value = pending.copy(error = "تعذر الاتصال بالخادم")
             }
         }
     }
@@ -131,7 +160,10 @@ class AuthViewModel(
     private suspend fun handleAuth(response: Response<AuthResponse>, fallback: String) {
         if (response.isSuccessful) {
             val body = response.body()
-            if (body != null) {
+            if (body != null && body.user.mustChangePassword) {
+                // Keep the session out of storage until the new password is set.
+                _state.value = AuthUiState.MustChangePassword(body.token, body.user)
+            } else if (body != null) {
                 sessionStore.save(body.token, body.user.id, body.user.role, body.user.gender)
                 syncTenantCode(body.user.tenantCode)
                 _state.value = AuthUiState.LoggedIn

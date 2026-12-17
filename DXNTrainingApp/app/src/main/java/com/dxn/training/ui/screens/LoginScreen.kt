@@ -36,9 +36,26 @@ fun LoginScreen(
     var login by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     val state by authViewModel.state.collectAsState()
+    var showForgot by remember { mutableStateOf(false) }
 
     LaunchedEffect(state) {
         if (state is AuthUiState.LoggedIn) onLogin()
+    }
+
+    if (showForgot) {
+        AlertDialog(
+            onDismissRequest = { showForgot = false },
+            confirmButton = { TextButton(onClick = { showForgot = false }) { Text("حسناً") } },
+            title = { Text("نسيت كلمة المرور؟") },
+            text = {
+                Text("تواصل مع قائد فريقك أو إدارة الجهة، فهم يستطيعون إنشاء كلمة مرور مؤقتة لك. ادخل بها، وسيطلب منك التطبيق اختيار كلمة مرور جديدة.")
+            }
+        )
+    }
+
+    (state as? AuthUiState.MustChangePassword)?.let { pending ->
+        NewPasswordForm(pending.error) { a, b -> authViewModel.setNewPassword(a, b) }
+        return
     }
 
     Column(
@@ -95,7 +112,10 @@ fun LoginScreen(
             enabled = state !is AuthUiState.Loading
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        TextButton(onClick = { showForgot = true }) {
+            Text(text = "نسيت كلمة المرور؟", color = TextMuted, style = MaterialTheme.typography.bodyMedium)
+        }
+        Spacer(modifier = Modifier.height(8.dp))
         TextButton(onClick = onRegister) {
             Text(
                 text = g("ليس لديك حساب؟ سجّل", "ليس لديكِ حساب؟ سجّلي"),
@@ -142,5 +162,51 @@ private fun AuthTextField(
             keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
             singleLine = true
         )
+    }
+}
+
+/** Shown after signing in with a temporary password: the user picks a new one before entering the app. */
+@Composable
+private fun NewPasswordForm(error: String?, onSubmit: (String, String) -> Unit) {
+    var first by remember { mutableStateOf("") }
+    var second by remember { mutableStateOf("") }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Surface)
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(modifier = Modifier.height(48.dp))
+        BrandMark(size = BrandMarkSize.Large)
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(text = "اختر كلمة مرور جديدة", style = MaterialTheme.typography.headlineMedium, color = BrandPlum700)
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "دخلت بكلمة مرور مؤقتة. اختر كلمة مرور خاصة بك (8 أحرف على الأقل).",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextMuted,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(32.dp))
+        AuthTextField(value = first, onValueChange = { first = it }, label = "كلمة المرور الجديدة", isPassword = true, keyboardType = KeyboardType.Password)
+        Spacer(modifier = Modifier.height(16.dp))
+        AuthTextField(
+            value = second,
+            onValueChange = { second = it },
+            label = "تأكيد كلمة المرور",
+            isPassword = true,
+            keyboardType = KeyboardType.Password,
+            imeAction = ImeAction.Done,
+            onDone = { onSubmit(first, second) }
+        )
+        error?.let {
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(text = it, color = Error, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+        }
+        Spacer(modifier = Modifier.height(32.dp))
+        DxButton(text = "حفظ والمتابعة", onClick = { onSubmit(first, second) })
     }
 }

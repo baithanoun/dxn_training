@@ -68,6 +68,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'dxn_id' => 'encrypted',
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
             'last_activity_date' => 'date',
             'terms_accepted_at' => 'datetime',
         ];

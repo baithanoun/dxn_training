@@ -175,8 +175,12 @@ data class UserProfileResponse(
     val hearts: Int = 3,
     val gems: Int = 0,
     val tenantCode: String? = null,
-    val badges: List<String> = emptyList()
+    val badges: List<String> = emptyList(),
+    /** True after an admin issued a temporary password; the app asks for a new one before continuing. */
+    val mustChangePassword: Boolean = false
 )
+
+data class ChangePasswordRequest(val currentPassword: String? = null, val newPassword: String)
 
 // ===================  �?�?�?�?�?�? �?�?�� �?�?�?�?�?�?  ===================
 
@@ -231,6 +235,13 @@ interface ApiService {
 
     @POST("api/auth/register")
     suspend fun register(@Body request: RegisterRequest): Response<AuthResponse>
+
+    /** Explicit token: during a forced change the session is not stored yet. */
+    @POST("api/auth/change-password")
+    suspend fun changePassword(
+        @Header("Authorization") bearer: String,
+        @Body request: ChangePasswordRequest
+    ): Response<okhttp3.ResponseBody>
 
     @POST("api/auth/logout")
     suspend fun logout(): Response<Unit>

@@ -26,6 +26,7 @@ class UserResource extends JsonResource
             'hearts' => $this->hearts,
             'gems' => $this->gems,
             'isActive' => $this->is_active,
+            'mustChangePassword' => (bool) $this->must_change_password,
             'tenantId' => $this->tenant_id === null ? null : (string) $this->tenant_id,
             'tenantName' => $tenant?->name,
             'tenantCode' => $tenant?->code,

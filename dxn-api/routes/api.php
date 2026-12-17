@@ -39,6 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
 
     Route::middleware('tenant')->group(function () {
+        Route::post('/auth/change-password', [AuthController::class, 'changePassword'])->middleware('throttle:5,1');
         Route::delete('/account', [AccountController::class, 'destroy'])->middleware('throttle:3,1');
 
         // Mobile endpoints stay reachable for login/logout/me and all /admin routes during maintenance.
@@ -71,6 +72,7 @@ Route::middleware('auth:sanctum')->group(function () {
 Route::middleware(['auth:sanctum', 'tenant', 'role:admin', 'audit'])->prefix('admin')->group(function () {
     Route::get('audit-logs', [AuditLogController::class, 'index']);
     Route::get('users/export', [UserController::class, 'export']);
+    Route::post('users/{id}/reset-password', [UserController::class, 'resetPassword'])->middleware('throttle:10,1');
     Route::apiResource('users', UserController::class)->only(['index', 'show', 'store', 'update']);
     Route::get('teams', [TeamController::class, 'index']);
     Route::get('teams/{leaderId}', [TeamController::class, 'show']);
