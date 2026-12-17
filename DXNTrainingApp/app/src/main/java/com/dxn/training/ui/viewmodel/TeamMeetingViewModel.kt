@@ -1,5 +1,6 @@
 package com.dxn.training.ui.viewmodel
 
+import com.dxn.training.notify.Reminders
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dxn.training.data.model.TeamMeeting
@@ -30,7 +31,10 @@ class TeamMeetingViewModel(
             _isLoading.value = true
             _error.value = null
             repository.loadMeetings()
-                .onSuccess { _meetings.value = it }
+                .onSuccess {
+                    _meetings.value = it
+                    Reminders.scheduleMeetings(it)
+                }
                 .onFailure { _error.value = "تعذر تحميل الاجتماعات" }
             _isLoading.value = false
         }
