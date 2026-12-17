@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { toast } from "@/components/Toaster"
 import {
   Globe,
   Shield,
@@ -137,8 +138,10 @@ export default function SettingsPage() {
         json: payload,
       })
       setSaveMsg(res.message ?? "تم حفظ الإعدادات")
+      toast("✔ " + (res.message ?? "تم حفظ الإعدادات"))
     } catch (e) {
       setSaveErr(errMessage(e))
+      toast(errMessage(e), "error")
     } finally {
       setSaving(false)
     }

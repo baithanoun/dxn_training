@@ -17,6 +17,7 @@ import {
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { BrandMark } from "@/components/BrandMark"
+import { Toaster } from "@/components/Toaster"
 import { useAuth } from "@/lib/auth"
 
 const navItems = [
@@ -140,6 +141,7 @@ export default function AdminLayout() {
       {/* Main content */}
       <main className="flex-1 min-w-0 lg:mr-64 min-h-screen pt-14 lg:pt-0">
         <Outlet />
+        <Toaster />
       </main>
     </div>
   )

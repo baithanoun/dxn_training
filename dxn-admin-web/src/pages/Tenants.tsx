@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
+import { toast } from "@/components/Toaster"
 import { Building2, Check, Copy, Pencil, Upload, X } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -112,6 +113,7 @@ export default function Tenants() {
       setMgrPhone("")
       setMgrPassword("")
       setSuccess("تم إنشاء الجهة ومديرها بنجاح")
+      toast("✔ " + ("تم إنشاء الجهة ومديرها بنجاح"))
       await load()
     } catch (e) {
       if (e instanceof ApiError) setCreateErrors(e.errors)
@@ -181,6 +183,7 @@ export default function Tenants() {
       })
       closeEdit()
       setSuccess("تم حفظ تعديلات الجهة بنجاح")
+      toast("✔ " + ("تم حفظ تعديلات الجهة بنجاح"))
       await load()
     } catch (e) {
       if (e instanceof ApiError) setEditErrors(e.errors)
@@ -198,9 +201,11 @@ export default function Tenants() {
     try {
       await api<Tenant>(`/api/super/tenants/${tenant.id}`, { method: "PATCH", json: { status: next } })
       setSuccess(next === "suspended" ? "تم إيقاف الجهة وإلغاء توكنات مستخدميها" : "تم تفعيل الجهة")
+      toast("✔ " + (next === "suspended" ? "تم إيقاف الجهة وإلغاء توكنات مستخدميها" : "تم تفعيل الجهة"))
       await load()
     } catch (e) {
       setBanner(bannerMessage(e))
+      toast(bannerMessage(e), "error")
     } finally {
       setBusy(false)
     }

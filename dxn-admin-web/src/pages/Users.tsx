@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
+import { toast } from "@/components/Toaster"
 import {
   Search,
   UserCog,
@@ -428,8 +429,10 @@ function CreateUserForm({
         },
       })
       onCreated()
+      toast("✔ تم إنشاء المستخدم")
     } catch (e) {
       setErr(errMessage(e))
+      toast(errMessage(e), "error")
     } finally {
       setBusy(false)
     }
@@ -548,8 +551,10 @@ function UserPanel({
       await api(`/api/admin/users/${id}`, { method: "PUT", json: { role, gender: gender || null, leaderId: leaderId || null } })
       await fetchDetail()
       onChanged()
+      toast("✔ تم حفظ بيانات المستخدم")
     } catch (e) {
       setErr(errMessage(e))
+      toast(errMessage(e), "error")
     } finally {
       setBusy(false)
     }
@@ -565,8 +570,10 @@ function UserPanel({
       await api(`/api/admin/users/${id}`, { method: "PUT", json: { isActive: next } })
       await fetchDetail()
       onChanged()
+      toast(next ? "✔ تم تفعيل الحساب" : "✔ تم تعطيل الحساب")
     } catch (e) {
       setErr(errMessage(e))
+      toast(errMessage(e), "error")
     } finally {
       setBusy(false)
     }

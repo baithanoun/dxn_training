@@ -27,6 +27,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
+import { toast } from "@/components/Toaster"
 import { cn } from "@/lib/utils"
 import { api, ApiError } from "@/lib/api"
 import { LevelQuestions, questionProblems, questionsFromRounds, roundsPayload, type Question } from "@/components/LevelQuestions"
@@ -146,9 +147,11 @@ export default function Content() {
     try {
       await fn()
       await load()
+      toast("✔ تم الحفظ")
       return true
     } catch (e) {
       setErr(errMessage(e))
+      toast(errMessage(e), "error")
       return false
     } finally {
       setBusy(false)
@@ -168,7 +171,11 @@ export default function Content() {
     if (await run(() => api(path, { method: "DELETE" }))) after()
   }
 
+  // Switching away from a level with unsaved edits would drop them silently.
+  const levelDirty = useRef(false)
   const select = (sec: string | null, skill: string | null, level: string | null) => {
+    if (levelDirty.current && level !== selectedLevel && !window.confirm("لديك تعديلات غير محفوظة في هذا المستوى. هل تريد تركها؟")) return
+    levelDirty.current = false
     setSelectedSection(sec)
     setSelectedSkill(skill)
     setSelectedLevel(level)
@@ -347,6 +354,9 @@ export default function Content() {
                                         >
                                           <Icon size={14} />
                                           {level.title}
+                                          {(level.type === "lesson" ? level.cardsCount : level.roundsCount) === 0 && (
+                                            <span className="text-xs text-semantic-warning" title="لا يوجد محتوى بعد">⚠ بلا محتوى</span>
+                                          )}
                                           <span className="mr-auto text-xs text-muted-foreground">{level.xpReward} XP</span>
                                           <Badge variant={statusColors[level.status]} className="mr-auto shrink-0">
                                             {statusLabel(level.status)}
@@ -524,6 +534,7 @@ export default function Content() {
               ) : selectedLevel ? (
                 <LevelPanel
                   key={selectedLevel}
+                  onDirtyChange={(d) => (levelDirty.current = d)}
                   id={selectedLevel}
                   run={run}
                   busy={busy}
@@ -946,7 +957,9 @@ function LevelPanel({
   onDeleted,
   remove,
   onEditSection,
+  onDirtyChange,
 }: {
+  onDirtyChange?: (dirty: boolean) => void
   id: string
   run: (fn: () => Promise<unknown>) => Promise<boolean>
   busy: boolean
@@ -1015,6 +1028,15 @@ function LevelPanel({
     setDirty(true)
     setNotice(null)
   }, [f, cards, questions])
+
+  useEffect(() => {
+    onDirtyChange?.(dirty)
+    if (!dirty) return
+    // Closing or reloading the tab with unsaved edits asks first.
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener("beforeunload", warn)
+    return () => window.removeEventListener("beforeunload", warn)
+  }, [dirty, onDirtyChange])
 
   if (!detail)
     return loadErr ? (
@@ -1346,8 +1368,10 @@ function LevelPanel({
             try {
               await save()
               setNotice("✔ تم حفظ التغييرات")
+              toast("✔ تم حفظ التغييرات")
             } catch (e) {
               setSaveError(errMessage(e))
+              toast("لم يتم الحفظ: " + errMessage(e), "error")
             } finally {
               setSaving(false)
             }
