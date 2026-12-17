@@ -15,6 +15,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { useAuth } from "@/lib/auth"
 import { Badge } from "@/components/ui/badge"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { api, ApiError, TOKEN_KEY } from "@/lib/api"
@@ -62,6 +63,7 @@ function errMessage(e: unknown) {
     const first = Object.values(e.errors ?? {})[0]?.[0]
     return first && first !== e.message ? `${e.message} ${first}` : e.message
   }
+  if (e instanceof Error && e.message) return e.message
   return "تعذر الاتصال بالخادم"
 }
 
@@ -95,7 +97,15 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
+/** Platform admins see users of every tenant through /api/super/users; tenant admins only their own. */
+function useUsersBase() {
+  const { user } = useAuth()
+  const isSuper = user?.role === "SUPER_ADMIN"
+  return { isSuper, base: isSuper ? "/api/super/users" : "/api/admin/users" }
+}
+
 export default function Users() {
+  const { isSuper, base } = useUsersBase()
   const [search, setSearch] = useState("")
   const [query, setQuery] = useState("")
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("")
@@ -131,7 +141,7 @@ export default function Users() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await api<Paginated<AdminUser>>(`/api/admin/users?${buildParams(query, roleFilter, statusFilter, genderFilter, page)}`)
+      const res = await api<Paginated<AdminUser>>(`${base}?${buildParams(query, roleFilter, statusFilter, genderFilter, page)}`)
       setRows(res.data)
       setMeta(res.meta)
       setLoadErr(null)
@@ -140,7 +150,7 @@ export default function Users() {
     } finally {
       setLoading(false)
     }
-  }, [query, roleFilter, statusFilter, genderFilter, page])
+  }, [base, query, roleFilter, statusFilter, genderFilter, page])
 
   useEffect(() => {
     void load()
@@ -149,6 +159,7 @@ export default function Users() {
   // Leaders for both the create form and the detail panel's leader select.
   useEffect(() => {
     let live = true
+    if (isSuper) return // leaders are per tenant; the platform view does not reassign leaders
     api<Paginated<AdminUser>>("/api/admin/users?role=leader&perPage=100")
       .then((res) => {
         if (live) setLeaders(res.data)
@@ -200,8 +211,9 @@ export default function Users() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-brand-plum-500">المستخدمون</h1>
-          <p className="text-muted-foreground">إدارة حسابات المتدربين والقادة والمديرين</p>
+          <p className="text-muted-foreground">{isSuper ? "مستخدمو جميع الجهات" : "إدارة حسابات المتدربين والقادة والمديرين"}</p>
         </div>
+        {!isSuper && (
         <div className="flex items-center gap-2">
           <Button variant="outline" className="gap-2" disabled={exporting} onClick={() => void exportCsv()}>
             <Download size={16} />
@@ -212,6 +224,7 @@ export default function Users() {
             إضافة مستخدم
           </Button>
         </div>
+        )}
       </header>
 
       {err && (
@@ -297,7 +310,7 @@ export default function Users() {
                 <TableHead>رقم العضوية</TableHead>
                 <TableHead>الدور</TableHead>
                 <TableHead>الجنس</TableHead>
-                <TableHead>القائد</TableHead>
+                <TableHead>{isSuper ? "الجهة" : "القائد"}</TableHead>
                 <TableHead>XP</TableHead>
                 <TableHead>آخر نشاط</TableHead>
                 <TableHead>الحالة</TableHead>
@@ -324,7 +337,7 @@ export default function Users() {
                       <Badge variant={roleVariants[user.role]}>{roleLabels[user.role]}</Badge>
                     </TableCell>
                     <TableCell>{genderLabel(user.gender)}</TableCell>
-                    <TableCell>{user.leaderName ?? "—"}</TableCell>
+                    <TableCell>{(isSuper ? user.tenantName : user.leaderName) ?? "—"}</TableCell>
                     <TableCell>{formatNumber(user.totalXp)}</TableCell>
                     <TableCell>{user.lastActivityDate ?? "—"}</TableCell>
                     <TableCell>
@@ -523,15 +536,20 @@ function UserPanel({
   const [role, setRole] = useState<ApiRole>("trainee")
   const [gender, setGender] = useState<GenderValue>("")
   const [leaderId, setLeaderId] = useState("")
+  const { isSuper, base } = useUsersBase()
+  const [fullName, setFullName] = useState("")
+  const [email, setEmail] = useState("")
+  const [phone, setPhone] = useState("")
+  const [newPassword, setNewPassword] = useState("")
 
   const fetchDetail = useCallback(async () => {
     setLoadErr(null)
     try {
-      setDetail(await api<AdminUserDetail>(`/api/admin/users/${id}`))
+      setDetail(await api<AdminUserDetail>(`${base}/${id}`))
     } catch (e) {
       setLoadErr(errMessage(e))
     }
-  }, [id])
+  }, [base, id])
 
   useEffect(() => {
     void fetchDetail()
@@ -542,6 +560,10 @@ function UserPanel({
     setRole(detail.role.toLowerCase() as ApiRole)
     setGender(detail.gender ? (detail.gender.toLowerCase() as GenderValue) : "")
     setLeaderId(detail.leaderId ?? "")
+    setFullName(detail.fullName)
+    setEmail(detail.email ?? "")
+    setPhone(detail.phone ?? "")
+    setNewPassword("")
   }, [detail])
 
   const save = async () => {
@@ -549,7 +571,19 @@ function UserPanel({
     setBusy(true)
     setErr(null)
     try {
-      await api(`/api/admin/users/${id}`, { method: "PUT", json: { role, gender: gender || null, leaderId: leaderId || null } })
+      if (newPassword && newPassword.length < 8) throw new Error("كلمة المرور 8 أحرف على الأقل")
+      if (!email.trim() && !phone.trim()) throw new Error("يجب إدخال بريد أو هاتف للدخول")
+      await api(`${base}/${id}`, {
+        method: "PUT",
+        json: {
+          fullName: fullName.trim(),
+          email: email.trim() || null,
+          phone: phone.trim() || null,
+          gender: gender || null,
+          ...(isSuper ? {} : { role, leaderId: leaderId || null }),
+          ...(newPassword ? { password: newPassword } : {}),
+        },
+      })
       await fetchDetail()
       onChanged()
       toast("✔ تم حفظ بيانات المستخدم")
@@ -568,7 +602,7 @@ function UserPanel({
     setBusy(true)
     setErr(null)
     try {
-      await api(`/api/admin/users/${id}`, { method: "PUT", json: { isActive: next } })
+      await api(`${base}/${id}`, { method: "PUT", json: { isActive: next } })
       await fetchDetail()
       onChanged()
       toast(next ? "✔ تم تفعيل الحساب" : "✔ تم تعطيل الحساب")
@@ -588,7 +622,7 @@ function UserPanel({
     setBusy(true)
     setErr(null)
     try {
-      const r = await api<{ temporaryPassword: string }>(`/api/admin/users/${id}/reset-password`, { method: "POST" })
+      const r = await api<{ temporaryPassword: string }>(`${base}/${id}/reset-password`, { method: "POST" })
       setTempPassword(r.temporaryPassword)
       toast("✔ تم إنشاء كلمة مرور مؤقتة")
     } catch (e) {
@@ -680,6 +714,19 @@ function UserPanel({
           <CardTitle className="text-base">تعديل الحساب</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
+          <Field label="الاسم الكامل">
+            <Input value={fullName} disabled={busy} onChange={(e) => setFullName(e.target.value)} />
+          </Field>
+          <Field label="البريد الإلكتروني">
+            <Input type="email" dir="ltr" value={email} disabled={busy} onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+          <Field label="الهاتف">
+            <Input dir="ltr" value={phone} disabled={busy} onChange={(e) => setPhone(e.target.value)} />
+          </Field>
+          <Field label="كلمة مرور جديدة (اتركها فارغة لعدم التغيير)">
+            <Input type="password" autoComplete="new-password" value={newPassword} disabled={busy} onChange={(e) => setNewPassword(e.target.value)} />
+          </Field>
+          {!isSuper && (
           <Field label="الدور">
             <select className={fieldCls} value={role} disabled={busy} onChange={(e) => setRole(e.target.value as ApiRole)}>
               <option value="trainee">متدرب</option>
@@ -687,6 +734,7 @@ function UserPanel({
               <option value="admin">مدير</option>
             </select>
           </Field>
+          )}
           <Field label="الجنس">
             <select className={fieldCls} value={gender} disabled={busy} onChange={(e) => setGender(e.target.value as GenderValue)}>
               <option value="">غير محدد</option>
@@ -694,6 +742,7 @@ function UserPanel({
               <option value="female">أنثى</option>
             </select>
           </Field>
+          {!isSuper && (
           <Field label="القائد">
             <select className={fieldCls} value={leaderId} disabled={busy} onChange={(e) => setLeaderId(e.target.value)}>
               <option value="">لا يوجد</option>
@@ -704,6 +753,7 @@ function UserPanel({
               ))}
             </select>
           </Field>
+          )}
           <div className="flex gap-2 pt-1">
             <Button className="flex-1" disabled={busy} onClick={() => void save()}>
               حفظ التغييرات

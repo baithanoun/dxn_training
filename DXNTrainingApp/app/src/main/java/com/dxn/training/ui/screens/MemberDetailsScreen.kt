@@ -1,5 +1,8 @@
 package com.dxn.training.ui.screens
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -64,6 +67,8 @@ fun MemberDetailsScreen(
             )
             return
         }
+
+        MemberAdminActions(member.id, member.name, viewModel)
 
         // زر بدء محادثة مع العضو
         Button(
@@ -172,5 +177,58 @@ fun MemberDetailsScreen(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+/** Leader tools: edit the member's basic data and set a new password (the member changes it at next login). */
+@Composable
+private fun MemberAdminActions(memberId: String, currentName: String, viewModel: TeamViewModel) {
+    val notice by viewModel.notice.collectAsState()
+    var editing by remember { mutableStateOf(false) }
+    var settingPassword by remember { mutableStateOf(false) }
+    LaunchedEffect(memberId) { viewModel.clearNotice() }
+
+    Row(modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = { editing = true }, modifier = Modifier.weight(1f)) { Text("تعديل البيانات") }
+        OutlinedButton(onClick = { settingPassword = true }, modifier = Modifier.weight(1f)) { Text("كلمة مرور جديدة") }
+    }
+    notice?.let {
+        Text(text = it, style = MaterialTheme.typography.bodyMedium, color = BrandPlum700, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+    }
+
+    if (editing) {
+        var name by remember { mutableStateOf(currentName) }
+        var email by remember { mutableStateOf("") }
+        var phone by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text("تعديل بيانات العضو") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("الاسم") }, singleLine = true)
+                    OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("بريد جديد (اختياري)") }, singleLine = true)
+                    OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("هاتف جديد (اختياري)") }, singleLine = true)
+                    Text("اترك الحقل فارغاً لإبقاء القيمة الحالية.", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                }
+            },
+            confirmButton = { TextButton(onClick = { viewModel.editMember(memberId, name, email, phone); editing = false }) { Text("حفظ") } },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text("إلغاء") } }
+        )
+    }
+
+    if (settingPassword) {
+        var password by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { settingPassword = false },
+            title = { Text("كلمة مرور جديدة للعضو") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("كلمة المرور (8 أحرف على الأقل)") }, singleLine = true)
+                    Text("أرسلها للعضو؛ سيُطلب منه اختيار كلمة مرور خاصة به عند الدخول.", style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                }
+            },
+            confirmButton = { TextButton(onClick = { viewModel.setMemberPassword(memberId, password); settingPassword = false }) { Text("تعيين") } },
+            dismissButton = { TextButton(onClick = { settingPassword = false }) { Text("إلغاء") } }
+        )
     }
 }

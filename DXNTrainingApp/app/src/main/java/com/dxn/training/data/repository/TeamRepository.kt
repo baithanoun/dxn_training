@@ -40,4 +40,27 @@ class TeamRepository(
     } catch (e: Exception) {
         Result.failure(e)
     }
+
+    /** Returns null on success, otherwise the server's message for the leader. */
+    suspend fun updateMember(id: String, fields: Map<String, String>): String? = call { api.updateMember(id, fields) }
+
+    suspend fun setMemberPassword(id: String, password: String): String? = call { api.setMemberPassword(id, mapOf("password" to password)) }
+
+    private suspend fun call(block: suspend () -> retrofit2.Response<okhttp3.ResponseBody>): String? = try {
+        val response = block()
+        if (response.isSuccessful) null else serverMessage(response.errorBody()?.string()) ?: "تعذر الحفظ"
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        "تعذر الاتصال بالخادم"
+    }
+
+    private fun serverMessage(raw: String?): String? = try {
+        val json = org.json.JSONObject(raw ?: "")
+        json.optJSONObject("errors")?.let { errors ->
+            errors.keys().asSequence().firstNotNullOfOrNull { errors.optJSONArray(it)?.optString(0) }
+        } ?: json.optString("message").takeIf { it.isNotBlank() }
+    } catch (e: Exception) {
+        null
+    }
 }

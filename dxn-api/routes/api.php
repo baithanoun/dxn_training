@@ -17,6 +17,7 @@ use App\Http\Controllers\AppConfigController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Mobile\CompletionController;
 use App\Http\Controllers\Mobile\EventController;
+use App\Http\Controllers\Mobile\LeaderMemberController;
 use App\Http\Controllers\Mobile\LeaderTeamController;
 use App\Http\Controllers\Mobile\ProgressController;
 use App\Http\Controllers\Mobile\TeamConversationController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\Mobile\TeamMeetingController;
 use App\Http\Controllers\Mobile\TeamMessageController;
 use App\Http\Controllers\Mobile\TreeController;
 use App\Http\Controllers\Super\TenantController;
+use App\Http\Controllers\Super\UserController as SuperUserController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/auth/register', [AuthController::class, 'register'])->middleware(['throttle:5,1', 'tenant', 'maintenance']);
@@ -50,6 +52,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/users/{userId}/profile', [ProgressController::class, 'profile']);
             Route::post('/levels/{levelId}/complete', CompletionController::class)->middleware('throttle:completion');
             Route::get('/leader/team', LeaderTeamController::class);
+            Route::put('/leader/members/{id}', [LeaderMemberController::class, 'update']);
+            Route::post('/leader/members/{id}/password', [LeaderMemberController::class, 'password'])->middleware('throttle:10,1');
             Route::post('/events', EventController::class)->middleware('throttle:60,1');
 
             // Team chat: members and their leader can converse.
@@ -100,6 +104,10 @@ Route::middleware(['auth:sanctum', 'role:super_admin'])->prefix('super')->group(
     Route::apiResource('tenants', TenantController::class)->only(['index', 'store', 'update']);
     Route::get('tenants/{id}/admins', [TenantController::class, 'indexAdmins']);
     Route::post('tenants/{id}/admins', [TenantController::class, 'storeAdmin']);
+    Route::get('users', [SuperUserController::class, 'index']);
+    Route::get('users/{id}', [SuperUserController::class, 'show']);
+    Route::put('users/{id}', [SuperUserController::class, 'update']);
+    Route::post('users/{id}/reset-password', [SuperUserController::class, 'resetPassword'])->middleware('throttle:10,1');
     // Same uploader as the admin group (no card attached): used for tenant logos.
     Route::post('media', [MediaController::class, 'store']);
 });

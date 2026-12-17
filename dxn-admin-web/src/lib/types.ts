@@ -161,6 +161,7 @@ export interface AdminUser {
   isActive: boolean
   certificatesCount: number
   createdAt: string | null
+  tenantName?: string | null
 }
 
 export interface AdminCertificate {

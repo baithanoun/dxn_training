@@ -7,12 +7,20 @@ use App\Http\Resources\Admin\AdminUserResource;
 use App\Models\User;
 use App\Services\ProgressService;
 use App\Support\CurrentTenant;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
     public function index(Request $request)
+    {
+        return $this->paginated($this->listQuery($request), $request);
+    }
+
+    /** Filters shared with the platform-admin users list. */
+    protected function listQuery(Request $request): Builder
     {
         $query = User::query()->with('sponsor');
 
@@ -51,6 +59,11 @@ class UserController extends Controller
             $query->where('sponsor_id', $leaderId);
         }
 
+        return $query;
+    }
+
+    protected function paginated(Builder $query, Request $request): JsonResponse
+    {
         $perPage = min((int) $request->input('perPage', 20), 100);
         $page = (int) $request->input('page', 1);
 

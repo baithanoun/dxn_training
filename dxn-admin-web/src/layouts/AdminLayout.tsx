@@ -45,11 +45,14 @@ export default function AdminLayout() {
 
   const isSuperAdmin = user?.role === "SUPER_ADMIN"
   const visibleNavItems = isSuperAdmin
-    ? [{ path: "/tenants", label: "الجهات", icon: Building2 }]
+    ? [
+        { path: "/tenants", label: "الجهات", icon: Building2 },
+        { path: "/users", label: "المستخدمون", icon: Users },
+      ]
     : navItems
 
   // Super admins manage tenants only; tenant admins never see that page.
-  if (user && isSuperAdmin && location.pathname !== "/tenants") {
+  if (user && isSuperAdmin && location.pathname !== "/tenants" && location.pathname !== "/users") {
     return <Navigate to="/tenants" replace />
   }
   if (user && !isSuperAdmin && location.pathname === "/tenants") {

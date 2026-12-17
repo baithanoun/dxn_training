@@ -298,6 +298,13 @@ interface ApiService {
     /**
      * أعضاء فريق القائد (للقادة فقط).
      */
+    /** Leader edits a direct member: only the keys sent are changed. */
+    @PUT("api/leader/members/{id}")
+    suspend fun updateMember(@Path("id") id: String, @Body body: Map<String, String>): Response<okhttp3.ResponseBody>
+
+    @POST("api/leader/members/{id}/password")
+    suspend fun setMemberPassword(@Path("id") id: String, @Body body: Map<String, String>): Response<okhttp3.ResponseBody>
+
     @GET("api/leader/team")
     suspend fun getLeaderTeam(): Response<List<LeaderTeamMemberResponse>>
 

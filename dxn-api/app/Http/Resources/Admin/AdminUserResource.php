@@ -25,6 +25,7 @@ class AdminUserResource extends JsonResource
             'isActive' => $this->is_active,
             'certificatesCount' => $this->resource->certificates()->count(),
             'createdAt' => $this->created_at?->toDateString(),
+            'tenantName' => $this->whenLoaded('tenant', fn () => $this->tenant?->name),
         ];
     }
 }

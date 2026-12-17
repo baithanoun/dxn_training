@@ -42,6 +42,34 @@ class TeamViewModel(
         }
     }
 
+    /** Result line shown under the member's edit buttons. */
+    private val _notice = MutableStateFlow<String?>(null)
+    val notice: StateFlow<String?> = _notice.asStateFlow()
+
+    fun clearNotice() { _notice.value = null }
+
+    fun editMember(id: String, fullName: String, email: String, phone: String) {
+        val fields = buildMap {
+            if (fullName.isNotBlank()) put("fullName", fullName.trim())
+            if (email.isNotBlank()) put("email", email.trim())
+            if (phone.isNotBlank()) put("phone", phone.trim())
+        }
+        if (fields.isEmpty()) return
+        viewModelScope.launch {
+            val error = teamRepository.updateMember(id, fields)
+            _notice.value = error ?: "✔ تم حفظ بيانات العضو"
+            if (error == null) load()
+        }
+    }
+
+    fun setMemberPassword(id: String, password: String) {
+        if (password.length < 8) { _notice.value = "كلمة المرور 8 أحرف على الأقل"; return }
+        viewModelScope.launch {
+            val error = teamRepository.setMemberPassword(id, password)
+            _notice.value = error ?: "✔ تم تعيين كلمة المرور. سيُطلب من العضو تغييرها عند الدخول."
+        }
+    }
+
     fun loadGrades(memberId: String) {
         viewModelScope.launch {
             _grades.value = emptyMap()
