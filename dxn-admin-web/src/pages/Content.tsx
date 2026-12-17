@@ -528,9 +528,9 @@ export default function Content() {
                   }
                 />
               ) : activeSkill ? (
-                <SkillView skill={activeSkill} onPick={(id) => select(selectedSection, selectedSkill, id)} />
+                <SkillView skill={activeSkill} onPick={(id) => select(selectedSection, selectedSkill, id)} onAddLevel={() => startCreate({ kind: "level", skillId: activeSkill.id })} />
               ) : activeSection ? (
-                <SectionView section={activeSection} requiredTitle={sectionTitle(activeSection.requiredSectionId)} onEditSection={() => setEditing(true)} onPick={(id) => {
+                <SectionView section={activeSection} requiredTitle={sectionTitle(activeSection.requiredSectionId)} onEditSection={() => setEditing(true)} onAddSkill={() => startCreate({ kind: "skill", sectionId: activeSection.id })} onPick={(id) => {
                   select(activeSection.id, id, null)
                   setExpanded((p) => ({ ...p, [id]: true }))
                 }} />
@@ -601,7 +601,7 @@ function SectionForm({
         })
       }}
     >
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="عنوان القسم">
           <Input required value={f.title} onChange={set("title")} />
         </Field>
@@ -651,7 +651,7 @@ function SkillForm({
         onSave({ title, icon: icon || null })
       }}
     >
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="عنوان المهارة">
           <Input required value={title} onChange={(e) => setTitle(e.target.value)} />
         </Field>
@@ -677,7 +677,7 @@ function NewLevelForm({ busy, onSave, onCancel }: { busy: boolean; onSave: (d: o
         onSave({ title, type })
       }}
     >
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="عنوان المستوى">
           <Input required value={title} onChange={(e) => setTitle(e.target.value)} />
         </Field>
@@ -696,7 +696,7 @@ function NewLevelForm({ busy, onSave, onCancel }: { busy: boolean; onSave: (d: o
   )
 }
 
-function SectionView({ section, requiredTitle, onPick, onEditSection }: { section: Section; requiredTitle?: string; onPick: (id: string) => void; onEditSection?: () => void }) {
+function SectionView({ section, requiredTitle, onPick, onEditSection, onAddSkill }: { section: Section; requiredTitle?: string; onPick: (id: string) => void; onEditSection?: () => void; onAddSkill: () => void }) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -747,7 +747,13 @@ function SectionView({ section, requiredTitle, onPick, onEditSection }: { sectio
         </Card>
       </div>
       <div>
-        <h3 className="font-semibold mb-3">المهارات والمستويات</h3>
+        {/* Add buttons live here too: on phones the tree (with its own add buttons) is far above. */}
+        <div className="flex items-center justify-between gap-2 mb-3">
+          <h3 className="font-semibold">المهارات والمستويات</h3>
+          <Button size="sm" className="gap-1" onClick={onAddSkill}>
+            <Plus size={14} /> إضافة مهارة
+          </Button>
+        </div>
         <div className="space-y-3">
           {(section.skills ?? []).map((skill) => (
             <div key={skill.id} onClick={() => onPick(skill.id)} className="flex items-center gap-4 p-4 border rounded-lg hover:border-brand-plum-500 cursor-pointer transition-colors">
@@ -768,10 +774,18 @@ function SectionView({ section, requiredTitle, onPick, onEditSection }: { sectio
   )
 }
 
-function SkillView({ skill, onPick }: { skill: Skill; onPick: (id: string) => void }) {
+function SkillView({ skill, onPick, onAddLevel }: { skill: Skill; onPick: (id: string) => void; onAddLevel: () => void }) {
   return (
     <div className="space-y-4">
-      <h3 className="font-semibold">مستويات المهارة</h3>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-semibold">مستويات المهارة</h3>
+        <Button size="sm" className="gap-1" onClick={onAddLevel}>
+          <Plus size={14} /> إضافة مستوى
+        </Button>
+      </div>
+      {(skill.levels ?? []).length === 0 && (
+        <p className="text-sm text-muted-foreground">لا توجد مستويات بعد. اضغط «إضافة مستوى» للبدء.</p>
+      )}
       {(skill.levels ?? []).map((level) => {
         const Icon = typeIcons[level.type]
         return (
@@ -1049,7 +1063,7 @@ function LevelPanel({
           </button>
         </div>
       )}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="عنوان المستوى">
           <Input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
         </Field>
