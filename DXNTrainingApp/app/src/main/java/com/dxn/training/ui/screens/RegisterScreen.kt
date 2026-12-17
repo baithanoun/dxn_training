@@ -129,7 +129,9 @@ fun RegisterScreen(
         Spacer(modifier = Modifier.height(24.dp))
 
         val error = state as? AuthUiState.Error
-        fun errorFor(vararg keys: String) = error?.takeIf { it.field in keys }?.message
+        // Mark every invalid field at once, not only the first one the server listed.
+        fun errorFor(vararg keys: String) = keys.firstNotNullOfOrNull { error?.fields?.get(it) }
+            ?: error?.takeIf { it.field in keys }?.message
         AuthField(value = name, onValueChange = { name = it }, label = "الاسم الكامل", error = errorFor("fullName"))
         Spacer(modifier = Modifier.height(12.dp))
         AuthField(
@@ -209,10 +211,10 @@ fun RegisterScreen(
             )
         }
 
-        error?.takeIf { it.field == null || it.field in setOf("gender", "acceptTerms") }?.let { fieldError ->
+        error?.let { e -> e.fields["gender"] ?: e.fields["acceptTerms"] ?: e.message.takeIf { e.field == null } }?.let { message ->
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = fieldError.message,
+                text = message,
                 color = Error,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center

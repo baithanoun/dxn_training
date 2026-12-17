@@ -11,6 +11,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -26,6 +29,16 @@ import com.dxn.training.ui.viewmodel.HomeViewModel
 
 @Composable
 fun LearnScreen(viewModel: HomeViewModel, onLevelClick: (String) -> Unit) {
+    var lockedMessage by remember { mutableStateOf<String?>(null) }
+    val finishVerb = g("أكمِل", "أكمِلي")
+    lockedMessage?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { lockedMessage = null },
+            confirmButton = { TextButton(onClick = { lockedMessage = null }) { Text("حسناً") } },
+            title = { Text("المستوى مقفل") },
+            text = { Text(msg) }
+        )
+    }
     val uiState by viewModel.uiState.collectAsState()
     val currentLevel = findCurrentOrNextLevel(uiState)
 
@@ -59,9 +72,19 @@ fun LearnScreen(viewModel: HomeViewModel, onLevelClick: (String) -> Unit) {
         )
         Spacer(modifier = Modifier.height(8.dp))
 
+        if (!uiState.isLoading && uiState.sections.isEmpty()) {
+            Text(
+                text = "لا يوجد محتوى تدريبي منشور بعد. سيظهر هنا عندما تضيفه إدارة الجهة.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextMuted,
+                modifier = Modifier.padding(vertical = 16.dp)
+            )
+        }
+
         uiState.sections.forEach { section ->
             val sectionStatus = uiState.sectionProgress[section.id]?.status ?: SectionStatus.LOCKED
             if (sectionStatus != SectionStatus.LOCKED) {
+                val ordered = section.skills.flatMap { it.levels }
                 section.skills.forEach { skill ->
                     skill.levels.forEach { level ->
                         val p = uiState.progress[level.id]
@@ -70,7 +93,15 @@ fun LearnScreen(viewModel: HomeViewModel, onLevelClick: (String) -> Unit) {
                             skillTitle = skill.title,
                             progress = p,
                             onClick = {
-                                if (p?.status != LevelStatus.LOCKED) onLevelClick(level.id)
+                                if (p?.status != LevelStatus.LOCKED) {
+                                    onLevelClick(level.id)
+                                } else {
+                                    // Levels open in order: name the first unfinished one before it.
+                                    val blocker = ordered.takeWhile { it.id != level.id }
+                                        .firstOrNull { uiState.progress[it.id]?.status != LevelStatus.COMPLETED }
+                                    lockedMessage = blocker?.let { "$finishVerb «${it.title}» أولاً ليُفتح هذا المستوى." }
+                                        ?: "هذا المستوى مقفل حالياً."
+                                }
                             }
                         )
                     }

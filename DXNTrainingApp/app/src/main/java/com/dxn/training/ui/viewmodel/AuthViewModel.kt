@@ -26,7 +26,8 @@ sealed class AuthUiState {
     object Idle : AuthUiState()
     object Loading : AuthUiState()
     /** [field] is the request key the server rejected (422), shown under that input. */
-    data class Error(val message: String, val field: String? = null) : AuthUiState()
+    /** [fields] holds every field error from the server so the form can mark them all at once. */
+    data class Error(val message: String, val field: String? = null, val fields: Map<String, String> = emptyMap()) : AuthUiState()
     object LoggedIn : AuthUiState()
 }
 
@@ -138,8 +139,9 @@ class AuthViewModel(
                 _state.value = AuthUiState.Error("تعذر الاتصال بالخادم")
             }
         } else {
-            val (field, message) = errorMessage(response.errorBody()?.string())
-            _state.value = AuthUiState.Error(message ?: fallback, field)
+            val raw = response.errorBody()?.string()
+            val (field, message) = errorMessage(raw)
+            _state.value = AuthUiState.Error(message ?: fallback, field, fieldErrors(raw))
         }
     }
 
@@ -150,6 +152,15 @@ class AuthViewModel(
             repository.setTeamCode(code)
             contentRepository?.clearCache()
         }
+    }
+
+    private fun fieldErrors(raw: String?): Map<String, String> = try {
+        val errors = JSONObject(raw ?: "").optJSONObject("errors")
+        errors?.keys()?.asSequence()
+            ?.mapNotNull { key -> errors.optJSONArray(key)?.optString(0)?.takeIf { it.isNotBlank() }?.let { key to it } }
+            ?.toMap().orEmpty()
+    } catch (e: Exception) {
+        emptyMap()
     }
 
     private fun errorMessage(raw: String?): Pair<String?, String?> {
