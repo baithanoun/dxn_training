@@ -1,5 +1,6 @@
 package com.dxn.training.data.repository
 
+import com.dxn.training.notify.Reminders
 import android.util.Log
 import com.dxn.training.data.local.ContentCache
 import com.dxn.training.data.local.SessionStore
@@ -202,6 +203,7 @@ class ContentRepository private constructor(
                 val body = response.body()
                 if (body != null && body.success) {
                     userRepository.applyCompletionResult(body)
+                    Reminders.markActiveToday()
                     refreshAll(userId)
                     CompletionResult.Ok(body)
                 } else {
