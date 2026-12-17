@@ -29,6 +29,7 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import { api, ApiError } from "@/lib/api"
+import { LevelQuestions, questionProblems, questionsFromRounds, roundsPayload, type Question } from "@/components/LevelQuestions"
 import type { CardMediaType, ContentStatus, LevelDetail, LevelType, Section, Skill } from "@/lib/types"
 
 const typeIcons: Record<LevelType, React.ElementType> = {
@@ -45,6 +46,14 @@ const typeLabels: Record<LevelType, string> = {
   chat_battle: "محاكي محادثة",
   match_pairs: "مطابقة",
   order_sequence: "ترتيب",
+}
+
+const typeHints: Record<LevelType, string> = {
+  lesson: "بطاقات للقراءة: نص وصور وفيديو وملفات.",
+  quiz: "أسئلة لكل منها إجابة صحيحة.",
+  chat_battle: "مواقف مع عميل يختار فيها المتدرب أفضل رد.",
+  match_pairs: "عنصر يختار له المتدرب ما يطابقه.",
+  order_sequence: "خطوات يعيد المتدرب ترتيبها.",
 }
 
 const statusColors: Record<ContentStatus, "default" | "warning"> = {
@@ -69,6 +78,8 @@ function errMessage(e: unknown) {
     const first = Object.values(e.errors ?? {})[0]?.[0]
     return first && first !== e.message ? `${e.message} ${first}` : e.message
   }
+  // Local checks (e.g. "before publishing") throw plain Errors with a user-facing message.
+  if (e instanceof Error && e.message) return e.message
   return "تعذر الاتصال بالخادم"
 }
 
@@ -677,21 +688,38 @@ function NewLevelForm({ busy, onSave, onCancel }: { busy: boolean; onSave: (d: o
         onSave({ title, type })
       }}
     >
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label="عنوان المستوى">
-          <Input required value={title} onChange={(e) => setTitle(e.target.value)} />
-        </Field>
-        <Field label="نوع المستوى">
-          <select className={cn(fieldCls, "h-10")} value={type} onChange={(e) => setType(e.target.value as LevelType)}>
-            {TYPES.map((t) => (
-              <option key={t} value={t}>
-                {typeLabels[t]}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
-      <FormButtons busy={busy} onCancel={onCancel} />
+      <Field label="ما نوع المستوى؟">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2" role="radiogroup">
+          {TYPES.map((t) => {
+            const Icon = typeIcons[t]
+            return (
+              <button
+                key={t}
+                type="button"
+                role="radio"
+                aria-checked={type === t}
+                aria-label={`${typeLabels[t]}: ${typeHints[t]}`}
+                onClick={() => setType(t)}
+                className={cn(
+                  "flex items-start gap-3 rounded-lg border p-3 text-right transition-colors",
+                  type === t ? "border-brand-plum-500 bg-brand-plum-500/5" : "hover:border-gray-400",
+                )}
+              >
+                <Icon size={20} className="mt-0.5 shrink-0 text-brand-plum-500" />
+                <span>
+                  <span className="block text-sm font-medium">{typeLabels[t]}</span>
+                  <span className="block text-xs text-muted-foreground">{typeHints[t]}</span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </Field>
+      <Field label="عنوان المستوى">
+        <Input required value={title} onChange={(e) => setTitle(e.target.value)} placeholder="مثال: فوائد فطر الريشي" />
+      </Field>
+      <p className="text-xs text-muted-foreground">بعد الحفظ تضيف المحتوى في الشاشة التالية، ثم تنشره.</p>
+      <FormButtons busy={busy} onCancel={onCancel} label="التالي: إضافة المحتوى" />
     </form>
   )
 }
@@ -931,6 +959,8 @@ function LevelPanel({
   const [f, setF] = useState({ title: "", type: "lesson" as LevelType, passThreshold: 0, xpReward: 0, isFinalQuiz: false, status: "draft" as ContentStatus })
   const [cards, setCards] = useState<CardRow[]>([])
   const [uploadErr, setUploadErr] = useState<string | null>(null)
+  const [questions, setQuestions] = useState<Question[]>([])
+  const [showAdvanced, setShowAdvanced] = useState(false)
   // P9: track which save sub-step succeeded so the user knows what was persisted.
   const [saveProgress, setSaveProgress] = useState<'idle' | 'settings' | 'cards' | 'done' | 'error'>('idle')
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -938,6 +968,7 @@ function LevelPanel({
   const apply = useCallback((d: LevelDetail) => {
     setDetail(d)
     setF({ title: d.title, type: d.type, passThreshold: d.passThreshold, xpReward: d.xpReward, isFinalQuiz: d.isFinalQuiz, status: d.status })
+    setQuestions(questionsFromRounds(d.rounds ?? []))
     setCards(
       d.cards.map((c) => ({
         key: ++cardKey,
@@ -1002,32 +1033,54 @@ function LevelPanel({
     }
   }
 
+  // Content-type editing only applies to the saved type: the server clears content when the type changes.
+  const editsQuestions = f.type !== "lesson" && f.type === detail?.type
+  const problems = f.type === "lesson" ? (cards.length === 0 ? ["أضف بطاقة تعليمية واحدة على الأقل"] : []) : editsQuestions ? questionProblems(f.type, questions) : []
+
   const save = async () => {
     setSaveProgress('idle')
-    // P2/P9: Save settings first, then cards. Report which sub-step succeeded.
+    const publishing = f.status === "published" && detail?.status !== "published"
+    if (publishing && problems.length > 0) throw new Error("لا يمكن النشر بعد: " + problems[0])
     try {
-      await api(`/api/admin/levels/${id}`, { method: "PUT", json: { ...f, passThreshold: Number(f.passThreshold), xpReward: Number(f.xpReward) } })
-      setSaveProgress('settings')
-      const detail = await api<LevelDetail>(`/api/admin/levels/${id}/cards`, {
+      // 1) Settings. Publishing waits until the content is saved, since the server checks it.
+      await api(`/api/admin/levels/${id}`, {
         method: "PUT",
-        json: {
-          cards: cards.map((c) => ({
-            title: c.title,
-            body: c.body,
-            tip: c.tip || null,
-            // Legacy single-image field for older clients; media list is authoritative.
-            mediaUrl: c.media.find((m) => m.type === "image")?.url ?? c.media[0]?.url ?? null,
-            media: c.media.map((m, mi) => ({ type: m.type, url: m.url, order_index: mi })),
-          })),
-        },
+        json: { ...f, status: publishing ? detail!.status : f.status, passThreshold: Number(f.passThreshold), xpReward: Number(f.xpReward) },
       })
-      apply(detail)
+      setSaveProgress('settings')
+      // 2) Content.
+      if (f.type === "lesson") {
+        await api<LevelDetail>(`/api/admin/levels/${id}/cards`, {
+          method: "PUT",
+          json: {
+            cards: cards.map((c) => ({
+              title: c.title,
+              body: c.body,
+              tip: c.tip || null,
+              // Legacy single-image field for older clients; media list is authoritative.
+              mediaUrl: c.media.find((m) => m.type === "image")?.url ?? c.media[0]?.url ?? null,
+              media: c.media.map((m, mi) => ({ type: m.type, url: m.url, order_index: mi })),
+            })),
+          },
+        })
+      } else if (editsQuestions && questions.length > 0) {
+        if (problems.length > 0) throw new Error(problems[0])
+        await api(`/api/admin/levels/${id}/rounds`, {
+          method: "PUT",
+          json: { rounds: roundsPayload(questions, detail?.rounds?.[0]?.initialTrust ?? 50) },
+        })
+      }
+      setSaveProgress('cards')
+      // 3) Publish.
+      if (publishing) await api(`/api/admin/levels/${id}`, { method: "PUT", json: { status: "published" } })
+      apply(await api<LevelDetail>(`/api/admin/levels/${id}`))
       setSaveProgress('done')
     } catch (e) {
       setSaveProgress('error')
       throw e
     }
   }
+
 
   return (
     <div className="space-y-6">
@@ -1076,23 +1129,43 @@ function LevelPanel({
             ))}
           </select>
         </Field>
-        <Field label="حد الاجتياز (%)">
-          <Input type="number" min={0} max={100} value={f.passThreshold} onChange={(e) => setF({ ...f, passThreshold: e.target.valueAsNumber })} />
-        </Field>
-        <Field label="مكافأة XP">
-          <Input type="number" min={0} max={1000} value={f.xpReward} onChange={(e) => setF({ ...f, xpReward: e.target.valueAsNumber })} />
-        </Field>
         <Field label="الحالة">
           <select className={cn(fieldCls, "h-10")} value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as ContentStatus })}>
             <option value="draft">مسودة</option>
-            <option value="published">منشور</option>
+            <option value="published">منشور (يظهر للمتدربين)</option>
           </select>
         </Field>
-        <label className="flex items-center gap-2 text-sm font-medium self-end pb-2">
-          <input type="checkbox" checked={f.isFinalQuiz} onChange={(e) => setF({ ...f, isFinalQuiz: e.target.checked })} />
-          اختبار نهائي
-        </label>
       </div>
+      {f.type !== detail.type && (
+        <p className="text-sm text-semantic-warning">تغيير النوع يحذف المحتوى الحالي للمستوى بعد الحفظ.</p>
+      )}
+
+      <div className="rounded-lg border">
+        <button type="button" onClick={() => setShowAdvanced((v) => !v)} className="w-full flex items-center justify-between px-3 py-2 text-sm text-muted-foreground">
+          <span>إعدادات متقدمة (اختيارية)</span>
+          {showAdvanced ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+        </button>
+        {showAdvanced && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 border-t">
+            <Field label="حد الاجتياز (%)">
+              <Input type="number" min={0} max={100} value={f.passThreshold} onChange={(e) => setF({ ...f, passThreshold: e.target.valueAsNumber })} />
+            </Field>
+            <Field label="مكافأة XP">
+              <Input type="number" min={0} max={1000} value={f.xpReward} onChange={(e) => setF({ ...f, xpReward: e.target.valueAsNumber })} />
+            </Field>
+            {f.type === "quiz" && (
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input type="checkbox" checked={f.isFinalQuiz} onChange={(e) => setF({ ...f, isFinalQuiz: e.target.checked })} />
+                اختبار نهائي (يمنح شهادة القسم)
+              </label>
+            )}
+          </div>
+        )}
+      </div>
+
+      {editsQuestions && f.type !== "lesson" && (
+        <LevelQuestions type={f.type} questions={questions} onChange={setQuestions} />
+      )}
 
       {f.type === 'lesson' && (
         <div className="space-y-2">
@@ -1217,17 +1290,27 @@ function LevelPanel({
         </div>
       )}
 
-      <div className="flex justify-between gap-2">
-        <div className="flex gap-2">
+      <div className={cn("rounded-lg px-3 py-2 text-sm", problems.length === 0 ? "bg-game-leaf-text/10 text-game-leaf-text" : "bg-semantic-warning/10 text-semantic-warning")}>
+        {problems.length === 0
+          ? detail.status === "published" && f.status === "published"
+            ? "✔ المستوى منشور ويظهر للمتدربين."
+            : f.status === "published"
+            ? "✔ المحتوى جاهز. اضغط «حفظ التغييرات» لنشره."
+            : "✔ المحتوى جاهز. اختر «منشور» من الحالة ثم احفظ ليظهر للمتدربين."
+          : <>قبل النشر: {problems.slice(0, 3).join(" · ")}{problems.length > 3 ? " …" : ""}</>}
+      </div>
+
+      <div className="flex flex-wrap justify-between gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" className="gap-2 text-semantic-error" disabled={busy} onClick={() => void remove(`/api/admin/levels/${id}`, "المستوى", onDeleted)}>
             <Trash2 size={16} /> حذف المستوى
           </Button>
           {detail.type !== "lesson" && (
             <Link
               to={`/scenario?levelId=${encodeURIComponent(id)}`}
-              className={buttonVariants({ variant: "outline", size: "default", className: "gap-2" })}
+              className={buttonVariants({ variant: "ghost", size: "default", className: "gap-2 text-muted-foreground" })}
             >
-              <MessageSquareText size={16} /> فتح في منشئ السيناريوهات
+              <MessageSquareText size={16} /> المحرر المتقدم
             </Link>
           )}
         </div>
