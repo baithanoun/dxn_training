@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import {
   ChevronDown,
@@ -961,11 +961,17 @@ function LevelPanel({
   const [uploadErr, setUploadErr] = useState<string | null>(null)
   const [questions, setQuestions] = useState<Question[]>([])
   const [showAdvanced, setShowAdvanced] = useState(false)
+  // Feedback next to the buttons: the old banners sat at the top of the panel, out of view.
+  const [saving, setSaving] = useState(false)
+  const [dirty, setDirty] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const justApplied = useRef(false)
   // P9: track which save sub-step succeeded so the user knows what was persisted.
   const [saveProgress, setSaveProgress] = useState<'idle' | 'settings' | 'cards' | 'done' | 'error'>('idle')
   const [saveError, setSaveError] = useState<string | null>(null)
 
   const apply = useCallback((d: LevelDetail) => {
+    justApplied.current = true
     setDetail(d)
     setF({ title: d.title, type: d.type, passThreshold: d.passThreshold, xpReward: d.xpReward, isFinalQuiz: d.isFinalQuiz, status: d.status })
     setQuestions(questionsFromRounds(d.rounds ?? []))
@@ -998,6 +1004,17 @@ function LevelPanel({
   useEffect(() => {
     void fetchDetail()
   }, [fetchDetail])
+
+  // Any edit after the last load/save marks the form as changed.
+  useEffect(() => {
+    if (justApplied.current) {
+      justApplied.current = false
+      setDirty(false)
+      return
+    }
+    setDirty(true)
+    setNotice(null)
+  }, [f, cards, questions])
 
   if (!detail)
     return loadErr ? (
@@ -1315,20 +1332,38 @@ function LevelPanel({
           )}
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" disabled={busy} onClick={() => apply(detail)}>
+          <Button variant="outline" disabled={busy || saving || !dirty} title={dirty ? "التراجع عن التعديلات غير المحفوظة" : "لا توجد تعديلات"} onClick={() => {
+            apply(detail)
+            setSaveError(null)
+            setNotice("تم التراجع عن التعديلات")
+          }}>
             إلغاء
           </Button>
-          <Button disabled={busy} onClick={async () => {
+          <Button disabled={busy || saving} onClick={async () => {
             setSaveError(null)
+            setNotice(null)
+            setSaving(true)
             try {
               await save()
+              setNotice("✔ تم حفظ التغييرات")
             } catch (e) {
               setSaveError(errMessage(e))
+            } finally {
+              setSaving(false)
             }
           }}>
-            حفظ التغييرات
+            {saving ? "جارٍ الحفظ..." : "حفظ التغييرات"}
           </Button>
         </div>
+      </div>
+      <div aria-live="polite" className="min-h-5 text-sm text-left">
+        {saveError ? (
+          <span className="text-semantic-error">لم يتم الحفظ: {saveError}</span>
+        ) : notice ? (
+          <span className="text-game-leaf-text">{notice}</span>
+        ) : dirty ? (
+          <span className="text-muted-foreground">لديك تعديلات غير محفوظة</span>
+        ) : null}
       </div>
     </div>
   )
