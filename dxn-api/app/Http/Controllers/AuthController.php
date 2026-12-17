@@ -128,6 +128,12 @@ class AuthController extends Controller
 
     public function me(Request $request)
     {
+        // /me skips the tenant middleware, so check suspension here too.
+        $tenantId = $request->user()->tenant_id;
+        if ($tenantId !== null && ! Tenant::find($tenantId)?->isActive()) {
+            return response()->json(['message' => 'تم إيقاف هذه الجهة'], 403);
+        }
+
         return new UserResource($request->user());
     }
 }

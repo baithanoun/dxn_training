@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -73,7 +74,8 @@ fun LoginScreen(
             label = "كلمة المرور",
             isPassword = true,
             keyboardType = KeyboardType.Password,
-            imeAction = ImeAction.Done
+            imeAction = ImeAction.Done,
+            onDone = { authViewModel.login(login, password) }
         )
 
         (state as? AuthUiState.Error)?.let { error ->
@@ -112,7 +114,8 @@ private fun AuthTextField(
     label: String,
     isPassword: Boolean = false,
     keyboardType: KeyboardType = KeyboardType.Text,
-    imeAction: ImeAction = ImeAction.Next
+    imeAction: ImeAction = ImeAction.Next,
+    onDone: (() -> Unit)? = null
 ) {
     var visible by remember { mutableStateOf(false) }
     Column {
@@ -136,6 +139,7 @@ private fun AuthTextField(
                 keyboardType = keyboardType,
                 imeAction = imeAction
             ),
+            keyboardActions = KeyboardActions(onDone = { onDone?.invoke() }),
             singleLine = true
         )
     }

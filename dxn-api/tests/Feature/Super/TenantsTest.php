@@ -272,4 +272,12 @@ class TenantsTest extends TestCase
         $this->postJson('/api/auth/login', ['login' => $admin->email, 'password' => 'secret123'])
             ->assertStatus(403);
     }
+
+    public function test_me_is_forbidden_for_suspended_tenant_user(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'paused', 'status' => 'suspended']);
+        $admin = $this->tenantAdmin($tenant);
+
+        $this->actingAs($admin, 'sanctum')->getJson('/api/auth/me')->assertStatus(403);
+    }
 }

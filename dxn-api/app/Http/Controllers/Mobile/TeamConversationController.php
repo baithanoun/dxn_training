@@ -25,6 +25,9 @@ class TeamConversationController extends Controller
 
         $out = [];
         foreach ($conversations as $c) {
+            if (! $c->isOpenFor($user)) {
+                continue; // team link ended (member moved / deactivated)
+            }
             $otherId = $c->otherParticipantId($user->id);
             $other = User::find($otherId);
             $last = $c->messages->first();
@@ -61,7 +64,7 @@ class TeamConversationController extends Controller
 
         $participant = User::find($data['participant_id']);
 
-        if (! $this->canConverse($user, $participant)) {
+        if (! TeamConversation::allowed($user, $participant)) {
             return response()->json([
                 'message' => 'You cannot start a conversation with this user.',
             ], 403);
@@ -85,35 +88,12 @@ class TeamConversationController extends Controller
         ], $conversation->wasRecentlyCreated ? 201 : 200);
     }
 
-    /**
-     * Two users may converse when they are in the same team:
-     * leader-member (direct sponsor link), member-member (same sponsor),
-     * never with an admin.
-     */
-    private function canConverse(User $actor, User $target): bool
-    {
-        if ($actor->id === $target->id) {
-            return false;
-        }
-        // Admins have no access to team conversations (owner decision).
-        if ($actor->role === 'admin' || $target->role === 'admin' || ! $target->is_active) {
-            return false;
-        }
-        if ($actor->sponsor_id === $target->id || $target->sponsor_id === $actor->id) {
-            return true;
-        }
-        if ($actor->sponsor_id !== null && $actor->sponsor_id === $target->sponsor_id) {
-            return true;
-        }
-
-        return false;
-    }
 
     /** Mark the partner's messages in a conversation as read. */
     public function markRead(Request $request, TeamConversation $conversation)
     {
         $user = $request->user();
-        if ($conversation->otherParticipantId($user->id) === null) {
+        if (! $conversation->isOpenFor($user)) {
             return response()->json(['message' => 'Forbidden'], 403);
         }
         $conversation->messages()

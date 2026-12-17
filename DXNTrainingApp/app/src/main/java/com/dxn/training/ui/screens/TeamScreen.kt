@@ -131,7 +131,11 @@ fun TeamScreen(
                 }
                 error != null || filtered.isEmpty() -> {
                     Text(
-                        text = "لا يوجد أعضاء بعد",
+                        text = when {
+                            error != null -> "تعذر تحميل الأعضاء"
+                            members.isEmpty() -> "لا يوجد أعضاء بعد"
+                            else -> "لا يوجد أعضاء في هذا التصنيف"
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = TextMuted,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)

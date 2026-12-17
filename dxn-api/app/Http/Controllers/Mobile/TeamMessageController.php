@@ -14,7 +14,7 @@ class TeamMessageController extends Controller
     {
         $user = $request->user();
 
-        if ($conversation->otherParticipantId($user->id) === null) {
+        if (! $conversation->isOpenFor($user)) {
             return response()->json(['message' => 'Forbidden'], 403);
         }
 
@@ -49,7 +49,7 @@ class TeamMessageController extends Controller
     {
         $user = $request->user();
 
-        if ($conversation->otherParticipantId($user->id) === null) {
+        if (! $conversation->isOpenFor($user)) {
             return response()->json(['message' => 'Forbidden'], 403);
         }
 

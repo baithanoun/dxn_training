@@ -114,4 +114,19 @@ class TeamMessageControllerTest extends TestCase
             ->getJson('/api/team/conversations/999999/messages')
             ->assertStatus(404);
     }
+
+    public function test_member_who_moved_team_loses_old_thread(): void
+    {
+        $old = User::factory()->create(['role' => 'leader']);
+        $new = User::factory()->create(['role' => 'leader']);
+        $member = User::factory()->create(['role' => 'trainee', 'sponsor_id' => $old->id]);
+        $id = $this->actingAs($member, 'sanctum')->getJson('/api/team/conversations')->json('0.id');
+
+        $member->update(['sponsor_id' => $new->id]);
+
+        $this->actingAs($member, 'sanctum')->postJson("/api/team/conversations/{$id}/messages", ['body' => 'x'])->assertForbidden();
+        $this->actingAs($old, 'sanctum')->getJson("/api/team/conversations/{$id}/messages")->assertForbidden();
+        $this->actingAs($member, 'sanctum')->getJson('/api/team/conversations')
+            ->assertJsonCount(1)->assertJsonPath('0.participantId', (string) $new->id);
+    }
 }

@@ -22,8 +22,8 @@ class CardsRequest extends AdminRequest
     public function messages(): array
     {
         return [
-            'cards.*.title.required' => 'عنوان البطاقة مطلوب.',
-            'cards.*.body.required' => 'محتوى البطاقة مطلوب.',
+            'cards.*.title.required' => 'عنوان البطاقة رقم :position مطلوب.',
+            'cards.*.body.required' => 'محتوى البطاقة رقم :position مطلوب.',
             'cards.*.title.string' => 'عنوان البطاقة يجب أن يكون نصاً.',
             'cards.*.body.string' => 'محتوى البطاقة يجب أن يكون نصاً.',
         ];

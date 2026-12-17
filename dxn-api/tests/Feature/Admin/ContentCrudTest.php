@@ -198,4 +198,14 @@ class ContentCrudTest extends TestCase
         $this->assertSame(1, $a2->fresh()->order_index);
         $this->assertSame(2, $a1->fresh()->order_index);
     }
+
+    public function test_card_error_names_the_card_position(): void
+    {
+        $l = $this->level($this->skill($this->section()));
+
+        $this->admin()->putJson("/api/admin/levels/{$l->id}/cards", ['cards' => [
+            ['title' => 'A', 'body' => 'a'],
+            ['title' => '', 'body' => 'b'],
+        ]])->assertStatus(422)->assertJsonValidationErrors(['cards.1.title' => 'عنوان البطاقة رقم 2 مطلوب.']);
+    }
 }
