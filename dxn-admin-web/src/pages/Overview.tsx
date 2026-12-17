@@ -10,6 +10,7 @@ import {
 } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { GettingStarted } from "@/components/GettingStarted"
 import { Badge } from "@/components/ui/badge"
 import { cn, formatNumber } from "@/lib/utils"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -109,6 +110,8 @@ export default function Overview() {
           </select>
         </div>
       </header>
+
+      <GettingStarted />
 
       {loadErr && (
         <div className="flex items-center justify-between rounded-lg border border-semantic-error-border bg-semantic-error-bg px-4 py-2 text-sm text-semantic-error">

@@ -3,7 +3,6 @@ import { Link, Navigate, useLocation, Outlet } from "react-router-dom"
 import {
   LayoutDashboard,
   BookOpen,
-  MessageSquareText,
   Users,
   UsersRound,
   BarChart3,
@@ -23,7 +22,6 @@ import { useAuth } from "@/lib/auth"
 const navItems = [
   { path: "/", label: "نظرة عامة", icon: LayoutDashboard },
   { path: "/content", label: "المحتوى التدريبي", icon: BookOpen },
-  { path: "/scenario", label: "منشئ السيناريوهات", icon: MessageSquareText },
   { path: "/users", label: "المستخدمون", icon: Users },
   { path: "/teams", label: "الفرق", icon: UsersRound },
   { path: "/analytics", label: "التحليلات", icon: BarChart3 },

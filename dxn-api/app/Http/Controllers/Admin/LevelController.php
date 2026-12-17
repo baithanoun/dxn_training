@@ -36,6 +36,38 @@ class LevelController extends Controller
         return (new LevelResource($l))->response()->setStatusCode(201);
     }
 
+    /** Copy a level with its cards (and media) or rounds (and options) as a new draft right after it. */
+    public function duplicate(string $id)
+    {
+        $src = Level::with(['cards.media', 'rounds.options'])->findOrFail($id);
+
+        $copy = DB::transaction(function () use ($src) {
+            Level::where('skill_id', $src->skill_id)->where('order_index', '>', $src->order_index)->increment('order_index');
+            $copy = $src->replicate(['cards_count', 'rounds_count']);
+            $copy->title = $src->title.' (نسخة)';
+            $copy->status = 'draft';
+            $copy->is_final_quiz = false;
+            $copy->order_index = $src->order_index + 1;
+            $copy->save();
+            foreach ($src->cards as $card) {
+                $newCard = $copy->cards()->create($card->only(['title', 'body', 'tip', 'media_url', 'order_index']));
+                foreach ($card->media as $m) {
+                    $newCard->media()->create($m->only(['type', 'url', 'order_index']));
+                }
+            }
+            foreach ($src->rounds as $round) {
+                $newRound = $copy->rounds()->create($round->only(['title', 'prompt', 'initial_trust', 'order_index']));
+                foreach ($round->options as $o) {
+                    $newRound->options()->create($o->only(['text', 'is_correct', 'is_neutral', 'trust_impact', 'feedback', 'xp_bonus', 'order_index']));
+                }
+            }
+
+            return $copy;
+        });
+
+        return (new LevelResource($copy))->response()->setStatusCode(201);
+    }
+
     public function update(LevelRequest $request, string $id)
     {
         $l = Level::findOrFail($id);

@@ -85,6 +85,7 @@ Route::middleware(['auth:sanctum', 'tenant', 'role:admin', 'audit'])->prefix('ad
     Route::apiResource('skills', SkillController::class)->only(['store', 'update', 'destroy']);
     Route::apiResource('levels', LevelController::class)->only(['show', 'store', 'update', 'destroy']);
     Route::put('levels/{id}/cards', [LevelController::class, 'saveCards']);
+    Route::post('levels/{id}/duplicate', [LevelController::class, 'duplicate']);
     Route::put('levels/{id}/rounds', RoundsController::class);
     Route::post('reorder', ReorderController::class);
     Route::post('media', [MediaController::class, 'store']);

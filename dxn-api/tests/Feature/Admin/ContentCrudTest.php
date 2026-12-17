@@ -208,4 +208,27 @@ class ContentCrudTest extends TestCase
             ['title' => '', 'body' => 'b'],
         ]])->assertStatus(422)->assertJsonValidationErrors(['cards.1.title' => 'عنوان البطاقة رقم 2 مطلوب.']);
     }
+
+    public function test_duplicate_level_copies_content_as_draft_after_source(): void
+    {
+        $skill = $this->skill($this->section());
+        $src = $this->level($skill);
+        $src->update(['type' => 'quiz', 'status' => 'draft', 'order_index' => 1]);
+        $next = $this->level($skill);
+        $next->update(['order_index' => 2]);
+        $round = $src->rounds()->create(['prompt' => 'س؟', 'initial_trust' => 50, 'order_index' => 1]);
+        $round->options()->create(['text' => 'أ', 'is_correct' => true, 'is_neutral' => false, 'trust_impact' => 20, 'order_index' => 0]);
+        $round->options()->create(['text' => 'ب', 'is_correct' => false, 'is_neutral' => false, 'trust_impact' => -20, 'order_index' => 1]);
+
+        $id = $this->admin()->postJson("/api/admin/levels/{$src->id}/duplicate")
+            ->assertCreated()->assertJsonPath('status', 'draft')->json('id');
+
+        $copy = \App\Models\Level::findOrFail($id);
+        $this->assertSame($src->title.' (نسخة)', $copy->title);
+        $this->assertSame($src->order_index + 1, $copy->order_index);
+        $this->assertSame($src->order_index + 2, $next->fresh()->order_index);
+        $this->assertSame(1, $copy->rounds()->count());
+        $this->assertSame(2, $copy->rounds()->first()->options()->count());
+        $this->assertSame(1, $src->rounds()->count());
+    }
 }

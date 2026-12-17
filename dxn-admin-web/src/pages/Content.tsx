@@ -15,6 +15,7 @@ import {
   Award,
   Unlock,
   Trash2,
+  Copy,
   Edit3,
   ImagePlus,
   Video,
@@ -236,7 +237,7 @@ export default function Content() {
       ) : (
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-0">
           {/* Tree */}
-          <Card className="lg:col-span-5 xl:col-span-4 border-0 shadow-sm flex flex-col">
+          <Card id="content-tree" className="lg:col-span-5 xl:col-span-4 border-0 shadow-sm flex flex-col scroll-mt-4">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg">شجرة المحتوى</CardTitle>
@@ -398,7 +399,22 @@ export default function Content() {
           </Card>
 
           {/* Details */}
-          <Card className="lg:col-span-7 xl:col-span-8 border-0 shadow-sm flex flex-col">
+          <Card id="content-details" className="lg:col-span-7 xl:col-span-8 border-0 shadow-sm flex flex-col scroll-mt-4">
+            {/* Phones: the tree is far above, so show where we are and a way back. */}
+            {(activeSection || creating) && (
+              <div className="lg:hidden flex items-center gap-2 px-4 pt-3 text-xs text-muted-foreground">
+                <button
+                  type="button"
+                  className="shrink-0 rounded-md border px-2 py-1 text-brand-plum-500"
+                  onClick={() => document.getElementById("content-tree")?.scrollIntoView({ behavior: "smooth" })}
+                >
+                  ↑ الشجرة
+                </button>
+                <span className="truncate">
+                  {[activeSection?.title, activeSkill?.title, activeSkill?.levels?.find((l) => l.id === selectedLevel)?.title].filter(Boolean).join(" › ")}
+                </span>
+              </div>
+            )}
             <CardHeader className="pb-3 border-b border-gray-100">
               <div className="flex items-start justify-between">
                 <div>
@@ -535,6 +551,13 @@ export default function Content() {
                 <LevelPanel
                   key={selectedLevel}
                   onDirtyChange={(d) => (levelDirty.current = d)}
+                  onDuplicate={() =>
+                    void run(async () => {
+                      const copy = await api<{ id: string }>(`/api/admin/levels/${selectedLevel}/duplicate`, { method: "POST" })
+                      levelDirty.current = false
+                      select(selectedSection, selectedSkill, copy.id)
+                    })
+                  }
                   id={selectedLevel}
                   run={run}
                   busy={busy}
@@ -958,8 +981,10 @@ function LevelPanel({
   remove,
   onEditSection,
   onDirtyChange,
+  onDuplicate,
 }: {
   onDirtyChange?: (dirty: boolean) => void
+  onDuplicate?: () => void
   id: string
   run: (fn: () => Promise<unknown>) => Promise<boolean>
   busy: boolean
@@ -1344,6 +1369,11 @@ function LevelPanel({
           <Button variant="outline" className="gap-2 text-semantic-error" disabled={busy} onClick={() => void remove(`/api/admin/levels/${id}`, "المستوى", onDeleted)}>
             <Trash2 size={16} /> حذف المستوى
           </Button>
+          {onDuplicate && (
+            <Button variant="outline" className="gap-2" disabled={busy || saving} title="إنشاء نسخة مسودة من هذا المستوى بمحتواه" onClick={onDuplicate}>
+              <Copy size={16} /> نسخ المستوى
+            </Button>
+          )}
           {detail.type !== "lesson" && (
             <Link
               to={`/scenario?levelId=${encodeURIComponent(id)}`}
