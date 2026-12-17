@@ -23,6 +23,7 @@ class AccountDeletionTest extends TestCase
             'password' => 'secret123',
             'dxnId' => 'DXN-1',
             'gender' => 'male',
+            'joinCode' => 'dxn',
         ];
 
         $this->postJson('/api/auth/register', $payload)->assertStatus(422);

@@ -54,7 +54,8 @@ fun RegisterScreen(
     var joinCode by remember { mutableStateOf("") }
     var gender by remember { mutableStateOf<String?>(null) }
     var acceptTerms by remember { mutableStateOf(false) }
-    var showJoinCode by remember { mutableStateOf(false) }
+    // The tenant code is required: without it a sign-up would silently land in the default tenant.
+    val showJoinCode = true
     var verifiedTeam by remember { mutableStateOf<AppConfigResponse?>(null) }
     var verifyingJoinCode by remember { mutableStateOf(false) }
     var joinCodeInvalid by remember { mutableStateOf(false) }
@@ -71,6 +72,8 @@ fun RegisterScreen(
         val prefill = initialLeaderDxnId?.trim().orEmpty()
         if (prefill.isNotEmpty()) {
             leaderDxnId = prefill
+            // /join/<leader> links belong to the default tenant (DXN).
+            if (joinCode.isBlank()) joinCode = "dxn"
             onLeaderDxnIdConsumed()
         }
     }
@@ -79,7 +82,6 @@ fun RegisterScreen(
         val preset = pendingJoinCode?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
         if (preset != null) {
             joinCode = preset
-            showJoinCode = true
             onJoinCodeConsumed()
         }
     }
@@ -89,7 +91,6 @@ fun RegisterScreen(
             val saved = appConfigRepository?.teamCode()
             if (!saved.isNullOrBlank()) {
                 joinCode = saved
-                showJoinCode = true
             }
         }
     }
@@ -120,11 +121,7 @@ fun RegisterScreen(
     ) {
         Spacer(modifier = Modifier.height(40.dp))
         Text(
-            text = if (!appConfig?.teamCode.isNullOrBlank() && appConfig?.teamCode != "dxn") {
-                "إنشاء حساب في ${appConfig?.teamName}"
-            } else {
-                "إنشاء حساب DXN"
-            },
+            text = verifiedTeam?.let { "إنشاء حساب في ${it.teamName}" } ?: "إنشاء حساب",
             style = MaterialTheme.typography.headlineMedium,
             color = BrandPlum700
         )
@@ -157,7 +154,7 @@ fun RegisterScreen(
             AuthField(
                 value = joinCode,
                 onValueChange = { joinCode = it },
-                label = "كود الجهة (اختياري)",
+                label = "كود الجهة *",
                 error = errorFor("joinCode") ?: if (joinCodeInvalid) "كود الجهة غير صحيح" else null
             )
             when {
@@ -175,10 +172,6 @@ fun RegisterScreen(
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
-        } else {
-            TextButton(onClick = { showJoinCode = true }) {
-                Text(text = "لديك كود جهة؟", color = BrandPlum)
-            }
         }
         if (requiresMemberId) {
             AuthField(value = dxnId, onValueChange = { dxnId = it }, label = "رقم العضوية", error = errorFor("dxnId"))
@@ -258,7 +251,7 @@ fun RegisterScreen(
                 authViewModel.register(name, contact, password, dxnId, leaderDxnId, selectedGender, acceptTerms, joinCode)
             },
             enabled = gender != null && acceptTerms && state !is AuthUiState.Loading &&
-                !verifyingJoinCode && (joinCode.isBlank() || verifiedTeam != null || appConfigRepository == null)
+                !verifyingJoinCode && joinCode.isNotBlank() && (verifiedTeam != null || appConfigRepository == null)
         )
         Spacer(modifier = Modifier.height(12.dp))
         TextButton(onClick = onBack) {

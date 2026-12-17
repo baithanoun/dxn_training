@@ -53,8 +53,8 @@ class ContentRepository private constructor(
 
     // ===================  الحالة الداخلية  ===================
 
-    // المحتوى المحلي للعرض فقط عند تعذّر تحميل الشجرة من السيرفر.
-    private val _sections = MutableStateFlow(MockData.sections)
+    // No demo fallback: MockData is DXN content and must never show for another tenant.
+    private val _sections = MutableStateFlow(emptyList<Section>())
     val sections: StateFlow<List<Section>> = _sections.asStateFlow()
 
     // التقدّم وحالات الأقسام مصدرهما السيرفر فقط؛ لا حساب محلي للفتح أو الشهادات.
@@ -122,18 +122,17 @@ class ContentRepository private constructor(
             val sectionsResponse = api.getSectionsTree()
             if (sectionsResponse.isSuccessful) {
                 val body = sectionsResponse.body()
-                if (body != null && body.isNotEmpty()) {
+                if (body != null) {
+                    // An empty tree is valid (a new tenant with no published content yet).
                     val sections = body.map { it.toDomain() }
                     _sections.value = sections
                     sectionsLoadedFromNetwork = true
                     withContext(Dispatchers.IO) { contentCache?.save(sections) }
-                } else {
-                    Log.w(TAG, "getSectionsTree returned empty body; keeping local sections")
                 }
             } else {
                 Log.w(TAG, "getSectionsTree failed with HTTP ${sectionsResponse.code()}")
                 _lastError.value = loadCachedSections()
-                    ?: "خطأ في الخادم (${sectionsResponse.code()}). يُعرض المحتوى التجريبي."
+                    ?: "خطأ في الخادم (${sectionsResponse.code()}). حاول مرة أخرى."
             }
 
             // 2) تقدم المستويات — استبدال كامل بحالة السيرفر
@@ -166,7 +165,7 @@ class ContentRepository private constructor(
         } catch (e: Exception) {
             Log.e(TAG, "Network error while loading content", e)
             _lastError.value = loadCachedSections()
-                ?: "تعذر الاتصال بالخادم. يُعرض المحتوى التجريبي كاحتياط."
+                ?: "تعذر الاتصال بالخادم. تحقق من الإنترنت وحاول مرة أخرى."
         } finally {
             _isLoading.value = false
         }
@@ -180,7 +179,7 @@ class ContentRepository private constructor(
     /** Drops cached content (used when the tenant changes at login). */
     fun clearCache() {
         contentCache?.clear()
-        _sections.value = MockData.sections
+        _sections.value = emptyList()
         _progress.value = emptyMap()
         _sectionProgress.value = emptyMap()
     }

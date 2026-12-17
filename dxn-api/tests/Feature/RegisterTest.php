@@ -21,6 +21,7 @@ class RegisterTest extends TestCase
             'dxnId' => 'DXN-1001',
             'gender' => 'male',
             'acceptTerms' => true,
+            'joinCode' => 'dxn',
         ], $overrides);
     }
 
@@ -113,7 +114,14 @@ class RegisterTest extends TestCase
         $this->assertSame('trainee', User::where('email', 'trainee@example.test')->firstOrFail()->role);
     }
 
-    public function test_register_without_join_code_goes_to_default_tenant_and_requires_dxn_id(): void
+    public function test_register_requires_join_code(): void
+    {
+        $this->postJson('/api/auth/register', $this->payload(['joinCode' => null]))
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('joinCode');
+    }
+
+    public function test_register_with_default_code_requires_dxn_id(): void
     {
         $this->postJson('/api/auth/register', $this->payload(['dxnId' => null]))
             ->assertStatus(422)

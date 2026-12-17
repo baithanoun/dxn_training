@@ -102,6 +102,14 @@ fun HomeScreen(
                 CircularProgressIndicator(color = BrandPlum)
             }
         }
+        if (!uiState.isLoading && uiState.sections.isEmpty()) {
+            Text(
+                text = "لا يوجد محتوى تدريبي منشور بعد. سيظهر هنا عندما تضيفه إدارة الجهة.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextMuted,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp)
+            )
+        }
 
         var lockedSectionMessage by remember { mutableStateOf<String?>(null) }
 

@@ -23,8 +23,9 @@ class RegisterRequest extends FormRequest
             'email' => ['required_without:phone', 'nullable', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['required_without:email', 'nullable', 'string', 'max:32', 'unique:users,phone'],
             'password' => ['required', 'string', 'min:8'],
+            // Required: without it a sign-up would silently land in the default tenant.
             'joinCode' => [
-                'nullable',
+                'required',
                 'string',
                 'max:32',
                 function (string $attribute, mixed $value, Closure $fail): void {
