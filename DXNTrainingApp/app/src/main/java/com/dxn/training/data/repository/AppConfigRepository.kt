@@ -107,6 +107,3 @@ class AppConfigRepository(private val api: ApiService, private val context: Cont
     }
 }
 
-/** True when the server publishes a newer build than the installed one (forced update). */
-fun isForcedUpdate(installedVersionCode: Int, serverVersionCode: Int?): Boolean =
-    serverVersionCode != null && serverVersionCode > installedVersionCode

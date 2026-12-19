@@ -5,7 +5,6 @@ import android.os.Build
 import android.content.pm.PackageManager
 import android.Manifest
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -16,23 +15,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.compose.rememberNavController
 import com.dxn.training.data.remote.ApiClient
-import com.dxn.training.data.remote.AppConfigResponse
-import com.dxn.training.data.repository.AppConfigRepository
-import com.dxn.training.data.repository.isForcedUpdate
 import com.dxn.training.ui.navigation.AppNavigation
 import com.dxn.training.ui.theme.BrandIvory
 import com.dxn.training.ui.theme.DXNTrainingTheme
@@ -74,42 +64,6 @@ class MainActivity : ComponentActivity() {
                             onJoinCodeConsumed = { pendingJoinCode = null }
                         )
 
-                        // Forced update: non-dismissible gate when the server
-                        // publishes a newer build than the installed one.
-                        var forcedUpdateConfig by remember { mutableStateOf<AppConfigResponse?>(null) }
-                        LaunchedEffect(Unit) {
-                            val config = AppConfigRepository(ApiClient.api, applicationContext).load()
-                            if (isForcedUpdate(BuildConfig.VERSION_CODE, config.appVersionCode)) {
-                                forcedUpdateConfig = config
-                            }
-                        }
-                        forcedUpdateConfig?.let { config ->
-                            AlertDialog(
-                                onDismissRequest = {},
-                                properties = DialogProperties(
-                                    dismissOnBackPress = false,
-                                    dismissOnClickOutside = false
-                                ),
-                                title = { Text("تحديث التطبيق مطلوب") },
-                                text = {
-                                    Text(
-                                        "يتوفر إصدار أحدث من التطبيق" +
-                                            (config.appVersion?.let { " ($it)" } ?: "") +
-                                            "، ويجب تحديثه للمتابعة."
-                                    )
-                                },
-                                confirmButton = {
-                                    TextButton(
-                                        enabled = !config.appDownloadUrl.isNullOrBlank(),
-                                        onClick = {
-                                            config.appDownloadUrl?.let { url ->
-                                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                                            }
-                                        }
-                                    ) { Text("تحميل التحديث") }
-                                }
-                            )
-                        }
                     }
                 }
             }

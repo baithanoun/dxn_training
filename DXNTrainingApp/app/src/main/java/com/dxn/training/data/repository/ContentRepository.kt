@@ -25,6 +25,13 @@ sealed class CompletionResult {
     data class Failed(val message: String) : CompletionResult()
 }
 
+/** Next level within the same skill after [levelId] (by orderIndex); null at the skill end. */
+fun findNextLevel(sections: List<Section>, levelId: String): Level? {
+    val skill = sections.flatMap { it.skills }.find { s -> s.levels.any { it.id == levelId } } ?: return null
+    val current = skill.levels.find { it.id == levelId } ?: return null
+    return skill.levels.filter { it.orderIndex > current.orderIndex }.minByOrNull { it.orderIndex }
+}
+
 class ContentRepository private constructor(
     private val api: ApiService,
     private val sessionStore: SessionStore?,
@@ -92,6 +99,9 @@ class ContentRepository private constructor(
     fun findSkillForLevel(levelId: String): Skill? {
         return findSectionForLevel(levelId)?.skills?.find { it.levels.any { l -> l.id == levelId } }
     }
+
+    /** The level that follows [levelId] inside its skill (lesson -> exercises -> result). */
+    fun nextLevel(levelId: String): Level? = findNextLevel(_sections.value, levelId)
 
     fun getProgress(levelId: String): UserProgress {
         return _progress.value[levelId]

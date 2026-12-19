@@ -46,6 +46,30 @@ import kotlinx.coroutines.flow.first
 internal fun shouldClearPendingLeaderDxnId(previousUserId: String?, currentUserId: String?): Boolean =
     previousUserId != null && currentUserId == null
 
+/**
+ * After a level submits, continue to the next level in its skill (lesson ->
+ * exercises in order); only the skill's last level lands on the result screen.
+ */
+private fun NavHostController.navigateAfterLevel(
+    contentRepository: ContentRepository,
+    levelId: String,
+    currentRoute: String
+) {
+    val next = contentRepository.nextLevel(levelId)
+    val destination = if (next == null) {
+        Screen.Completion.createRoute(levelId)
+    } else {
+        when (next.type) {
+            "chat_battle" -> Screen.ChatBattle.createRoute(next.id)
+            "match_pairs" -> Screen.MatchPairs.createRoute(next.id)
+            "order_sequence" -> Screen.OrderSequence.createRoute(next.id)
+            "lesson" -> Screen.Lesson.createRoute(next.id)
+            else -> Screen.Quiz.createRoute(next.id)
+        }
+    }
+    navigate(destination) { popUpTo(currentRoute) { inclusive = true } }
+}
+
 class AuthViewModelFactory(
     private val api: ApiService,
     private val sessionStore: SessionStore,
@@ -315,9 +339,7 @@ fun AppNavigation(
                     },
                     onFinishLesson = {
                         completionViewModel.submit(levelId, emptyList())
-                        navController.navigate(Screen.Completion.createRoute(levelId)) {
-                            popUpTo(Screen.Lesson.route) { inclusive = true }
-                        }
+                        navController.navigateAfterLevel(contentRepository, levelId, Screen.Lesson.route)
                     },
                     onBack = { navController.popBackStack() },
                     contentRepository = contentRepository,
@@ -334,9 +356,7 @@ fun AppNavigation(
                     levelId = levelId,
                     onComplete = { answers ->
                         completionViewModel.submit(levelId, answers)
-                        navController.navigate(Screen.Completion.createRoute(levelId)) {
-                            popUpTo(Screen.Lesson.route) { inclusive = true }
-                        }
+                        navController.navigateAfterLevel(contentRepository, levelId, Screen.Quiz.route)
                     },
                     onBack = { navController.popBackStack() },
                     contentRepository = contentRepository,
@@ -353,9 +373,7 @@ fun AppNavigation(
                     levelId = levelId,
                     onComplete = { answers ->
                         completionViewModel.submit(levelId, answers)
-                        navController.navigate(Screen.Completion.createRoute(levelId)) {
-                            popUpTo(Screen.Lesson.route) { inclusive = true }
-                        }
+                        navController.navigateAfterLevel(contentRepository, levelId, Screen.ChatBattle.route)
                     },
                     onBack = { navController.popBackStack() },
                     contentRepository = contentRepository
@@ -371,9 +389,7 @@ fun AppNavigation(
                     levelId = levelId,
                     onComplete = { answers ->
                         completionViewModel.submit(levelId, answers)
-                        navController.navigate(Screen.Completion.createRoute(levelId)) {
-                            popUpTo(Screen.Lesson.route) { inclusive = true }
-                        }
+                        navController.navigateAfterLevel(contentRepository, levelId, Screen.MatchPairs.route)
                     },
                     onBack = { navController.popBackStack() },
                     contentRepository = contentRepository,
@@ -390,9 +406,7 @@ fun AppNavigation(
                     levelId = levelId,
                     onComplete = { answers ->
                         completionViewModel.submit(levelId, answers)
-                        navController.navigate(Screen.Completion.createRoute(levelId)) {
-                            popUpTo(Screen.Lesson.route) { inclusive = true }
-                        }
+                        navController.navigateAfterLevel(contentRepository, levelId, Screen.OrderSequence.route)
                     },
                     onBack = { navController.popBackStack() },
                     contentRepository = contentRepository,

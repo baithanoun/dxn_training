@@ -84,8 +84,23 @@ data class CardMedia(
 @Suppress("UNNECESSARY_SAFE_CALL")
 val LessonCard.displayMedia: List<CardMedia>
     get() = media?.takeIf { it.isNotEmpty() }
-        ?: mediaUrl?.takeIf { it.isNotBlank() }?.let { listOf(CardMedia(type = "image", url = it)) }
+        ?: mediaUrl?.takeIf { it.isNotBlank() }?.let { listOf(CardMedia(type = mediaTypeForUrl(it), url = it)) }
         ?: emptyList()
+
+/** Media kind inferred from a legacy single mediaUrl (extension or host). */
+fun mediaTypeForUrl(url: String): String {
+    val clean = url.substringBefore('?').lowercase()
+    return when {
+        clean.contains("youtu.be/") || clean.contains("youtube.com") -> "youtube"
+        clean.endsWith(".mp4") || clean.endsWith(".mov") || clean.endsWith(".webm") ||
+            clean.endsWith(".m4v") || clean.endsWith(".3gp") || clean.endsWith(".mkv") -> "video"
+        clean.endsWith(".mp3") || clean.endsWith(".wav") || clean.endsWith(".ogg") ||
+            clean.endsWith(".m4a") || clean.endsWith(".aac") || clean.endsWith(".flac") -> "audio"
+        clean.endsWith(".pdf") -> "pdf"
+        clean.endsWith(".doc") || clean.endsWith(".docx") -> "word"
+        else -> "image"
+    }
+}
 
 data class GameRound(
     val id: String,
