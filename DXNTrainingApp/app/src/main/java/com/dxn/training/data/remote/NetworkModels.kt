@@ -29,8 +29,8 @@ data class SectionResponse(
     val title: String,
     val orderIndex: Int,
     val bagId: Int? = null,
-    val description: String = "",
-    val certificateTitle: String = "",
+    val description: String? = "",
+    val certificateTitle: String? = "",
     val requiredSectionId: String? = null,
     val skills: List<SkillResponse> = emptyList()
 ) {
@@ -39,10 +39,10 @@ data class SectionResponse(
         title = title,
         orderIndex = orderIndex,
         bagId = bagId,
-        description = description,
-        certificateTitle = certificateTitle,
+        description = description.orEmpty(),
+        certificateTitle = certificateTitle.orEmpty(),
         requiredSectionId = requiredSectionId,
-        skills = skills.map { it.toDomain(id) }
+        skills = skills.orEmpty().map { it.toDomain(id) }
     )
 }
 
@@ -57,7 +57,7 @@ data class SkillResponse(
         sectionId = sectionId,
         title = title,
         orderIndex = orderIndex,
-        levels = levels.map { it.toDomain(id) }
+        levels = levels.orEmpty().map { it.toDomain(id) }
     )
 }
 
@@ -78,9 +78,9 @@ data class LevelResponse(
         orderIndex = orderIndex,
         xpReward = xpReward,
         passThreshold = passThreshold,
-        type = type,
-        cards = cards.map { it.toDomain() },
-        rounds = rounds.map { it.toDomain() }
+        type = type?.takeIf { it.isNotBlank() } ?: "lesson",
+        cards = cards.orEmpty().map { it.toDomain() },
+        rounds = rounds.orEmpty().map { it.toDomain() }
     )
 }
 
@@ -98,7 +98,7 @@ data class LessonCardResponse(
         body = body,
         tip = tip,
         mediaUrl = mediaUrl,
-        media = media.sortedBy { it.orderIndex }.map { it.toDomain() }
+        media = media.orEmpty().sortedBy { it.orderIndex }.map { it.toDomain() }
     )
 }
 
@@ -108,7 +108,7 @@ data class CardMediaResponse(
     val url: String = "",
     val orderIndex: Int = 0
 ) {
-    fun toDomain(): CardMedia = CardMedia(id = id, type = type, url = url, orderIndex = orderIndex)
+    fun toDomain(): CardMedia = CardMedia(id = id.orEmpty(), type = type.orEmpty(), url = url.orEmpty(), orderIndex = orderIndex)
 }
 
 data class GameRoundResponse(
@@ -121,7 +121,7 @@ data class GameRoundResponse(
         id = id,
         prompt = prompt,
         initialTrust = initialTrust,
-        options = options.map { it.toDomain() }
+        options = options.orEmpty().map { it.toDomain() }
     )
 }
 
@@ -131,7 +131,7 @@ data class RoundOptionResponse(
     val isCorrect: Boolean,
     val isNeutral: Boolean = false,
     val trustImpact: Int,
-    val feedback: String,
+    val feedback: String? = null,
     val xpBonus: Int = 0
 ) {
     fun toDomain(): RoundOption = RoundOption(
@@ -140,7 +140,7 @@ data class RoundOptionResponse(
         isCorrect = isCorrect,
         isNeutral = isNeutral,
         trustImpact = trustImpact,
-        feedback = feedback,
+        feedback = feedback.orEmpty(),
         xpBonus = xpBonus
     )
 }

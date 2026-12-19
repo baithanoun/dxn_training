@@ -31,8 +31,8 @@ class TreeController extends Controller
                     foreach ($lv->cards as $c) {
                         $cards[] = [
                             'id' => (string) $c->id,
-                            'title' => $c->title,
-                            'body' => $c->body,
+                            'title' => $c->title ?? '',
+                            'body' => $c->body ?? '',
                             'tip' => $c->tip,
                             'mediaUrl' => MediaService::absoluteUrl($c->media_url),
                             'media' => MediaService::mediaList($c),
@@ -45,24 +45,24 @@ class TreeController extends Controller
                         foreach ($r->options as $o) {
                             $opts[] = [
                                 'id' => (string) $o->id,
-                                'text' => $o->text,
+                                'text' => $o->text ?? '',
                                 'isCorrect' => (bool) $o->is_correct,
                                 'isNeutral' => (bool) $o->is_neutral,
                                 'trustImpact' => $o->trust_impact,
-                                'feedback' => $o->feedback,
+                                'feedback' => $o->feedback ?? '',
                                 'xpBonus' => $o->xp_bonus,
                             ];
                         }
                         $rounds[] = [
                             'id' => (string) $r->id,
-                            'prompt' => $r->prompt,
+                            'prompt' => $r->prompt ?? '',
                             'initialTrust' => $r->initial_trust,
                             'options' => $opts,
                         ];
                     }
                     $levels[] = [
                         'id' => (string) $lv->id,
-                        'title' => $lv->title,
+                        'title' => $lv->title ?? '',
                         'orderIndex' => $lv->order_index,
                         'xpReward' => $lv->xp_reward,
                         'passThreshold' => $lv->pass_threshold,
@@ -73,14 +73,14 @@ class TreeController extends Controller
                 }
                 $skills[] = [
                     'id' => (string) $sk->id,
-                    'title' => $sk->title,
+                    'title' => $sk->title ?? '',
                     'orderIndex' => $sk->order_index,
                     'levels' => $levels,
                 ];
             }
             $out[] = [
                 'id' => (string) $s->id,
-                'title' => $s->title,
+                'title' => $s->title ?? '',
                 'orderIndex' => $s->order_index,
                 'bagId' => $s->bag_id,
                 'description' => $s->description ?? '', // app models expect text; null crashed its parser

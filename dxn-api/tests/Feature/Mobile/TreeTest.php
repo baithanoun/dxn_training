@@ -5,6 +5,7 @@ namespace Tests\Feature\Mobile;
 use App\Models\CardMedia;
 use App\Models\LessonCard;
 use App\Models\Level;
+use App\Models\RoundOption;
 use App\Models\Section;
 use App\Models\Skill;
 use App\Models\User;
@@ -138,10 +139,27 @@ class TreeTest extends TestCase
         return $media[0]['url'] ?? null;
     }
 
+    public function test_tree_sends_empty_string_for_null_option_feedback(): void
+    {
+        $option = RoundOption::firstOrFail();
+        $option->forceFill(['feedback' => null])->save();
+
+        $tree = $this->getJson('/api/sections/tree')->assertOk()->json();
+        $returned = collect($tree)
+            ->flatMap(fn ($s) => $s['skills'])
+            ->flatMap(fn ($k) => $k['levels'])
+            ->flatMap(fn ($l) => $l['rounds'])
+            ->flatMap(fn ($r) => $r['options'])
+            ->firstWhere('id', (string) $option->id);
+
+        $this->assertNotNull($returned);
+        $this->assertSame('', $returned['feedback']);
+    }
+
     public function test_section_without_description_or_certificate_title_sends_empty_strings(): void
     {
-        $section = \App\Models\Section::create(['title' => 'قسم بلا وصف', 'order_index' => 1, 'status' => 'published']);
-        $user = \App\Models\User::factory()->create(['role' => 'trainee']);
+        $section = Section::create(['title' => 'قسم بلا وصف', 'order_index' => 1, 'status' => 'published']);
+        $user = User::factory()->create(['role' => 'trainee']);
 
         $tree = $this->actingAs($user, 'sanctum')->getJson('/api/sections/tree')->assertOk()->json();
         $mine = collect($tree)->firstWhere('id', (string) $section->id);

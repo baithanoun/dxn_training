@@ -2,6 +2,7 @@ package com.dxn.training.data
 
 import com.dxn.training.extractJoinCodeFromSegments
 import com.dxn.training.data.remote.AppConfigResponse
+import com.dxn.training.data.remote.SectionResponse
 import com.dxn.training.data.remote.UserProfileResponse
 import com.dxn.training.data.repository.isForcedUpdate
 import com.google.gson.Gson
@@ -31,6 +32,18 @@ class AppConfigRepositoryTest {
         assertTrue(config.requiresMemberId != false)
         assertNull(config.teamCode)
         assertNull(config.logoUrl)
+    }
+
+    @Test
+    fun tree_with_null_texts_maps_to_domain_with_empty_strings() {
+        val json = """{"id":"7","title":"قسم","orderIndex":1,"description":null,"certificateTitle":null,"skills":[{"id":"1","title":"مهارة","orderIndex":1,"levels":[{"id":"1","title":"مستوى","orderIndex":1,"xpReward":10,"passThreshold":80,"type":"chat_battle","cards":[{"id":"1","title":"بطاقة","body":"نص","tip":null}],"rounds":[{"id":"1","prompt":"سؤال","initialTrust":50,"options":[{"id":"1","text":"رد","isCorrect":true,"trustImpact":10,"feedback":null}]}]}]}]}"""
+
+        val section = Gson().fromJson(json, SectionResponse::class.java).toDomain()
+
+        assertEquals("", section.description)
+        assertEquals("", section.certificateTitle)
+        val option = section.skills.single().levels.single().rounds.single().options.single()
+        assertEquals("", option.feedback)
     }
 
     @Test
