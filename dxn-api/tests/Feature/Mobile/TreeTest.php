@@ -137,4 +137,15 @@ class TreeTest extends TestCase
 
         return $media[0]['url'] ?? null;
     }
+
+    public function test_section_without_description_or_certificate_title_sends_empty_strings(): void
+    {
+        $section = \App\Models\Section::create(['title' => 'قسم بلا وصف', 'order_index' => 1, 'status' => 'published']);
+        $user = \App\Models\User::factory()->create(['role' => 'trainee']);
+
+        $tree = $this->actingAs($user, 'sanctum')->getJson('/api/sections/tree')->assertOk()->json();
+        $mine = collect($tree)->firstWhere('id', (string) $section->id);
+        $this->assertSame('', $mine['description']);
+        $this->assertSame('', $mine['certificateTitle']);
+    }
 }

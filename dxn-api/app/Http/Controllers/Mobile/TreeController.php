@@ -83,8 +83,8 @@ class TreeController extends Controller
                 'title' => $s->title,
                 'orderIndex' => $s->order_index,
                 'bagId' => $s->bag_id,
-                'description' => $s->description,
-                'certificateTitle' => $s->certificate_title,
+                'description' => $s->description ?? '', // app models expect text; null crashed its parser
+                'certificateTitle' => $s->certificate_title ?? '',
                 'requiredSectionId' => $s->required_section_id === null ? null : (string) $s->required_section_id,
                 'skills' => $skills,
             ];

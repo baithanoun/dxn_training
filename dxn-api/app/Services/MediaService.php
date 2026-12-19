@@ -35,6 +35,7 @@ class MediaService
     {
         if ($card->media->isNotEmpty()) {
             return $card->media
+                ->filter(fn (CardMedia $m) => self::absoluteUrl($m->url) !== null)
                 ->sortBy([['order_index', 'asc'], ['id', 'asc']])
                 ->map(fn (CardMedia $m) => [
                     'id' => (string) $m->id,
