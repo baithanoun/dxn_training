@@ -103,7 +103,9 @@ export default function AdminLayout() {
             <div className="w-10 h-10 rounded-full bg-brand-rose-600/20 text-brand-rose-600 flex items-center justify-center font-bold">{user?.fullName?.charAt(0) ?? ""}</div>
             <div>
               <p className="text-sm font-semibold">{user?.fullName}</p>
-              <p className="text-xs text-muted-foreground">مدير</p>
+              <p className="text-xs text-muted-foreground">
+                {isSuperAdmin ? "مدير المنصة" : `مدير الجهة: ${user?.tenantName ?? "—"}`}
+              </p>
             </div>
           </div>
         </div>

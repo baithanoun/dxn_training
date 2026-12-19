@@ -541,6 +541,26 @@ function UserPanel({
   const [email, setEmail] = useState("")
   const [phone, setPhone] = useState("")
   const [newPassword, setNewPassword] = useState("")
+  const [tenants, setTenants] = useState<{ id: string; name: string }[]>([])
+  useEffect(() => {
+    if (isSuper) api<{ id: string; name: string }[]>("/api/super/tenants").then(setTenants).catch(() => {})
+  }, [isSuper])
+  const moveTenant = async (tenantId: string) => {
+    if (!detail || tenantId === detail.tenantId) return
+    const target = tenants.find((t) => t.id === tenantId)?.name
+    if (!window.confirm(`نقل ${detail.fullName} إلى جهة «${target}»؟ سيُفصل عن قائده وتُلغى جلساته.`)) return
+    setBusy(true)
+    try {
+      await api(`${base}/${id}`, { method: "PUT", json: { tenantId } })
+      await fetchDetail()
+      onChanged()
+      toast(`✔ نُقل المستخدم إلى «${target}»`)
+    } catch (e) {
+      toast(errMessage(e), "error")
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const fetchDetail = useCallback(async () => {
     setLoadErr(null)
@@ -714,6 +734,17 @@ function UserPanel({
           <CardTitle className="text-base">تعديل الحساب</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
+          {isSuper && (
+            <Field label="الجهة">
+              <select className={fieldCls} value={detail.tenantId ?? ""} disabled={busy} onChange={(e) => void moveTenant(e.target.value)}>
+                {tenants.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
           <Field label="الاسم الكامل">
             <Input value={fullName} disabled={busy} onChange={(e) => setFullName(e.target.value)} />
           </Field>

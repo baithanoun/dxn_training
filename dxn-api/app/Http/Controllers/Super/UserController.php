@@ -34,6 +34,22 @@ class UserController extends AdminUserController
 
     public function update(Request $request, string $id)
     {
+        // Moving a user between tenants (e.g. someone who joined the default tenant by mistake).
+        if ($request->has('tenantId')) {
+            $data = $request->validate(['tenantId' => 'required|exists:tenants,id']);
+            $user = User::where('role', '!=', 'super_admin')->findOrFail($id);
+            if ((string) $user->tenant_id !== (string) $data['tenantId']) {
+                $user->forceFill(['tenant_id' => $data['tenantId'], 'sponsor_id' => null])->save();
+                // Members led by this user stay in the old tenant, so their link is cut too.
+                User::where('sponsor_id', $user->id)->update(['sponsor_id' => null]);
+                $user->tokens()->delete();
+            }
+            $request->request->remove('tenantId');
+            if ($request->except('tenantId') === []) {
+                return $this->show($id, app(ProgressService::class));
+            }
+        }
+
         $this->enterTenantOf($id);
 
         return parent::update($request, $id);

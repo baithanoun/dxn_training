@@ -162,6 +162,7 @@ export interface AdminUser {
   certificatesCount: number
   createdAt: string | null
   tenantName?: string | null
+  tenantId?: string | null
 }
 
 export interface AdminCertificate {

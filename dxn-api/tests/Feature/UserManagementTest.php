@@ -63,4 +63,20 @@ class UserManagementTest extends TestCase
         $this->actingAs($mine, 'sanctum')->putJson("/api/leader/members/{$other->id}", ['fullName' => 'x'])->assertForbidden();
         $this->actingAs($leader, 'sanctum')->putJson("/api/leader/members/{$mine->id}", ['email' => null, 'phone' => null])->assertStatus(422);
     }
+
+    public function test_platform_admin_moves_user_to_another_tenant(): void
+    {
+        $tenant = Tenant::factory()->create(['code' => 'tajweed']);
+        $leader = User::factory()->create(['role' => 'leader']);
+        $user = User::factory()->create(['role' => 'trainee', 'sponsor_id' => $leader->id]);
+        $tenantAdmin = User::factory()->create(['role' => 'admin', 'tenant_id' => $tenant->id]);
+
+        $this->actingAs($this->superAdmin(), 'sanctum')->putJson("/api/super/users/{$user->id}", ['tenantId' => $tenant->id])->assertOk();
+        $fresh = $user->fresh();
+        $this->assertSame($tenant->id, $fresh->tenant_id);
+        $this->assertNull($fresh->sponsor_id);
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($tenantAdmin, 'sanctum')->getJson('/api/admin/users')->assertOk()->assertJsonFragment(['id' => (string) $user->id]);
+    }
 }
