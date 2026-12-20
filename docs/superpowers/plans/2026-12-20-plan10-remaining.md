@@ -89,8 +89,8 @@
 
 ### Task ر0: فصل المحاولة السابقة (قرار المالك)
 
-- [ ] **Step 1:** المالك يوقف أي أداة أخرى تعمل على `D:\webserver\appp` (كان `opencode-cli` يعمل وقت المراجعة، وتغيرت ملفات أثناءها).
-- [ ] **Step 2:** بموافقته: حفظ التعديلات غير المحفوظة في فرع `wip/plan10-attempt`، بعد استبعاد الملفات المؤقتة (`check_*`، `find_english*`، `debug*`، `fix_usercontroller.py`، `*.txt`، `dxn-api/dxn_training`، `test_class.php`). لا حذف قبل موافقته.
+- [x] **Step 1:** المالك يوقف أي أداة أخرى تعمل على `D:\webserver\appp` (كان `opencode-cli` يعمل وقت المراجعة، وتغيرت ملفات أثناءها).
+- [x] **Step 2:** بموافقته: حفظ التعديلات غير المحفوظة في فرع `wip/plan10-attempt`، بعد استبعاد الملفات المؤقتة (`check_*`، `find_english*`، `debug*`، `fix_usercontroller.py`، `*.txt`، `dxn-api/dxn_training`، `test_class.php`). لا حذف قبل موافقته.
 
 ### Task ر1: رفع الدفعة أ
 
@@ -106,15 +106,15 @@
 
 **Interfaces:** Produces: ‏`Level::hasContent(): bool`، و`POST /api/admin/sections/{id}/publish` بالشكل المحدد في الأصل.
 
-- [ ] **Step 1:** اختبارات الأصل الستة، مع هذه التوقعات:
+- [x] **Step 1:** اختبارات الأصل الستة، مع هذه التوقعات:
   - بعد النشر: حالة المستوى والمهارة والقسم `published` معاً.
   - مهارة كل مستوياتها فارغة تبقى `draft`، بينما تُنشر أختها.
   - قسم بلا محتوى ← 422 برسالة الأصل، والكل `draft`.
   - اختبار العزل ينشئ `Tenant` ثانية وقسماً فيها ← 404، وقسمها لم يتغير.
   - جديد: `test_creating_an_empty_published_level_is_422`.
-- [ ] **Step 2:** `php artisan test --filter=PublishSectionTest` ← يفشل.
-- [ ] **Step 3:** التنفيذ في transaction. في `LevelRequest`: المستوى الجديد (بلا سجل) يُعدّ بلا محتوى، فيبقى رفضه كما كان. المسار داخل مجموعة `admin`، فلا يُعاد ذكر الـ middleware.
-- [ ] **Step 4:** البوابة ← ناجحة. commit: `feat(api): publish a whole section in one call`
+- [x] **Step 2:** `php artisan test --filter=PublishSectionTest` ← يفشل.
+- [x] **Step 3:** التنفيذ في transaction. في `LevelRequest`: المستوى الجديد (بلا سجل) يُعدّ بلا محتوى، فيبقى رفضه كما كان. المسار داخل مجموعة `admin`، فلا يُعاد ذكر الـ middleware.
+- [x] **Step 4:** البوابة ← ناجحة. commit: `feat(api): publish a whole section in one call`
 
 ### Task ر3: زر النشر والفلتر والبحث — الأصل ب2
 
@@ -122,13 +122,13 @@
 
 **Interfaces:** Consumes: مسار ر2. Produces: ‏`filterTree` بتوقيع الأصل.
 
-- [ ] **Step 1:** اختبارات Playwright الثلاثة من الأصل.
-- [ ] **Step 2:** `npx playwright test e2e/content.spec.ts` ← يفشل.
-- [ ] **Step 3:** التنفيذ بهذه القيود:
+- [x] **Step 1:** اختبارات Playwright الثلاثة من الأصل.
+- [x] **Step 2:** `npx playwright test e2e/content.spec.ts` ← يفشل.
+- [x] **Step 3:** التنفيذ بهذه القيود:
   - الفلتر يُطبَّق على **المستويات**؛ القسم أو المهارة يظهران إن بقي تحتهما مستوى، أو إن طابق عنوانهما البحث. «فارغة» = `cardsCount` أو `roundsCount` يساوي صفراً حسب النوع.
   - العنصر المحدد يُقرأ من الشجرة **غير المفلترة**، حتى لا يُغلق المحرر وتضيع الكتابة عند البحث.
   - الأزرار: «الكل»، «مسودة»، «منشور»، «فارغة». وخانة البحث RTL ولها `aria-label`.
-- [ ] **Step 4:** البوابة ← ناجحة. commit: `feat(admin-web): publish a section, filter and search the tree`
+- [x] **Step 4:** البوابة ← ناجحة. commit: `feat(admin-web): publish a section, filter and search the tree`
 
 ### Task ر4: معاينة المستوى — الأصل ب3
 
@@ -136,9 +136,9 @@
 
 **Interfaces:** Produces: ‏`<PhoneFrame>{children}</PhoneFrame>` (الإطار فقط)، و`<LevelPreview type title cards questions />`.
 
-- [ ] **Step 1:** اختبار الأصل، ومعه: صفحة الدخول ما زالت تعرض محتوى الهاتف الأصلي.
-- [ ] **Step 2:** التنفيذ: زر «معاينة» وحالته داخل `LevelPanel`، حيث توجد `cards` و`questions` غير المحفوظة؛ بلا طلب للخادم. `PhoneMockup` يبقى بمحتواه ويستخدم `PhoneFrame`.
-- [ ] **Step 3:** البوابة ← ناجحة. لقطة للمعاينة ولصفحة الدخول. commit: `feat(admin-web): preview a level before saving`
+- [x] **Step 1:** اختبار الأصل، ومعه: صفحة الدخول ما زالت تعرض محتوى الهاتف الأصلي.
+- [x] **Step 2:** التنفيذ: زر «معاينة» وحالته داخل `LevelPanel`، حيث توجد `cards` و`questions` غير المحفوظة؛ بلا طلب للخادم. `PhoneMockup` يبقى بمحتواه ويستخدم `PhoneFrame`.
+- [x] **Step 3:** البوابة ← ناجحة. لقطة للمعاينة ولصفحة الدخول. commit: `feat(admin-web): preview a level before saving`
 
 **توقف للمراجعة:** المالك ينشئ حقيبة وينشرها.
 
@@ -146,24 +146,24 @@
 
 **Files:** كما في الأصل.
 
-- [ ] **Step 1:** اختبارات الأصل الثلاثة دون تخطي، ومعها:
+- [x] **Step 1:** اختبارات الأصل الثلاثة دون تخطي، ومعها:
   - `test_arabic_validation_file_covers_every_framework_key`: مفاتيح ملف `en/validation.php` في الإطار كلها موجودة في العربي، والمتغيرات (`:min`، `:max`، `:values`…) في كل رسالة هي نفسها.
   - الفحص النصي يشمل `errors()->add(` ومصفوفات `errors`، لا `message` فقط.
-- [ ] **Step 2:** `php artisan test --filter=ArabicMessagesTest` ← يفشل.
-- [ ] **Step 3:** الملف يُكتب من نسخة الإطار مفتاحاً بمفتاح، وأسماء الحقول تحت `attributes` فقط. المواضع المتبقية بالإنجليزية: `RoundsRequest` (5) و`TenantController:224` و`ReorderController`. وتُصحح جمل ركيكة مثل «لا يمكن تغيير role» إلى «لا يمكنك تغيير دورك».
-- [ ] **Step 4:** البوابة ← ناجحة. commit: `feat(api): Arabic messages for every user-facing error`
+- [x] **Step 2:** `php artisan test --filter=ArabicMessagesTest` ← يفشل.
+- [x] **Step 3:** الملف يُكتب من نسخة الإطار مفتاحاً بمفتاح، وأسماء الحقول تحت `attributes` فقط. المواضع المتبقية بالإنجليزية: `RoundsRequest` (5) و`TenantController:224` و`ReorderController`. وتُصحح جمل ركيكة مثل «لا يمكن تغيير role» إلى «لا يمكنك تغيير دورك».
+- [x] **Step 4:** البوابة ← ناجحة. commit: `feat(api): Arabic messages for every user-facing error`
 
 ### Task ر6: العقد المشترك — الأصل ج2
 
 **Files:** كما في الأصل.
 
-- [ ] **Step 1:** الملفات تُكتب من كائنات `ApiService.kt`، لا من التخمين:
+- [x] **Step 1:** الملفات تُكتب من كائنات `ApiService.kt`، لا من التخمين:
   - `level-complete`: ‏`{"answers":[{"roundId","optionId"}]}`
   - `meeting-create`: ‏`{"title","scheduledAt","meetUrl"}`
   - `conversation-start`: ‏`{"participantId"}`
   - `sections-tree`: رد `GET /api/sections/tree` الفعلي (مسار التطبيق لا مسار الإدارة)، فيه مستوى من كل نوع.
-- [ ] **Step 2:** الاختباران وإثبات الكشف كما في الأصل، على المسارات الفعلية: `/api/levels/{id}/complete` و`/api/team/meetings` و`/api/team/conversations`.
-- [ ] **Step 3:** البوابة في الـ API والتطبيق ← ناجحة. commit: `test: shared API contract for the app and the server`
+- [x] **Step 2:** الاختباران وإثبات الكشف كما في الأصل، على المسارات الفعلية: `/api/levels/{id}/complete` و`/api/team/meetings` و`/api/team/conversations`.
+- [x] **Step 3:** البوابة في الـ API والتطبيق ← ناجحة. commit: `test: shared API contract for the app and the server`
 
 ### Task ر7: كود الجهة وتقدّم المهارة — الأصل ج3
 
@@ -173,7 +173,7 @@
 
 **Interfaces:** Produces: ‏`ReviewService::record(User $user, GameRound $round, bool $correct): ?ReviewItem` (دالة كائن، تُحقن)، و`INTERVALS`.
 
-- [ ] **Step 1:** اختبارات الأصل الخمسة مع تثبيت الوقت بـ `Carbon::setTestNow`. التسلسل المتوقع، وكل إجابة صحيحة في يوم الاستحقاق:
+- [x] **Step 1:** اختبارات الأصل الخمسة مع تثبيت الوقت بـ `Carbon::setTestNow`. التسلسل المتوقع، وكل إجابة صحيحة في يوم الاستحقاق:
 
 | الحدث | `box` | الاستحقاق التالي بعد |
 |---|---|---|
@@ -184,36 +184,36 @@
 | صواب 4 | 4 | `null` (متقن) |
 
   وصواب قبل الموعد ← `box` و`next_review_at` لا يتغيران.
-- [ ] **Step 2:** التنفيذ بـ `lockForUpdate`. ومستخدم يخطئ في السؤال نفسه من جهازين معاً ← صف واحد: عند تعارض القيد الفريد يُعاد قراءة الصف وتحديثه.
-- [ ] **Step 3:** البوابة، ثم الاختبارات على MySQL ← ناجحة. commit: `feat(api): spaced review items`
+- [x] **Step 2:** التنفيذ بـ `lockForUpdate`. ومستخدم يخطئ في السؤال نفسه من جهازين معاً ← صف واحد: عند تعارض القيد الفريد يُعاد قراءة الصف وتحديثه.
+- [x] **Step 3:** البوابة، ثم الاختبارات على MySQL ← ناجحة. commit: `feat(api): spaced review items`
 
 ### Task ر9: تسجيل الأخطاء عند الإكمال — الأصل د2
 
 **Interfaces:** Consumes: ر8. Produces: ‏`ScoringService::roundCorrect(string $levelType, GameRound $round, array $answer): bool` (حساب فقط، لا يكتب في القاعدة)، و`User::touchStreak(): void`، والإعدادان.
 
-- [ ] **Step 1:** اختبارات الأصل، مع:
+- [x] **Step 1:** اختبارات الأصل، مع:
   - ناجح أخطأ في سؤال ← عنصر واحد، و`error_count = 1`.
   - إعادة المستوى بإجابة صحيحة قبل الموعد ← العنصر لا يتغير.
   - يُحذف من الأصل اختبار «سؤال بلا إجابة»: `CompletionRequest` يرفضه بـ 422 أصلاً.
-- [ ] **Step 2:** التنفيذ: موضع تسجيل **واحد** داخل transaction الإكمال بعد فحص القفل، لكل أسئلة الأنواع الثلاثة، نجح المتدرب أم لا. رد الإكمال لا يتغير.
-- [ ] **Step 3:** البوابة ← ناجحة، واختبارات الدرجات القائمة بلا تعديل. commit: `feat(api): collect missed questions for review`
+- [x] **Step 2:** التنفيذ: موضع تسجيل **واحد** داخل transaction الإكمال بعد فحص القفل، لكل أسئلة الأنواع الثلاثة، نجح المتدرب أم لا. رد الإكمال لا يتغير.
+- [x] **Step 3:** البوابة ← ناجحة، واختبارات الدرجات القائمة بلا تعديل. commit: `feat(api): collect missed questions for review`
 
 ### Task ر10: مسارات المراجعة — الأصل د3
 
 **Interfaces:** كما في الأصل حرفياً (شكل الطلب والرد).
 
-- [ ] **Step 1:** اختبارات الأصل، وفحص التسرّب يمر على كل المفاتيح تكرارياً ويرفض `isCorrect` و`correctOptionIds` و`feedback` و`trustImpact`.
-- [ ] **Step 2:** التنفيذ في `Mobile/ReviewController` داخل مجموعة `tenant` + `maintenance`.
-- [ ] **Step 3:** ملفا العقد يضافان إلى ر6.
-- [ ] **Step 4:** البوابة ← ناجحة. commit: `feat(api): review endpoints`
+- [x] **Step 1:** اختبارات الأصل، وفحص التسرّب يمر على كل المفاتيح تكرارياً ويرفض `isCorrect` و`correctOptionIds` و`feedback` و`trustImpact`.
+- [x] **Step 2:** التنفيذ في `Mobile/ReviewController` داخل مجموعة `tenant` + `maintenance`.
+- [x] **Step 3:** ملفا العقد يضافان إلى ر6.
+- [x] **Step 4:** البوابة ← ناجحة. commit: `feat(api): review endpoints`
 
 **توقف للمراجعة.**
 
 ### Task ر11: إعدادات المراجعة — الأصل د4
 
-- [ ] **Step 1:** إضافة المفتاح والحقل إلى بطاقة «قواعد التلعيب» **الموجودة**، وإلى `DEFAULTS` في `Settings.tsx`، وإلى `AppSettings`.
-- [ ] **Step 2:** اختبار Playwright: إيقاف المفتاح يعطّل الحقل، والحفظ يرسل `review_enabled: false`.
-- [ ] **Step 3:** البوابة ← ناجحة. commit: `feat(admin-web): review settings`
+- [x] **Step 1:** إضافة المفتاح والحقل إلى بطاقة «قواعد التلعيب» **الموجودة**، وإلى `DEFAULTS` في `Settings.tsx`، وإلى `AppSettings`.
+- [x] **Step 2:** اختبار Playwright: إيقاف المفتاح يعطّل الحقل، والحفظ يرسل `review_enabled: false`.
+- [x] **Step 3:** البوابة ← ناجحة. commit: `feat(admin-web): review settings`
 
 ### Task ر12 ور13: التطبيق — الأصل د5 ثم د6
 
@@ -227,3 +227,25 @@
 المهام ر2–ر13 لا تنتظر ر0 ولا ر1، لأنها في مجلد وفرع مستقلين.
 
 الإصدار بعد كل دفعة كما في الأصل، وكل رفع أو إصدار بموافقة مستقلة.
+
+## 5. سجل التنفيذ (2026-12-20)
+
+| الفحص | النتيجة |
+|---|---|
+| `pint --test` | ناجح |
+| PHPUnit على SQLite وعلى MySQL 8.4 | 363 / 363 في كل منهما |
+| ترحيل `review_items` والتراجع عنه على MySQL | ناجح |
+| بناء اللوحة وlint وPlaywright | ناجح، 18 / 18 |
+| Android: اختبارات وبناء | ناجح |
+| نشر حقيبة وحفظ أسئلة مرتين ومعاينة، بخادم محلي حقيقي | ناجح، والمعرّفات ثابتة |
+| جلسة مراجعة كاملة على المحاكي، وانقطاع الاتصال، ونص التذكير | ناجح |
+| CI على GitHub، وبناء صورة Docker | **NOT RUN** — لم يُرفع شيء |
+| ر1 (رفع الدفعة أ) | **NOT RUN** — ينتظر موافقة المالك |
+
+قرارات أثناء التنفيذ:
+
+- **اللغة ثابتة `ar` في `config/app.php`** بدل `APP_LOCALE`، لأن قيمة `en` متبقية على الاستضافة كانت ستلغي التعريب. لم يعد مطلوباً حذف المتغير.
+- **أخطاء الإطار 401 و403 و404 و413 و429** عُرّبت أيضاً.
+- **بطاقة المستوى في الرئيسية تعرض عنوان المستوى**، واسم المهارة انتقل إلى رأسها الجديد.
+- **خارج الخطة:** مستوى بلا بطاقات (كل اختبار يُنشأ من اللوحة) كان يفتح شاشة فارغة من الرئيسية. أُصلح لأن المراجعة لا تعمل بدونه.
+- **المراجعة النهائية ذاتية**، دون مراجع مستقل.
