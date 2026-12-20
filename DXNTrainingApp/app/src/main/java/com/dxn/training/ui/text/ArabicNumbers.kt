@@ -8,3 +8,11 @@ fun daysLabel(count: Int): String = when {
     count % 100 in 3..10 -> "$count أيام"
     else -> if (count == 0) "0 أيام" else "$count يوماً"
 }
+
+/** "سؤال واحد", "سؤالان", "3 أسئلة", "11 سؤالاً". */
+fun questionsLabel(count: Int): String = when {
+    count == 1 -> "سؤال واحد"
+    count == 2 -> "سؤالان"
+    count % 100 in 3..10 -> "$count أسئلة"
+    else -> "$count سؤالاً"
+}

@@ -15,6 +15,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.dxn.training.MainActivity
 import com.dxn.training.data.model.TeamMeeting
+import com.dxn.training.ui.text.questionsLabel
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.OffsetDateTime
@@ -31,6 +32,7 @@ object Reminders {
     private const val CHANNEL = "reminders"
     private const val PREFS = "reminders"
     private const val KEY_LAST_ACTIVE = "last_active_day"
+    private const val KEY_DUE_REVIEWS = "due_reviews"
     private const val DAILY_HOUR = 19
     private const val DAILY_CODE = 1
 
@@ -52,6 +54,18 @@ object Reminders {
         appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_LAST_ACTIVE, LocalDate.now().toString()).apply()
     }
+
+    /**
+     * shortcut: the count seen when the app last loaded it; questions falling due later are not
+     * counted until the next open.
+     */
+    fun setDueReviews(count: Int) {
+        if (!::appContext.isInitialized) return
+        appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_DUE_REVIEWS, count).apply()
+    }
+
+    internal fun dueReviews(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_DUE_REVIEWS, 0)
 
     fun scheduleMeetings(meetings: List<TeamMeeting>) {
         if (!::appContext.isInitialized) return
@@ -105,7 +119,12 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.getBooleanExtra("daily", false)) {
             if (!Reminders.activeToday(context)) {
-                Reminders.show(context, 1, "لا تكسر سلسلتك 🔥", "مستوى واحد اليوم يكفي للحفاظ على تقدّمك.")
+                val due = Reminders.dueReviews(context)
+                if (due > 0) {
+                    Reminders.show(context, 1, "لديك ${questionsLabel(due)} للمراجعة", "دقائق قليلة تثبّت ما تعلمته.")
+                } else {
+                    Reminders.show(context, 1, "لا تكسر سلسلتك 🔥", "مستوى واحد اليوم يكفي للحفاظ على تقدّمك.")
+                }
             }
             Reminders.init(context) // re-arm tomorrow's reminder
             return

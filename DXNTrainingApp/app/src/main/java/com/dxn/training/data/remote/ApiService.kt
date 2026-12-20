@@ -224,6 +224,35 @@ data class SendMessageRequest(
     val body: String
 )
 
+// ===================  المراجعة  ===================
+
+data class ReviewDueResponse(val dueCount: Int = 0, val items: List<ReviewItemResponse>? = null)
+
+data class ReviewItemResponse(
+    val roundId: String,
+    val levelType: String,
+    val skillTitle: String,
+    val prompt: String,
+    val options: List<ReviewOptionResponse>? = null
+)
+
+data class ReviewOptionResponse(val id: String, val text: String)
+
+data class ReviewAnswerRequest(
+    val roundId: String,
+    val optionId: String? = null,
+    val orderedOptionIds: List<String>? = null
+)
+
+data class ReviewAnswerResponse(
+    val correct: Boolean,
+    /** The right options, or the whole right order for order_sequence. */
+    val correctOptionIds: List<String>? = null,
+    val feedback: String? = null,
+    /** Null once the question is mastered. */
+    val nextReviewAt: String? = null
+)
+
 // ===================  API Interface  ===================
 
 interface ApiService {
@@ -304,6 +333,12 @@ interface ApiService {
 
     @POST("api/leader/members/{id}/password")
     suspend fun setMemberPassword(@Path("id") id: String, @Body body: Map<String, String>): Response<okhttp3.ResponseBody>
+
+    @GET("api/review/due")
+    suspend fun getDueReviews(): Response<ReviewDueResponse>
+
+    @POST("api/review/answers")
+    suspend fun answerReview(@Body request: ReviewAnswerRequest): Response<ReviewAnswerResponse>
 
     @GET("api/leader/team")
     suspend fun getLeaderTeam(): Response<List<LeaderTeamMemberResponse>>

@@ -15,4 +15,12 @@ class ArabicNumbersTest {
         assertEquals("100 يوماً", daysLabel(100))
         assertEquals("103 أيام", daysLabel(103))
     }
+
+    @Test
+    fun questionsAgreeWithTheCount() {
+        assertEquals(
+            listOf("سؤال واحد", "سؤالان", "3 أسئلة", "10 أسئلة", "11 سؤالاً", "103 أسئلة"),
+            listOf(1, 2, 3, 10, 11, 103).map(::questionsLabel)
+        )
+    }
 }
