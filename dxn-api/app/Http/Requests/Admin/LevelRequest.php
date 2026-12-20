@@ -44,19 +44,10 @@ class LevelRequest extends AdminRequest
 
             // P1: A published level must have content (cards for lesson, rounds for others).
             if ($status === 'published' && $skillId) {
-                $skill = Skill::where('id', $skillId)->first();
-                if ($skill) {
-                    if ($type === 'lesson') {
-                        $cardCount = $level ? $level->cards()->count() : 0;
-                        if ($cardCount === 0) {
-                            $validator->errors()->add('status', 'لا يمكن نشر درس بدون بطاقات تعليمية. أضف بطاقة واحدة على الأقل قبل النشر.');
-                        }
-                    } else {
-                        $roundCount = $level ? $level->rounds()->count() : 0;
-                        if ($roundCount === 0) {
-                            $validator->errors()->add('status', 'لا يمكن نشر اختبار أو محاكي بدون جولات. أضف جولة واحدة على الأقل عبر منشئ السيناريوهات قبل النشر.');
-                        }
-                    }
+                if (Skill::whereKey($skillId)->exists() && ! $level?->hasContent($type)) {
+                    $validator->errors()->add('status', $type === 'lesson'
+                        ? 'لا يمكن نشر درس بدون بطاقات تعليمية. أضف بطاقة واحدة على الأقل قبل النشر.'
+                        : 'لا يمكن نشر اختبار أو محاكي بدون جولات. أضف جولة واحدة على الأقل عبر منشئ السيناريوهات قبل النشر.');
                 }
             }
 

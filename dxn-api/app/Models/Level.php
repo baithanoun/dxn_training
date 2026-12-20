@@ -31,6 +31,12 @@ class Level extends Model
         return $this->hasMany(GameRound::class)->orderBy('order_index');
     }
 
+    /** A lesson needs a card and any other type a round; $type checks a type the level is about to get. */
+    public function hasContent(?string $type = null): bool
+    {
+        return ($type ?? $this->type) === 'lesson' ? $this->cards()->exists() : $this->rounds()->exists();
+    }
+
     protected function casts(): array
     {
         return [

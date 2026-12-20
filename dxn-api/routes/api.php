@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ContentTreeController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\LevelController;
 use App\Http\Controllers\Admin\MediaController;
+use App\Http\Controllers\Admin\PublishSectionController;
 use App\Http\Controllers\Admin\ReorderController;
 use App\Http\Controllers\Admin\RoundsController;
 use App\Http\Controllers\Admin\SectionController;
@@ -88,6 +89,7 @@ Route::middleware(['auth:sanctum', 'tenant', 'role:admin', 'audit'])->prefix('ad
     Route::get('certificates', [DashboardController::class, 'certificates']);
     Route::get('content/tree', ContentTreeController::class);
     Route::apiResource('sections', SectionController::class)->only(['store', 'update', 'destroy']);
+    Route::post('sections/{id}/publish', PublishSectionController::class);
     Route::apiResource('skills', SkillController::class)->only(['store', 'update', 'destroy']);
     Route::apiResource('levels', LevelController::class)->only(['show', 'store', 'update', 'destroy']);
     Route::put('levels/{id}/cards', [LevelController::class, 'saveCards']);
