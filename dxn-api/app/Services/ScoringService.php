@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\GameRound;
 use App\Models\Level;
 
 class ScoringService
@@ -30,31 +31,19 @@ class ScoringService
             return max(0, min(100, $trust));
         }
 
-        if ($level->type === 'order_sequence') {
-            $correct = 0;
-            foreach ($rounds as $r) {
-                $a = $byRound->get((string) $r->id);
-                $ordered = $a['orderedOptionIds'] ?? [];
-                $expected = $r->options->sortBy('order_index')->pluck('id')->map(fn ($x) => (string) $x)->all();
-                if ($ordered === $expected) {
-                    $correct++;
-                }
-            }
-
-            return (int) round($correct / $rounds->count() * 100);
-        }
-
-        // quiz / match_pairs: round is correct if chosen option isCorrect
-        $correct = 0;
-        foreach ($rounds as $r) {
-            $a = $byRound->get((string) $r->id);
-            $opt = $a ? $r->options->firstWhere('id', (int) $a['optionId']) : null;
-            if ($opt && $opt->is_correct) {
-                $correct++;
-            }
-        }
+        $correct = $rounds->filter(fn (GameRound $r) => $this->roundCorrect($level->type, $r, $byRound->get((string) $r->id) ?? []))->count();
 
         return (int) round($correct / $rounds->count() * 100);
+    }
+
+    /** Whether one answer is right: the exact order for order_sequence, a correct option for quiz and match_pairs. */
+    public function roundCorrect(string $levelType, GameRound $round, array $answer): bool
+    {
+        if ($levelType === 'order_sequence') {
+            return ($answer['orderedOptionIds'] ?? []) === $round->options->sortBy('order_index')->pluck('id')->map(fn ($x) => (string) $x)->values()->all();
+        }
+
+        return (bool) $round->options->firstWhere('id', (int) ($answer['optionId'] ?? 0))?->is_correct;
     }
 
     public function passed(Level $level, int $score): bool

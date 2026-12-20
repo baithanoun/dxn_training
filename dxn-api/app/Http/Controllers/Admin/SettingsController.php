@@ -31,6 +31,8 @@ class SettingsController extends Controller
         'quiz_rate_limit_per_minute' => 'integer|min:1|max:120',
         'analytics_retention_days' => 'integer|min:7|max:3650',
         'requires_member_id' => 'boolean',
+        'review_enabled' => 'boolean',
+        'review_session_size' => 'integer|min:3|max:20',
         'logo_url' => 'nullable|url:https|max:500',
         'brand_primary_color' => 'nullable|regex:/^#[0-9a-fA-F]{6}$/',
         'brand_secondary_color' => 'nullable|regex:/^#[0-9a-fA-F]{6}$/',

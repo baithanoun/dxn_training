@@ -10,13 +10,14 @@ use App\Models\Level;
 use App\Models\Setting;
 use App\Models\UserLevelProgress;
 use App\Services\ProgressService;
+use App\Services\ReviewService;
 use App\Services\ScoringService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class CompletionController extends Controller
 {
-    public function __invoke(CompletionRequest $request, string $levelId, ProgressService $progress, ScoringService $scoring)
+    public function __invoke(CompletionRequest $request, string $levelId, ProgressService $progress, ScoringService $scoring, ReviewService $review)
     {
         $level = Level::where('status', 'published')->find($levelId);
         if (! $level) {
@@ -31,7 +32,7 @@ class CompletionController extends Controller
         $xpFirst = (float) Setting::get('xp_first_try_multiplier', Setting::DEFAULTS['xp_first_try_multiplier']);
         $xpReplay = (float) Setting::get('xp_replay_ratio', Setting::DEFAULTS['xp_replay_ratio']);
 
-        $result = DB::transaction(function () use ($user, $level, $score, $passed, $progress, $xpFirst, $xpReplay) {
+        $result = DB::transaction(function () use ($user, $level, $answers, $score, $passed, $progress, $scoring, $review, $xpFirst, $xpReplay) {
             $row = UserLevelProgress::where('user_id', $user->id)
                 ->where('level_id', $level->id)
                 ->lockForUpdate()
@@ -83,18 +84,15 @@ class CompletionController extends Controller
                 $user->total_xp = $user->total_xp + $xpAwarded;
             }
 
-            // Streak
-            $today = now()->toDateString();
-            $last = $user->last_activity_date?->toDateString();
-            if ($last === $today) {
-                // unchanged
-            } elseif ($last === now()->subDay()->toDateString()) {
-                $user->current_streak = $user->current_streak + 1;
-            } else {
-                $user->current_streak = 1;
-            }
-            $user->last_activity_date = $today;
+            $user->touchStreak();
             $user->save();
+
+            if (in_array($level->type, ReviewService::LEVEL_TYPES, true) && Setting::get('review_enabled', Setting::DEFAULTS['review_enabled'])) {
+                $byRound = collect($answers)->keyBy('roundId');
+                foreach ($level->rounds()->with('options')->get() as $round) {
+                    $review->record($user, $round, $scoring->roundCorrect($level->type, $round, $byRound->get((string) $round->id) ?? []));
+                }
+            }
 
             // Certificate
             $certificateIssued = false;

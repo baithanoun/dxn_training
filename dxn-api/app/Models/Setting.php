@@ -32,6 +32,8 @@ class Setting extends Model
         'quiz_rate_limit_per_minute' => 10,
         'analytics_retention_days' => 180,
         'requires_member_id' => true,
+        'review_enabled' => true,
+        'review_session_size' => 8,
         'logo_url' => null,
         'brand_primary_color' => null,
         'brand_secondary_color' => null,

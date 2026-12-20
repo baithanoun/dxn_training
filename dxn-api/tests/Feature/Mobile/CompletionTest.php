@@ -5,8 +5,10 @@ namespace Tests\Feature\Mobile;
 use App\Models\Certificate;
 use App\Models\GameRound;
 use App\Models\Level;
+use App\Models\ReviewItem;
 use App\Models\RoundOption;
 use App\Models\Section;
+use App\Models\Setting;
 use App\Models\Skill;
 use App\Models\User;
 use App\Models\UserLevelProgress;
@@ -311,5 +313,62 @@ class CompletionTest extends TestCase
             ->where('level_id', $level->id)
             ->where('event_name', 'level_completed')
             ->count());
+    }
+
+    public function test_missed_question_enters_review_once_even_when_the_level_is_passed(): void
+    {
+        $level = $this->quizWithTwoRounds();
+        $level->update(['pass_threshold' => 50]);
+        $user = $this->trainee();
+        $answers = $this->answers($level);
+        $answers[1]['optionId'] = $this->answers($level, false)[1]['optionId'];
+
+        $this->complete($user, $level, ['answers' => $answers])->assertOk()->assertJsonPath('passed', true);
+
+        $item = ReviewItem::sole();
+        $this->assertSame([$user->id, (int) $answers[1]['roundId'], 1], [$item->user_id, $item->round_id, $item->error_count]);
+    }
+
+    public function test_replaying_correctly_before_the_due_date_keeps_the_review_item(): void
+    {
+        $level = $this->quizWithTwoRounds();
+        $user = $this->trainee();
+        $this->complete($user, $level, ['answers' => $this->answers($level, false)])->assertOk();
+        $before = ReviewItem::orderBy('id')->get()->toArray();
+
+        $this->complete($user, $level, ['answers' => $this->answers($level)])->assertOk()->assertJsonPath('passed', true);
+
+        $this->assertCount(2, $before);
+        $this->assertSame($before, ReviewItem::orderBy('id')->get()->toArray());
+    }
+
+    public function test_review_covers_order_and_match_but_not_chat(): void
+    {
+        foreach (['order_sequence' => 2, 'match_pairs' => 2, 'chat_battle' => 0] as $type => $expected) {
+            ReviewItem::query()->delete();
+            $level = $this->quizWithTwoRounds();
+            $level->update(['type' => $type]);
+            $this->complete($this->trainee(), $level, ['answers' => $this->answers($level->fresh(), false)])->assertOk();
+            $this->assertSame($expected, ReviewItem::count(), $type);
+        }
+    }
+
+    public function test_review_can_be_switched_off(): void
+    {
+        Setting::put('review_enabled', false);
+        $level = $this->quizWithTwoRounds();
+        $this->complete($this->trainee(), $level, ['answers' => $this->answers($level, false)])->assertOk();
+
+        $this->assertSame(0, ReviewItem::count());
+    }
+
+    public function test_locked_level_records_no_review(): void
+    {
+        $level = $this->quizWithTwoRounds();
+        $first = Level::create(['skill_id' => $level->skill_id, 'title' => 'First', 'type' => 'lesson', 'order_index' => 0, 'status' => 'published']);
+        $this->assertNotNull($first);
+        $this->complete($this->trainee(), $level, ['answers' => $this->answers($level, false)])->assertStatus(409);
+
+        $this->assertSame(0, ReviewItem::count());
     }
 }

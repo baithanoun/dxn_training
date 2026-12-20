@@ -36,6 +36,21 @@ class User extends Authenticatable
         return $this->hasMany(Certificate::class);
     }
 
+    /** Counts today as an active day; the caller saves. */
+    public function touchStreak(): void
+    {
+        $today = now()->toDateString();
+        $last = $this->last_activity_date?->toDateString();
+        if ($last === $today) {
+            // unchanged
+        } elseif ($last === now()->subDay()->toDateString()) {
+            $this->current_streak = $this->current_streak + 1;
+        } else {
+            $this->current_streak = 1;
+        }
+        $this->last_activity_date = $today;
+    }
+
     protected static function booted(): void
     {
         static::saving(function (User $u) {
