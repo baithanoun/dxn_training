@@ -37,6 +37,8 @@ const DEFAULTS: AppSettings = {
   quiz_rate_limit_per_minute: 10,
   analytics_retention_days: 180,
   requires_member_id: true,
+  review_enabled: true,
+  review_session_size: 8,
   logo_url: null,
   brand_primary_color: null,
   brand_secondary_color: null,
@@ -494,6 +496,34 @@ export default function SettingsPage() {
                       step="0.05"
                       value={settings.xp_replay_ratio}
                       onChange={(e) => setField("xp_replay_ratio", toNumber(e.target.value, DEFAULTS.xp_replay_ratio))}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-3 rounded-lg border p-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-medium">مراجعة الأسئلة الخاطئة</p>
+                      <p className="text-xs text-muted-foreground">يعيد على المتدرب الأسئلة التي أخطأ فيها بعد يوم، ثم 3، ثم 7، ثم 14 يوماً.</p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={settings.review_enabled}
+                      onChange={(e) => setField("review_enabled", e.target.checked)}
+                      className="w-5 h-5 shrink-0"
+                      aria-label="مراجعة الأسئلة الخاطئة"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <label htmlFor="review-session-size" className="text-sm font-medium">عدد أسئلة الجلسة (من 3 إلى 20)</label>
+                    <Input
+                      id="review-session-size"
+                      type="number"
+                      min={3}
+                      max={20}
+                      disabled={!settings.review_enabled}
+                      value={settings.review_session_size}
+                      onChange={(e) => setField("review_session_size", toNumber(e.target.value, DEFAULTS.review_session_size))}
                     />
                   </div>
                 </div>

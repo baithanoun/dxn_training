@@ -24,6 +24,8 @@ export interface AppSettings {
   quiz_rate_limit_per_minute: number
   analytics_retention_days: number
   requires_member_id: boolean
+  review_enabled: boolean
+  review_session_size: number
   logo_url: string | null
   brand_primary_color: string | null
   brand_secondary_color: string | null
