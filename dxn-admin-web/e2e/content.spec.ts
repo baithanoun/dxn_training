@@ -35,12 +35,12 @@ const QUIZ = {
   rounds: [{ id: "r1", title: null, prompt: "كم حرفاً للإخفاء؟", initialTrust: 50, orderIndex: 1, options: [option("1", "خمسة عشر", true), option("2", "ستة", false)] }],
 };
 
-async function open(page: Page, onPost?: (path: string) => { status?: number; body: unknown } | undefined) {
+async function open(page: Page, onPost?: (path: string, sent: unknown) => { status?: number; body: unknown } | undefined) {
   await page.route("**/api/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     const fulfill = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
     if (route.request().method() !== "GET") {
-      const answer = onPost?.(path);
+      const answer = onPost?.(path, route.request().postDataJSON());
       return fulfill(answer?.body ?? {}, answer?.status ?? 200);
     }
     if (path === "/api/auth/me") return fulfill({ data: ADMIN });
@@ -236,4 +236,68 @@ test("login page keeps its phone illustration", async ({ page }) => {
   await page.goto("/admin/login");
   await expect(page.getByText("أكملت 12 من 18 درساً")).toBeVisible();
   await expect(page.getByText("سيناريوهات التدريب")).toBeVisible();
+});
+
+test.describe("Moving and ordering content", () => {
+  test("drags a level above its sibling and saves the full order", async ({ page }) => {
+    const sent: unknown[] = [];
+    await open(page, (path, body) => {
+      if (path === "/api/admin/reorder") sent.push(body);
+      return undefined;
+    });
+    await tree(page).getByText("حقيبة التجويد").click();
+    await tree(page).getByText("أحكام النون").click();
+    await tree(page).getByText("الإخفاء").dragTo(tree(page).getByText("الإظهار"));
+    await expect.poll(() => sent).toEqual([{ type: "levels", parentId: "k1", ids: ["3", "1", "2"] }]);
+
+    // Dropping on another kind of item does nothing.
+    await tree(page).getByText("الإدغام").dragTo(tree(page).getByText("حقيبة المبيعات"));
+    expect(sent).toHaveLength(1);
+  });
+
+  test("drags a card by its grip without losing its text", async ({ page }) => {
+    await openLevel(page, "الإدغام");
+    await details(page).getByTitle("اسحب لتغيير الترتيب").nth(1).dragTo(details(page).getByPlaceholder("المحتوى").first());
+    await expect(details(page).getByPlaceholder("عنوان البطاقة").first()).toHaveValue("البطاقة الثانية");
+    await expect(details(page).getByPlaceholder("عنوان البطاقة").nth(1)).toHaveValue("البطاقة الأولى");
+  });
+
+  test("imports a file, opens the new section and lists dropped media", async ({ page }) => {
+    const sent: unknown[] = [];
+    await open(page, (path, body) => {
+      sent.push([path, body]);
+      return { status: 201, body: { sectionId: "s2", title: "حقيبة المبيعات", skippedMedia: [{ card: "بطاقة", url: "https://x.test/a.png" }] } };
+    });
+    const file = (text: string) => ({ name: "bag.json", mimeType: "application/json", buffer: Buffer.from(text) });
+    await page.getByLabel("ملف الحقيبة").setInputFiles(file("not json"));
+    await expect(page.getByRole("alert").getByText("الملف ليس ملف حقيبة صالحاً.")).toBeVisible();
+    expect(sent).toEqual([]);
+
+    await page.getByLabel("ملف الحقيبة").setInputFiles(file('{"formatVersion":1}'));
+    await expect(details(page).getByRole("alert")).toContainText("https://x.test/a.png");
+    await expect(details(page).getByRole("button", { name: "تصدير" })).toBeVisible();
+    expect(sent).toEqual([["/api/admin/sections/import", { formatVersion: 1 }]]);
+  });
+
+  test("adds a template, exports a section and copies a skill", async ({ page }) => {
+    const posts: string[] = [];
+    await open(page, (path) => {
+      posts.push(path);
+      return { status: 201, body: path.includes("templates") ? { sectionId: "s1", title: "", skippedMedia: [] } : { id: "k1" } };
+    });
+    await page.route("**/api/admin/templates", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify([{ id: "starter", title: "قالب البداية", description: "", levels: 3 }]) }));
+    await page.route("**/api/admin/sections/s1/export", (route) => route.fulfill({ contentType: "application/json", body: '{"formatVersion":1}' }));
+
+    await page.getByRole("button", { name: "من قالب" }).click();
+    await page.getByRole("dialog", { name: "القوالب الجاهزة" }).getByRole("button", { name: "إضافة" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    const download = page.waitForEvent("download");
+    await details(page).getByRole("button", { name: "تصدير" }).click();
+    expect((await download).suggestedFilename()).toBe("حقيبة التجويد.json");
+
+    await tree(page).getByText("أحكام النون").click();
+    await details(page).getByRole("button", { name: "نسخ", exact: true }).click();
+    await expect.poll(() => posts).toEqual(["/api/admin/templates/starter/use", "/api/admin/skills/k1/duplicate"]);
+  });
 });

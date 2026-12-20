@@ -17,6 +17,8 @@ import {
   Unlock,
   Trash2,
   Copy,
+  Download,
+  GripVertical,
   Edit3,
   Eye,
   ImagePlus,
@@ -34,7 +36,9 @@ import { toast } from "@/components/Toaster"
 import { cn } from "@/lib/utils"
 import { api, ApiError } from "@/lib/api"
 import { LevelQuestions, questionProblems, questionsFromRounds, roundsPayload, type Question } from "@/components/LevelQuestions"
+import { AddFromFile, type ImportResult } from "@/components/AddFromFile"
 import { LevelPreview } from "@/components/LevelPreview"
+import { moveItem, useDragOrder } from "@/lib/useDragOrder"
 import { filterTree, isEmptyLevel, type ContentFilter } from "@/lib/contentFilter"
 import type { CardMediaType, CardRow, ContentStatus, Level, LevelDetail, LevelType, Section, Skill } from "@/lib/types"
 
@@ -169,13 +173,13 @@ export default function Content() {
   }, [load])
 
   // Runs a mutation, shows API errors in the banner, then refetches the tree (store/update responses lack counts).
-  const run = async (fn: () => Promise<unknown>) => {
+  const run = async (fn: () => Promise<unknown>, done = "✔ تم الحفظ") => {
     setErr(null)
     setBusy(true)
     try {
       await fn()
       await load()
-      toast("✔ تم الحفظ")
+      toast(done)
       return true
     } catch (e) {
       setErr(errMessage(e))
@@ -213,10 +217,38 @@ export default function Content() {
     setCreating(null)
     setEditing(false)
     setPublishResult(null)
+    setSkippedMedia([])
   }
 
   // The open section, or the open skill inside it.
   const activeItem = activeSkill ?? activeSection
+  const drag = useDragOrder(busy || filtering)
+  const [skippedMedia, setSkippedMedia] = useState<ImportResult["skippedMedia"]>([])
+
+  const addFromFile = async (create: () => Promise<ImportResult>) => {
+    let result: ImportResult | null = null
+    const ok = await run(async () => {
+      result = await create()
+    })
+    if (ok && result) {
+      const { sectionId, skippedMedia } = result as ImportResult
+      select(sectionId, null, null)
+      setExpanded((p) => ({ ...p, [sectionId]: true }))
+      setSkippedMedia(skippedMedia)
+    }
+    return ok
+  }
+
+  const exportSection = (section: Section) =>
+    run(async () => {
+      const url = URL.createObjectURL(new Blob([JSON.stringify(await api(`/api/admin/sections/${section.id}/export`), null, 2)], { type: "application/json" }))
+      const link = document.createElement("a")
+      link.href = url
+      link.download = `${section.title}.json`
+      link.click()
+      URL.revokeObjectURL(url)
+    }, "✔ تم تصدير الحقيبة")
+
   const activePath = activeSkill ? `/api/admin/skills/${activeSkill.id}` : `/api/admin/sections/${activeSection?.id}`
   const publishActive = () =>
     void run(async () => setPublishResult(await api<PublishResult>(`${activePath}/publish`, { method: "POST" })))
@@ -245,7 +277,8 @@ export default function Content() {
           <h1 className="text-2xl font-bold text-brand-plum-500">المحتوى التدريبي</h1>
           <p className="text-muted-foreground">إدارة الأقسام المبنية على الحقائب التدريبية والشهادات</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <AddFromFile busy={busy} onAdd={addFromFile} />
           <Button className="gap-2" onClick={() => startCreate({ kind: "section" })}>
             <Plus size={16} />
             إضافة قسم
@@ -314,8 +347,11 @@ export default function Content() {
                   return (
                     <div key={section.id}>
                       <div
+                        {...drag.handle("sections", si)}
+                        {...drag.target("sections", si, (from, to) => void reorder("sections", moveItem(sections, from, to).map((s) => s.id)))}
                         className={cn(
                           "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer",
+                          drag.isOver("sections", si) && "ring-2 ring-brand-plum-500",
                           selectedSection === section.id && !selectedSkill && !selectedLevel && !creating
                             ? "bg-brand-plum-500/10 text-brand-plum-500"
                             : "text-gray-700 hover:bg-gray-50"
@@ -379,8 +415,11 @@ export default function Content() {
                                     select(section.id, skill.id, null)
                                     toggle(skill.id)
                                   }}
+                                  {...drag.handle(`skills:${section.id}`, ki)}
+                                  {...drag.target(`skills:${section.id}`, ki, (from, to) => void reorder("skills", moveItem(skills, from, to).map((s) => s.id), section.id))}
                                   className={cn(
                                     "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer",
+                                    drag.isOver(`skills:${section.id}`, ki) && "ring-2 ring-brand-plum-500",
                                     selectedSkill === skill.id && !selectedLevel && !creating
                                       ? "bg-brand-rose-600/10 text-brand-rose-600"
                                       : "text-gray-600 hover:bg-gray-50"
@@ -404,8 +443,11 @@ export default function Content() {
                                           onClick={() => {
                                             select(section.id, skill.id, level.id)
                                           }}
+                                          {...drag.handle(`levels:${skill.id}`, li)}
+                                          {...drag.target(`levels:${skill.id}`, li, (from, to) => void reorder("levels", moveItem(levels, from, to).map((l) => l.id), skill.id))}
                                           className={cn(
                                             "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors cursor-pointer",
+                                            drag.isOver(`levels:${skill.id}`, li) && "ring-2 ring-brand-plum-500",
                                             selectedLevel === level.id ? "bg-gray-100 text-brand-plum-500 font-medium" : "text-gray-500 hover:bg-gray-50"
                                           )}
                                         >
@@ -510,6 +552,22 @@ export default function Content() {
                       <Edit3 size={16} />
                       تعديل
                     </Button>
+                    {activeSkill ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-2"
+                        disabled={busy}
+                        title="نسخة مسودة من المهارة بكل مستوياتها"
+                        onClick={() => void run(async () => select(selectedSection, (await api<{ id: string }>(`/api/admin/skills/${activeSkill.id}/duplicate`, { method: "POST" })).id, null), "✔ تم نسخ المهارة")}
+                      >
+                        <Copy size={16} /> نسخ
+                      </Button>
+                    ) : (
+                      <Button variant="outline" size="sm" className="gap-2" disabled={busy} title="ملف يمكن استيراده في جهة أخرى" onClick={() => void exportSection(activeSection!)}>
+                        <Download size={16} /> تصدير
+                      </Button>
+                    )}
                     <Button
                       variant="outline"
                       size="sm"
@@ -530,6 +588,16 @@ export default function Content() {
             </CardHeader>
 
             <CardContent className="flex-1 p-6 overflow-y-auto">
+              {skippedMedia.length > 0 && (
+                <div role="alert" className="mb-4 space-y-1 rounded-lg bg-semantic-warning/10 px-4 py-3 text-sm text-semantic-warning">
+                  <p>⚠ لم تُستورد هذه الوسائط لأنها ليست على هذا الخادم ولا من يوتيوب. ارفعها من جديد:</p>
+                  <ul className="list-inside list-disc">
+                    {skippedMedia.map((m, i) => (
+                      <li key={i} className="break-all">{m.card}: <bdi dir="ltr">{m.url}</bdi></li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {publishResult && activeSection && (
                 <div role="status" className="mb-4 space-y-2 rounded-lg bg-game-leaf-text/10 px-4 py-3 text-sm">
                   <p className="font-medium text-game-leaf-text">✔ تم النشر. <span>مستويات نُشرت الآن: {publishResult.publishedLevels}</span></p>
@@ -1079,6 +1147,7 @@ function LevelPanel({
   const [questions, setQuestions] = useState<Question[]>([])
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
+  const drag = useDragOrder()
   // Feedback next to the buttons: the old banners sat at the top of the panel, out of view.
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
@@ -1366,8 +1435,16 @@ function LevelPanel({
             <div className="p-4 border border-dashed border-gray-300 rounded-lg text-center text-muted-foreground">لا توجد بطاقات</div>
           )}
           {cards.map((c, i) => (
-            <div key={c.key} className="border rounded-lg p-3 space-y-2">
+            <div
+              key={c.key}
+              {...drag.target("cards", i, (from, to) => setCards((cs) => moveItem(cs, from, to)))}
+              className={cn("border rounded-lg p-3 space-y-2", drag.isOver("cards", i) && "ring-2 ring-brand-plum-500")}
+            >
               <div className="flex items-center gap-2">
+                {/* Only the grip drags: a draggable card would break selecting text in its fields. */}
+                <span {...drag.handle("cards", i)} title="اسحب لتغيير الترتيب" className="cursor-grab text-muted-foreground">
+                  <GripVertical size={16} />
+                </span>
                 <span className="text-xs text-muted-foreground">#{i + 1}</span>
                 <Input placeholder="عنوان البطاقة" value={c.title} onChange={(e) => setCard(i, { title: e.target.value })} />
                 <Arrows i={i} n={cards.length} onMove={(d) => setCards((cs) => move(cs, i, d))} />
