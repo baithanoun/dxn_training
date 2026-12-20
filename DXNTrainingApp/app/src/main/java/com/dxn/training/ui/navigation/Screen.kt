@@ -23,6 +23,7 @@ sealed class Screen(val route: String) {
     data object OrderSequence : Screen("order/{levelId}") {
         fun createRoute(levelId: String) = "order/$levelId"
     }
+    data object Review : Screen("review")
     data object Completion : Screen("completion/{levelId}") {
         fun createRoute(levelId: String) = "completion/$levelId"
     }

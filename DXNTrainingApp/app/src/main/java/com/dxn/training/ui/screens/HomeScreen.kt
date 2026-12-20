@@ -34,13 +34,16 @@ import com.dxn.training.ui.components.ScreenHeader
 import com.dxn.training.ui.theme.*
 import com.dxn.training.ui.text.daysLabel
 import com.dxn.training.ui.text.g
+import com.dxn.training.ui.text.questionsLabel
 import com.dxn.training.ui.viewmodel.HomeViewModel
 import com.dxn.training.ui.viewmodel.skillProgress
 
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
-    onLevelClick: (String) -> Unit
+    onLevelClick: (String) -> Unit,
+    dueReviews: Int = 0,
+    onStartReview: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -85,6 +88,15 @@ fun HomeScreen(
         }
 
         DailyProgressCard(uiState)
+
+        if (dueReviews > 0 && !uiState.offlineFallback) {
+            DxCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Text("لديك ${questionsLabel(dueReviews)} للمراجعة", style = MaterialTheme.typography.titleMedium, color = BrandPlum700)
+                Text("أسئلة أخطأت فيها سابقاً. راجعها لتثبت في ذاكرتك.", style = MaterialTheme.typography.bodyMedium, color = TextMuted)
+                Spacer(modifier = Modifier.height(12.dp))
+                DxButton(text = g("ابدأ المراجعة", "ابدئي المراجعة"), onClick = onStartReview)
+            }
+        }
 
         Text(
             text = "مسار التدريب",

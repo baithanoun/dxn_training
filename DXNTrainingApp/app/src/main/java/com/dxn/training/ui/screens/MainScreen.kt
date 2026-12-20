@@ -36,6 +36,8 @@ fun MainScreen(
     onAdminClick: () -> Unit,
     onCertificateClick: (String) -> Unit,
     onLogout: () -> Unit,
+    dueReviews: Int = 0,
+    onStartReview: () -> Unit = {},
     isLeader: Boolean = false,
     navController: NavHostController
 ) {
@@ -100,6 +102,8 @@ fun MainScreen(
             when (tabs.getOrNull(selectedTab)) {
                 MainTab.HOME -> HomeScreen(
                     viewModel = homeViewModel,
+                    dueReviews = dueReviews,
+                    onStartReview = onStartReview,
                     onLevelClick = onLevelClick
                 )
                 MainTab.LEARN -> LearnScreen(

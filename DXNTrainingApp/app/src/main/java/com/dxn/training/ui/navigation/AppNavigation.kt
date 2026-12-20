@@ -165,6 +165,7 @@ fun AppNavigation(
     val teamMeetingViewModel: TeamMeetingViewModel = viewModel()
     val chatViewModel: ChatViewModel = viewModel()
     val teamChatViewModel: TeamChatViewModel = viewModel()
+    val reviewViewModel: ReviewViewModel = viewModel()
     val profileViewModel: ProfileViewModel = viewModel(
         factory = ProfileViewModelFactory(userRepository, sessionStore)
     )
@@ -180,6 +181,7 @@ fun AppNavigation(
     LaunchedEffect(session?.userId) {
         if (shouldClearPendingLeaderDxnId(previousSessionUserId, session?.userId)) {
             onLeaderDxnIdConsumed()
+            reviewViewModel.clear()
         }
         previousSessionUserId = session?.userId
     }
@@ -292,8 +294,23 @@ fun AppNavigation(
                 )
             }
 
+            composable(Screen.Review.route) {
+                ReviewScreen(
+                    viewModel = reviewViewModel,
+                    onDone = {
+                        homeViewModel.refresh() // the review may have extended the streak
+                        navController.popBackStack()
+                    }
+                )
+            }
+
             composable(Screen.Main.route) {
+                val dueReviews by reviewViewModel.dueCount.collectAsState()
+                // Runs again each time the user returns here from a level or a review.
+                LaunchedEffect(session?.userId) { if (session != null) reviewViewModel.refreshDue() }
                 MainScreen(
+                    dueReviews = dueReviews,
+                    onStartReview = { navController.navigate(Screen.Review.route) { launchSingleTop = true } },
                     homeViewModel = homeViewModel,
                     teamViewModel = teamViewModel,
                     profileViewModel = profileViewModel,
