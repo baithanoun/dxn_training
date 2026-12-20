@@ -621,7 +621,7 @@ export default function Content() {
                 <LevelPanel
                   key={selectedLevel}
                   onDirtyChange={(d) => (levelDirty.current = d)}
-                  onSaved={() => void load()}
+                  onSaved={load}
                   onDuplicate={() =>
                     void run(async () => {
                       const copy = await api<{ id: string }>(`/api/admin/levels/${selectedLevel}/duplicate`, { method: "POST" })
@@ -1061,7 +1061,7 @@ function LevelPanel({
   actionsSlot,
 }: {
   actionsSlot: HTMLElement | null
-  onSaved?: () => void
+  onSaved?: () => Promise<void>
   onDirtyChange?: (dirty: boolean) => void
   onDuplicate?: () => void
   id: string
@@ -1226,7 +1226,7 @@ function LevelPanel({
       if (publishing) await api(`/api/admin/levels/${id}`, { method: "PUT", json: { status: "published" } })
       apply(await api<LevelDetail>(`/api/admin/levels/${id}`))
       setSaveProgress('done')
-      onSaved?.()
+      await onSaved?.()
     } catch (e) {
       setSaveProgress('error')
       throw e
@@ -1255,7 +1255,8 @@ function LevelPanel({
     justApplied.current = !dirty
     setDetail({ ...detail, status: "draft" })
     setF((prev) => ({ ...prev, status: "draft" }))
-    onSaved?.()
+    // Wait for the tree, so "done" never shows next to the old status.
+    await onSaved?.()
   }
 
 

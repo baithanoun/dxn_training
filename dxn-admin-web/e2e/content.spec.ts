@@ -175,11 +175,15 @@ test("a draft level is published with one button and the tree follows", async ({
       if (body.status) status = body.status;
     }
     const body = path.endsWith("/tree") ? tree2() : { ...DETAIL, status };
+    // A slow refresh: "done" must not appear before the tree is up to date.
+    if (path.endsWith("/tree")) await new Promise((resolve) => setTimeout(resolve, 600));
     await route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
   });
 
   await details(page).getByRole("button", { name: "نشر", exact: true }).click();
 
+  await expect(page.getByText("تم نشر المستوى").first()).toBeVisible();
+  expect(await tree(page).getByText("الإدغام").locator("..").textContent()).toContain("منشور");
   await expect(details(page).getByText("✔ المستوى منشور ويظهر للمتدربين.")).toBeVisible();
   // The content is saved before publishing, because the server checks it.
   expect(puts.map((p) => [p.path, p.body.status])).toEqual([
