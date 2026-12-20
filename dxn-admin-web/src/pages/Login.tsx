@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import {
-  BatteryFull,
   BookOpen,
   CheckSquare,
   Flame,
@@ -11,13 +10,12 @@ import {
   Mail,
   MessageSquare,
   Play,
-  Signal,
   Trophy,
   User,
-  Wifi,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { api } from "@/lib/api";
+import { PhoneFrame } from "@/components/PhoneFrame";
 
 const LOGO_URL = `${import.meta.env.BASE_URL}brand/logo.png`;
 
@@ -28,24 +26,8 @@ const inputClass =
 
 function PhoneMockup({ logoSrc }: { logoSrc: string }) {
   return (
-    <div
-      dir="rtl"
-      aria-hidden="true"
-      className="relative h-[540px] w-[270px] rounded-[2.75rem] border-[6px] border-black bg-black p-1.5 shadow-2xl"
-    >
-      <div className="absolute inset-x-0 top-0 z-20 mx-auto h-6 w-28 rounded-b-2xl bg-black" />
-
-      <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[2.3rem] bg-brand-ivory text-right">
-        {/* Status bar */}
-        <div className="flex h-9 items-center justify-between bg-white px-6 pt-2 text-[10px] font-bold text-brand-text">
-          <span>9:41</span>
-          <div className="flex items-center gap-1">
-            <Signal size={12} />
-            <Wifi size={12} />
-            <BatteryFull size={14} />
-          </div>
-        </div>
-
+    <div aria-hidden="true">
+      <PhoneFrame>
         {/* Gamification bar */}
         <div className="flex items-center justify-between bg-white px-4 py-2 text-xs font-bold">
           <span className="flex items-center gap-1 text-game-xp-text">
@@ -123,7 +105,7 @@ function PhoneMockup({ logoSrc }: { logoSrc: string }) {
             حسابي
           </span>
         </div>
-      </div>
+      </PhoneFrame>
     </div>
   );
 }

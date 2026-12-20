@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import { Link } from "react-router-dom"
 import {
   ChevronDown,
@@ -17,6 +18,7 @@ import {
   Trash2,
   Copy,
   Edit3,
+  Eye,
   ImagePlus,
   Video,
   Music,
@@ -32,8 +34,9 @@ import { toast } from "@/components/Toaster"
 import { cn } from "@/lib/utils"
 import { api, ApiError } from "@/lib/api"
 import { LevelQuestions, questionProblems, questionsFromRounds, roundsPayload, type Question } from "@/components/LevelQuestions"
+import { LevelPreview } from "@/components/LevelPreview"
 import { filterTree, isEmptyLevel, type ContentFilter } from "@/lib/contentFilter"
-import type { CardMediaType, ContentStatus, LevelDetail, LevelType, Section, Skill } from "@/lib/types"
+import type { CardMediaType, CardRow, ContentStatus, LevelDetail, LevelType, Section, Skill } from "@/lib/types"
 
 const typeIcons: Record<LevelType, React.ElementType> = {
   lesson: BookOpen,
@@ -936,11 +939,6 @@ function SkillView({ skill, onPick, onAddLevel }: { skill: Skill; onPick: (id: s
   )
 }
 
-interface CardMediaRow {
-  type: CardMediaType
-  url: string
-}
-
 /** Extension decides the media type (browsers report empty/zip types for some files). */
 const EXT_MEDIA_TYPE: Record<string, CardMediaType> = {
   jpg: "image", jpeg: "image", png: "image", gif: "image", webp: "image", avif: "image",
@@ -1032,13 +1030,6 @@ function YouTubeAddRow({ onAdd }: { onAdd: (url: string) => void }) {
   )
 }
 
-interface CardRow {
-  key: number
-  title: string
-  body: string
-  tip: string
-  media: CardMediaRow[]
-}
 let cardKey = 0
 
 function LevelPanel({
@@ -1067,6 +1058,7 @@ function LevelPanel({
   const [uploadErr, setUploadErr] = useState<string | null>(null)
   const [questions, setQuestions] = useState<Question[]>([])
   const [showAdvanced, setShowAdvanced] = useState(false)
+  const [showPreview, setShowPreview] = useState(false)
   // Feedback next to the buttons: the old banners sat at the top of the panel, out of view.
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
@@ -1130,6 +1122,13 @@ function LevelPanel({
     window.addEventListener("beforeunload", warn)
     return () => window.removeEventListener("beforeunload", warn)
   }, [dirty, onDirtyChange])
+
+  useEffect(() => {
+    if (!showPreview) return
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setShowPreview(false)
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [showPreview])
 
   if (!detail)
     return loadErr ? (
@@ -1437,6 +1436,9 @@ function LevelPanel({
           <Button variant="outline" className="gap-2 text-semantic-error" disabled={busy} onClick={() => void remove(`/api/admin/levels/${id}`, "المستوى", onDeleted)}>
             <Trash2 size={16} /> حذف المستوى
           </Button>
+          <Button variant="outline" className="gap-2" aria-expanded={showPreview} onClick={() => setShowPreview((v) => !v)}>
+            <Eye size={16} /> معاينة
+          </Button>
           {onDuplicate && (
             <Button variant="outline" className="gap-2" disabled={busy || saving} title="إنشاء نسخة مسودة من هذا المستوى بمحتواه" onClick={onDuplicate}>
               <Copy size={16} /> نسخ المستوى
@@ -1487,6 +1489,16 @@ function LevelPanel({
           <span className="text-muted-foreground">لديك تعديلات غير محفوظة</span>
         ) : null}
       </div>
+      {/* Wide screens: beside the editor, so typing updates it live. Phones: full screen. In a portal to sit above the menu. */}
+      {showPreview && createPortal(
+        <div role="dialog" aria-label="معاينة المستوى" className="fixed inset-0 z-50 flex flex-col items-center gap-3 overflow-y-auto bg-white p-4 shadow-2xl lg:left-auto lg:w-[340px]">
+          <Button variant="outline" size="sm" className="gap-1 self-end" onClick={() => setShowPreview(false)}>
+            <X size={14} /> إغلاق المعاينة
+          </Button>
+          <LevelPreview type={f.type} title={f.title} cards={cards} questions={f.type === detail.type ? questions : []} />
+        </div>,
+        document.body,
+      )}
     </div>
   )
 }

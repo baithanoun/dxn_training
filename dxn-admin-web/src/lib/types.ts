@@ -102,6 +102,20 @@ export interface Section {
 
 export type CardMediaType = "image" | "video" | "audio" | "pdf" | "word" | "youtube"
 
+/** A media item and a lesson card while they are being edited (no server ids). */
+export interface CardMediaRow {
+  type: CardMediaType
+  url: string
+}
+
+export interface CardRow {
+  key: number
+  title: string
+  body: string
+  tip: string
+  media: CardMediaRow[]
+}
+
 export interface CardMediaItem {
   id: string
   type: CardMediaType

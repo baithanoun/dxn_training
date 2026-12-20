@@ -125,3 +125,46 @@ test.describe("Content tree", () => {
     await expect(details(page).getByPlaceholder("عنوان البطاقة").first()).toHaveValue("عنوان لم يُحفظ");
   });
 });
+
+async function openLevel(page: Page, title: string) {
+  await open(page);
+  await tree(page).getByText("حقيبة التجويد").click();
+  await tree(page).getByText("أحكام النون").click();
+  await tree(page).getByText(title).click();
+}
+
+test.describe("Level preview", () => {
+  test("shows unsaved card text and moves between cards", async ({ page }) => {
+    await openLevel(page, "الإدغام");
+    await details(page).getByPlaceholder("عنوان البطاقة").first().fill("عنوان لم يُحفظ");
+    await details(page).getByRole("button", { name: "معاينة" }).click();
+
+    const preview = page.getByRole("dialog", { name: "معاينة المستوى" });
+    await expect(preview.getByText("عنوان لم يُحفظ")).toBeVisible();
+    await expect(preview.getByText("معاينة تقريبية. الشكل النهائي في التطبيق.")).toBeVisible();
+    await preview.getByRole("button", { name: "التالي" }).click();
+    await expect(preview.getByText("البطاقة الثانية")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(preview).toHaveCount(0);
+  });
+
+  test("hides the right answer until the answer is checked", async ({ page }) => {
+    await openLevel(page, "الإخفاء");
+    await details(page).getByRole("button", { name: "معاينة" }).click();
+
+    const preview = page.getByRole("dialog", { name: "معاينة المستوى" });
+    await expect(preview.getByText("كم حرفاً للإخفاء؟")).toBeVisible();
+    await expect(preview.getByText("✔")).toHaveCount(0);
+    await preview.getByRole("button", { name: "ستة" }).click();
+    await expect(preview.getByText("✔")).toHaveCount(0);
+    await preview.getByRole("button", { name: "تحقق" }).click();
+    await expect(preview.getByRole("button", { name: "خمسة عشر ✔" })).toBeVisible();
+    await expect(preview.getByText("راجع الدرس")).toBeVisible();
+  });
+});
+
+test("login page keeps its phone illustration", async ({ page }) => {
+  await page.goto("/admin/login");
+  await expect(page.getByText("أكملت 12 من 18 درساً")).toBeVisible();
+  await expect(page.getByText("سيناريوهات التدريب")).toBeVisible();
+});
