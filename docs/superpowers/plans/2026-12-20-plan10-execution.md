@@ -56,13 +56,13 @@
 - Modify: `dxn-api/app/Http/Controllers/AccountController.php`
 - Test: `dxn-api/tests/Feature/AccountDeletionTest.php`
 
-- [ ] **Step 1: اختبار فاشل** `test_deleting_account_removes_its_conversations_and_messages`
+- [x] **Step 1: اختبار فاشل** `test_deleting_account_removes_its_conversations_and_messages`
   - قائد وعضوه، محادثة بينهما فيها رسالة من كل طرف، ومحادثة أخرى للقائد مع عضو ثانٍ.
   - بعد حذف العضو الأول (204): ‏`TeamConversation::count() === 1`، و`TeamMessage::count()` يساوي عدد رسائل المحادثة الثانية فقط.
-- [ ] **Step 2:** `php artisan test --filter=AccountDeletionTest` ← يفشل: رسائل الطرف الآخر باقية.
-- [ ] **Step 3:** استبدال سطر `team_messages` بحذف المحادثات التي يكون المستخدم أحد طرفيها (`participant_a_id` أو `participant_b_id`، مع تجميع الشرطين). الرسائل تُحذف بـ cascade.
-- [ ] **Step 4:** الأمر نفسه ← ينجح.
-- [ ] **Step 5:** commit: `fix(api): delete conversations instead of a dropped column on account deletion`
+- [x] **Step 2:** `php artisan test --filter=AccountDeletionTest` ← يفشل: رسائل الطرف الآخر باقية.
+- [x] **Step 3:** استبدال سطر `team_messages` بحذف المحادثات التي يكون المستخدم أحد طرفيها (`participant_a_id` أو `participant_b_id`، مع تجميع الشرطين). الرسائل تُحذف بـ cascade.
+- [x] **Step 4:** الأمر نفسه ← ينجح.
+- [x] **Step 5:** commit: `fix(api): delete conversations instead of a dropped column on account deletion`
 
 ### Task أ2: إعادة CI إلى الأخضر
 
@@ -73,33 +73,33 @@
 - Modify: `dxn-admin-web/e2e/tenant-branding.spec.ts:69,86`، `dxn-admin-web/e2e/tenants.spec.ts:180`
 - Modify: `dxn-api/tests/Feature/SecurityHeadersTest.php`
 
-- [ ] **Step 1:** `cd dxn-api && vendor/bin/pint && php artisan test` ← لا تغيّر في عدد الناجح. commit: `style(api): apply pint`
-- [ ] **Step 2:** إضافة `{ exact: true }` إلى `getByText` في المواضع الثلاثة.
-- [ ] **Step 3:** `npx playwright test` ← ‏`9 passed`. (إن كان المنفذ 5173 محجوزاً على Windows: خادم على منفذ آخر و`E2E_BASE_URL`.)
-- [ ] **Step 4:** في `test_admin_spa_has_csp`: إنشاء `public/admin/index.html` مؤقت إن لم يوجد، وحذفه في `finally` فقط إن أنشأه الاختبار.
-- [ ] **Step 5:** إعادة تسمية `public/admin` مؤقتاً ثم `php artisan test` ← كل الاختبارات تنجح؛ ثم إعادته.
-- [ ] **Step 6:** commit: `test: make CI assertions unambiguous and independent of a built SPA`
+- [x] **Step 1:** `cd dxn-api && vendor/bin/pint && php artisan test` ← لا تغيّر في عدد الناجح. commit: `style(api): apply pint`
+- [x] **Step 2:** إضافة `{ exact: true }` إلى `getByText` في المواضع الثلاثة.
+- [x] **Step 3:** `npx playwright test` ← ‏`9 passed`. (إن كان المنفذ 5173 محجوزاً على Windows: خادم على منفذ آخر و`E2E_BASE_URL`.)
+- [x] **Step 4:** في `test_admin_spa_has_csp`: إنشاء `public/admin/index.html` مؤقت إن لم يوجد، وحذفه في `finally` فقط إن أنشأه الاختبار.
+- [x] **Step 5:** إعادة تسمية `public/admin` مؤقتاً ثم `php artisan test` ← كل الاختبارات تنجح؛ ثم إعادته.
+- [x] **Step 6:** commit: `test: make CI assertions unambiguous and independent of a built SPA`
 
 ### Task أ3: CI على MySQL
 
 **Files:**
 - Modify: `.github/workflows/ci.yml` (وظيفة جديدة `api-mysql`)
 
-- [ ] **Step 1:** وظيفة بخدمة `mysql:8.4` وقاعدتين، وامتداد `pdo_mysql`، و`actions/checkout` مع `fetch-depth: 0`:
+- [x] **Step 1:** وظيفة بخدمة `mysql:8.4` وقاعدتين، وامتداد `pdo_mysql`، و`actions/checkout` مع `fetch-depth: 0`:
   1. **الترقية:** `git worktree` لكود `origin/main` (وعند push على `main` نفسه: `HEAD^1`)، ثم `migrate --force` به على القاعدة الأولى، ثم `migrate --force` بكود الفرع عليها.
   2. **الاختبارات:** `php artisan test` بمتغيرات `DB_CONNECTION=mysql` وبيانات القاعدة الثانية. متغيرات البيئة تغلب قيم `phpunit.xml` لأنها بلا `force`.
-- [ ] **Step 2:** تشغيل الاختبارات محلياً على MySQL 8.4 مؤقت بالمتغيرات نفسها. كل فشل جديد هنا عطل محتمل في الإنتاج: يُصلح في commit مستقل مع اختباره.
-- [ ] **Step 3: إثبات أن الوظيفة تكشف:** تراجع محلي عن أ1 ← يفشل `AccountDeletionTest` بخطأ 1054 على MySQL؛ ثم إعادته.
-- [ ] **Step 4:** commit: `ci: run migrations and the suite on MySQL 8.4`
+- [x] **Step 2:** تشغيل الاختبارات محلياً على MySQL 8.4 مؤقت بالمتغيرات نفسها. كل فشل جديد هنا عطل محتمل في الإنتاج: يُصلح في commit مستقل مع اختباره.
+- [x] **Step 3: إثبات أن الوظيفة تكشف:** تراجع محلي عن أ1 ← يفشل `AccountDeletionTest` بخطأ 1054 على MySQL؛ ثم إعادته.
+- [x] **Step 4:** commit: `ci: run migrations and the suite on MySQL 8.4`
 
 ### Task أ4: منع نسخ التوكن احتياطياً
 
 **Files:**
 - Modify: `DXNTrainingApp/app/src/main/AndroidManifest.xml:10`
 
-- [ ] **Step 1:** `android:allowBackup="false"`. الأثر: بعد نقل الهاتف يسجّل المستخدم دخوله من جديد؛ التقدم محفوظ على الخادم.
-- [ ] **Step 2:** `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug` ← ‏`BUILD SUCCESSFUL`
-- [ ] **Step 3:** commit: `fix(android): keep the session token out of cloud backups`
+- [x] **Step 1:** `android:allowBackup="false"`. الأثر: بعد نقل الهاتف يسجّل المستخدم دخوله من جديد؛ التقدم محفوظ على الخادم.
+- [x] **Step 2:** `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug` ← ‏`BUILD SUCCESSFUL`
+- [x] **Step 3:** commit: `fix(android): keep the session token out of cloud backups`
 
 ### Task أ5: حفظ الأسئلة بمعرّفات ثابتة
 
@@ -112,22 +112,22 @@
 **Interfaces:**
 - Produces: ‏`PUT /api/admin/levels/{id}/rounds` يقبل `rounds.*.id` و`rounds.*.options.*.id` (نص، اختياري). المعرّف المُرسَل يبقى كما هو بعد الحفظ.
 
-- [ ] **Step 1: اختبارات فاشلة**
+- [x] **Step 1: اختبارات فاشلة**
   - `test_saving_with_ids_keeps_round_and_option_ids`: تعديل نص سؤال وخيار ← المعرّفان لا يتغيران والنص يتغير.
   - `test_omitted_round_is_deleted_and_new_one_created`: إرسال الأول بمعرّفه مع سؤال جديد ← الأول باقٍ، والثاني القديم محذوف، والعدد 2.
   - `test_round_id_of_another_level_is_rejected`: ← 422 على `rounds.0.id`، وسؤال المستوى الآخر لم يتغير.
   - `test_option_id_of_another_round_is_rejected` و`test_duplicate_round_id_is_rejected` ← 422.
   - `test_payload_without_ids_still_replaces_everything` (Review Focus 2): ← 200، والعدد يساوي المُرسَل.
   - `test_reordering_options_by_id_updates_order_index`.
-- [ ] **Step 2:** `php artisan test --filter=RoundsTest` ← الجديدة تفشل.
-- [ ] **Step 3:** القواعد: `rounds.*.id` نص اختياري و`distinct`؛ فحص الملكية في `after()` الموجود.
-- [ ] **Step 4:** الحفظ داخل transaction واحدة: حذف ما غاب، ثم تحديث أو إنشاء، و`order_index` = الموضع + 1.
-- [ ] **Step 5:** `php artisan test --filter=RoundsTest` ← ينجح.
-- [ ] **Step 6:** في الواجهة:
+- [x] **Step 2:** `php artisan test --filter=RoundsTest` ← الجديدة تفشل.
+- [x] **Step 3:** القواعد: `rounds.*.id` نص اختياري و`distinct`؛ فحص الملكية في `after()` الموجود.
+- [x] **Step 4:** الحفظ داخل transaction واحدة: حذف ما غاب، ثم تحديث أو إنشاء، و`order_index` = الموضع + 1.
+- [x] **Step 5:** `php artisan test --filter=RoundsTest` ← ينجح.
+- [x] **Step 6:** في الواجهة:
   - `Question.id?: string` و`QOption.id?: string`، تُملأ في `questionsFromRounds` وتُرسل في `roundsPayload` إن وُجدت.
   - `toApiRound(r, serverIds: Set<string>)` في `ScenarioBuilder`: يرسل المعرّف فقط إن جاء من المستوى المحمَّل. المعرّفات المحلية (`r…`، `o…`) والمستوردة من ملف لا تُرسل. بعد الحفظ تُحدَّث المجموعة من رد الخادم.
-- [ ] **Step 7:** `npm run build && npm run lint` ← بلا أخطاء. ثم في المتصفح: حفظ اختبار مرتين والتأكد من ثبات `id` في طلبات الشبكة؛ واستيراد ملف من مستوى آخر ثم الحفظ ← نجاح (Review Focus 5).
-- [ ] **Step 8:** commit: `fix(api): keep round and option ids when a level is saved`
+- [x] **Step 7:** `npm run build && npm run lint` ← بلا أخطاء. ثم في المتصفح: حفظ اختبار مرتين والتأكد من ثبات `id` في طلبات الشبكة؛ واستيراد ملف من مستوى آخر ثم الحفظ ← نجاح (Review Focus 5).
+- [x] **Step 8:** commit: `fix(api): keep round and option ids when a level is saved`
 
 **توقف للمراجعة:** CI أخضر بوظائفه الخمس، وقائمة الـ commits.
 
