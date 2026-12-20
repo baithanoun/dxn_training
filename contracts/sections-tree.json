@@ -1,0 +1,191 @@
+[
+  {
+    "id": "1",
+    "title": "حقيبة العقد",
+    "orderIndex": 1,
+    "bagId": null,
+    "description": "",
+    "certificateTitle": "",
+    "requiredSectionId": null,
+    "skills": [
+      {
+        "id": "1",
+        "title": "مهارة",
+        "orderIndex": 1,
+        "levels": [
+          {
+            "id": "1",
+            "title": "lesson",
+            "orderIndex": 1,
+            "xpReward": 10,
+            "passThreshold": 0,
+            "type": "lesson",
+            "cards": [
+              {
+                "id": "1",
+                "title": "بطاقة",
+                "body": "نص",
+                "tip": null,
+                "mediaUrl": null,
+                "media": [
+                  {
+                    "id": "1",
+                    "type": "image",
+                    "url": "https://example.com/a.png",
+                    "orderIndex": 0
+                  }
+                ],
+                "orderIndex": 1
+              }
+            ],
+            "rounds": []
+          },
+          {
+            "id": "2",
+            "title": "quiz",
+            "orderIndex": 2,
+            "xpReward": 10,
+            "passThreshold": 70,
+            "type": "quiz",
+            "cards": [],
+            "rounds": [
+              {
+                "id": "1",
+                "prompt": "سؤال",
+                "initialTrust": 50,
+                "options": [
+                  {
+                    "id": "1",
+                    "text": "أ",
+                    "isCorrect": true,
+                    "isNeutral": false,
+                    "trustImpact": 20,
+                    "feedback": "أحسنت",
+                    "xpBonus": 0
+                  },
+                  {
+                    "id": "2",
+                    "text": "ب",
+                    "isCorrect": false,
+                    "isNeutral": false,
+                    "trustImpact": -20,
+                    "feedback": "",
+                    "xpBonus": 0
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "3",
+            "title": "chat_battle",
+            "orderIndex": 3,
+            "xpReward": 10,
+            "passThreshold": 70,
+            "type": "chat_battle",
+            "cards": [],
+            "rounds": [
+              {
+                "id": "2",
+                "prompt": "سؤال",
+                "initialTrust": 50,
+                "options": [
+                  {
+                    "id": "3",
+                    "text": "أ",
+                    "isCorrect": true,
+                    "isNeutral": false,
+                    "trustImpact": 20,
+                    "feedback": "أحسنت",
+                    "xpBonus": 0
+                  },
+                  {
+                    "id": "4",
+                    "text": "ب",
+                    "isCorrect": false,
+                    "isNeutral": false,
+                    "trustImpact": -20,
+                    "feedback": "",
+                    "xpBonus": 0
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "4",
+            "title": "match_pairs",
+            "orderIndex": 4,
+            "xpReward": 10,
+            "passThreshold": 70,
+            "type": "match_pairs",
+            "cards": [],
+            "rounds": [
+              {
+                "id": "3",
+                "prompt": "سؤال",
+                "initialTrust": 50,
+                "options": [
+                  {
+                    "id": "5",
+                    "text": "أ",
+                    "isCorrect": true,
+                    "isNeutral": false,
+                    "trustImpact": 20,
+                    "feedback": "أحسنت",
+                    "xpBonus": 0
+                  },
+                  {
+                    "id": "6",
+                    "text": "ب",
+                    "isCorrect": false,
+                    "isNeutral": false,
+                    "trustImpact": -20,
+                    "feedback": "",
+                    "xpBonus": 0
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "5",
+            "title": "order_sequence",
+            "orderIndex": 5,
+            "xpReward": 10,
+            "passThreshold": 70,
+            "type": "order_sequence",
+            "cards": [],
+            "rounds": [
+              {
+                "id": "4",
+                "prompt": "سؤال",
+                "initialTrust": 50,
+                "options": [
+                  {
+                    "id": "7",
+                    "text": "أ",
+                    "isCorrect": true,
+                    "isNeutral": false,
+                    "trustImpact": 20,
+                    "feedback": "أحسنت",
+                    "xpBonus": 0
+                  },
+                  {
+                    "id": "8",
+                    "text": "ب",
+                    "isCorrect": false,
+                    "isNeutral": false,
+                    "trustImpact": -20,
+                    "feedback": "",
+                    "xpBonus": 0
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]
