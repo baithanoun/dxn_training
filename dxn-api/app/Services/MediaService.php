@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\CardMedia;
 use App\Models\LessonCard;
-use Illuminate\Support\Facades\Storage;
 
 class MediaService
 {

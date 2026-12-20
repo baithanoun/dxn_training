@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\AnalyticsEvent;
+use App\Models\CardMedia;
 use App\Models\Certificate;
+use App\Models\LessonCard;
 use App\Models\Level;
 use App\Models\Section;
+use App\Models\Setting;
 use App\Models\Skill;
 use App\Models\Tenant;
 use App\Models\User;
@@ -226,8 +229,8 @@ class TenantIsolationTest extends TestCase
         Storage::fake('public');
         $a = $this->makeTenantContent(null, 'قسم ألف');
         $b = $this->makeTenantContent('tajweed', 'قسم التجويد باء');
-        $card = \App\Models\LessonCard::create(['level_id' => $a['level']->id, 'title' => 't', 'body' => 'b', 'order_index' => 1]);
-        $media = \App\Models\CardMedia::create(['card_id' => $card->id, 'type' => 'image', 'url' => 'https://x.test/a.png', 'order_index' => 0]);
+        $card = LessonCard::create(['level_id' => $a['level']->id, 'title' => 't', 'body' => 'b', 'order_index' => 1]);
+        $media = CardMedia::create(['card_id' => $card->id, 'type' => 'image', 'url' => 'https://x.test/a.png', 'order_index' => 0]);
 
         $this->actingAs($b['admin'], 'sanctum')->deleteJson("/api/admin/media/{$media->id}")->assertStatus(404);
         $this->assertDatabaseHas('card_media', ['id' => $media->id]);
@@ -240,7 +243,7 @@ class TenantIsolationTest extends TestCase
     {
         $a = $this->makeTenantContent(null, 'قسم ألف');
         $b = $this->makeTenantContent('tajweed', 'قسم التجويد باء');
-        \App\Models\Setting::put('maintenance_mode', true, Tenant::defaultId());
+        Setting::put('maintenance_mode', true, Tenant::defaultId());
 
         $this->actingAs($b['trainee'], 'sanctum')->getJson('/api/sections/tree')->assertOk();
         $this->actingAs($a['trainee'], 'sanctum')->getJson('/api/sections/tree')->assertStatus(503);
@@ -249,7 +252,7 @@ class TenantIsolationTest extends TestCase
     public function test_app_config_uses_signed_in_users_tenant(): void
     {
         $b = $this->makeTenantContent('tajweed', 'قسم التجويد باء');
-        \App\Models\Setting::put('app_name', 'جهة التجويد', $b['tenant']->id);
+        Setting::put('app_name', 'جهة التجويد', $b['tenant']->id);
         $token = $b['trainee']->createToken('mobile')->plainTextToken;
 
         $this->withHeader('Authorization', "Bearer {$token}")->getJson('/api/app/config')

@@ -5,6 +5,8 @@ namespace Tests\Feature\Team;
 use App\Models\TeamConversation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class TeamConversationControllerTest extends TestCase
@@ -165,11 +167,15 @@ class TeamConversationControllerTest extends TestCase
     {
         $leader = User::factory()->create(['role' => 'leader']);
         $member = User::factory()->create(['role' => 'trainee', 'sponsor_id' => $leader->id]);
-        \Illuminate\Support\Facades\Schema::create('team_messages_legacy', function ($t) {
-            $t->id(); $t->unsignedBigInteger('sender_id')->nullable(); $t->unsignedBigInteger('recipient_id')->nullable();
-            $t->text('body'); $t->timestamp('read_at')->nullable(); $t->timestamps();
+        Schema::create('team_messages_legacy', function ($t) {
+            $t->id();
+            $t->unsignedBigInteger('sender_id')->nullable();
+            $t->unsignedBigInteger('recipient_id')->nullable();
+            $t->text('body');
+            $t->timestamp('read_at')->nullable();
+            $t->timestamps();
         });
-        \Illuminate\Support\Facades\DB::table('team_messages_legacy')->insert([
+        DB::table('team_messages_legacy')->insert([
             ['sender_id' => $member->id, 'recipient_id' => $leader->id, 'body' => 'قديمة 1', 'read_at' => now(), 'created_at' => now(), 'updated_at' => now()],
             ['sender_id' => $leader->id, 'recipient_id' => $member->id, 'body' => 'قديمة 2', 'read_at' => null, 'created_at' => now(), 'updated_at' => now()],
         ]);

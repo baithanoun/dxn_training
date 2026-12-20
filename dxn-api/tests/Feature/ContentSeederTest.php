@@ -3,8 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\GameRound;
-use App\Models\Level;
 use App\Models\LessonCard;
+use App\Models\Level;
 use App\Models\RoundOption;
 use App\Models\Section;
 use App\Services\ScoringService;

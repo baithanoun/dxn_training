@@ -44,6 +44,7 @@ class CompletionTest extends TestCase
                     'roundId' => (string) $round->id,
                     'orderedOptionIds' => $correct ? $ids : array_reverse($ids),
                 ];
+
                 continue;
             }
             $option = $round->options()->where('is_correct', $correct)->firstOrFail();

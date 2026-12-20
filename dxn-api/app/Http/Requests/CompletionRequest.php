@@ -71,10 +71,12 @@ class CompletionRequest extends FormRequest
                 $roundId = (string) ($answer['roundId'] ?? '');
                 if (! $roundsByKey->has($roundId)) {
                     $v->errors()->add("answers.$i.roundId", 'الجولة غير تابعة لهذا المستوى');
+
                     continue;
                 }
                 if (isset($seen[$roundId])) {
                     $v->errors()->add("answers.$i.roundId", 'جولة مكررة');
+
                     continue;
                 }
                 $seen[$roundId] = true;

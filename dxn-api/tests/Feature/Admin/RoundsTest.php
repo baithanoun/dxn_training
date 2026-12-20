@@ -27,7 +27,7 @@ class RoundsTest extends TestCase
             ->putJson("/api/admin/levels/{$l->id}/rounds", ['rounds' => $rounds]);
     }
 
-    private function round(array $opts = null, array $a = []): array
+    private function round(?array $opts = null, array $a = []): array
     {
         return $a + ['prompt' => 'P', 'initialTrust' => 50, 'options' => $opts ?? [
             ['text' => 'A', 'isCorrect' => true, 'isNeutral' => false, 'trustImpact' => 10],

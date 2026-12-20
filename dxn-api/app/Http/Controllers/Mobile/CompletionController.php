@@ -5,13 +5,14 @@ namespace App\Http\Controllers\Mobile;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CompletionRequest;
 use App\Models\AnalyticsEvent;
-use App\Models\Level;
-use App\Models\UserLevelProgress;
 use App\Models\Certificate;
+use App\Models\Level;
 use App\Models\Setting;
+use App\Models\UserLevelProgress;
 use App\Services\ProgressService;
 use App\Services\ScoringService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class CompletionController extends Controller
 {
@@ -58,7 +59,7 @@ class CompletionController extends Controller
             }
 
             if (! $row) {
-                $row = new UserLevelProgress();
+                $row = new UserLevelProgress;
                 $row->user_id = $user->id;
                 $row->level_id = $level->id;
             }
@@ -107,7 +108,7 @@ class CompletionController extends Controller
                     $cert = Certificate::create([
                         'user_id' => $user->id,
                         'section_id' => $section->id,
-                        'code' => 'DXN-' . strtoupper(\Illuminate\Support\Str::random(10)),
+                        'code' => 'DXN-'.strtoupper(Str::random(10)),
                         'issued_at' => now(),
                     ]);
                     $certificateIssued = true;

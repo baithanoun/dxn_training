@@ -88,7 +88,6 @@ class TeamConversationController extends Controller
         ], $conversation->wasRecentlyCreated ? 201 : 200);
     }
 
-
     /** Mark the partner's messages in a conversation as read. */
     public function markRead(Request $request, TeamConversation $conversation)
     {

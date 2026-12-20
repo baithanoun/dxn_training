@@ -223,7 +223,7 @@ class ContentCrudTest extends TestCase
         $id = $this->admin()->postJson("/api/admin/levels/{$src->id}/duplicate")
             ->assertCreated()->assertJsonPath('status', 'draft')->json('id');
 
-        $copy = \App\Models\Level::findOrFail($id);
+        $copy = Level::findOrFail($id);
         $this->assertSame($src->title.' (نسخة)', $copy->title);
         $this->assertSame($src->order_index + 1, $copy->order_index);
         $this->assertSame($src->order_index + 2, $next->fresh()->order_index);
