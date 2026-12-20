@@ -176,7 +176,7 @@ test("a draft level is published with one button and the tree follows", async ({
     }
     const body = path.endsWith("/tree") ? tree2() : { ...DETAIL, status };
     // A slow refresh: "done" must not appear before the tree is up to date.
-    if (path.endsWith("/tree")) await new Promise((resolve) => setTimeout(resolve, 600));
+    if (path.endsWith("/tree")) await new Promise((resolve) => setTimeout(resolve, 2500));
     await route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
   });
 
