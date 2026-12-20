@@ -92,7 +92,7 @@ fun HomeScreen(
         if (dueReviews > 0 && !uiState.offlineFallback) {
             DxCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 Text("لديك ${questionsLabel(dueReviews)} للمراجعة", style = MaterialTheme.typography.titleMedium, color = BrandPlum700)
-                Text("أسئلة أخطأت فيها سابقاً. راجعها لتثبت في ذاكرتك.", style = MaterialTheme.typography.bodyMedium, color = TextMuted)
+                Text("أسئلة أخطأت فيها سابقاً. " + g("راجعها", "راجعيها") + " لتثبت في ذاكرتك.", style = MaterialTheme.typography.bodyMedium, color = TextMuted)
                 Spacer(modifier = Modifier.height(12.dp))
                 DxButton(text = g("ابدأ المراجعة", "ابدئي المراجعة"), onClick = onStartReview)
             }

@@ -24,6 +24,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.dxn.training.data.local.ContentCache
 import com.dxn.training.data.local.SessionStore
+import com.dxn.training.data.model.Level
 import com.dxn.training.data.remote.ApiClient
 import com.dxn.training.data.remote.ApiService
 import com.dxn.training.data.remote.AnswerDto
@@ -46,6 +47,19 @@ import kotlinx.coroutines.flow.first
 internal fun shouldClearPendingLeaderDxnId(previousUserId: String?, currentUserId: String?): Boolean =
     previousUserId != null && currentUserId == null
 
+/** The screen that plays a level's own type. */
+private fun exerciseRoute(level: Level): String = when (level.type) {
+    "chat_battle" -> Screen.ChatBattle.createRoute(level.id)
+    "match_pairs" -> Screen.MatchPairs.createRoute(level.id)
+    "order_sequence" -> Screen.OrderSequence.createRoute(level.id)
+    "lesson" -> Screen.Lesson.createRoute(level.id)
+    else -> Screen.Quiz.createRoute(level.id)
+}
+
+/** Opening a level shows its cards first; exercises made in the admin panel have none and start directly. */
+internal fun openLevelRoute(level: Level): String =
+    if (level.cards.isNotEmpty()) Screen.Lesson.createRoute(level.id) else exerciseRoute(level)
+
 /**
  * After a level submits, continue to the next level in its skill (lesson ->
  * exercises in order); only the skill's last level lands on the result screen.
@@ -59,13 +73,7 @@ private fun NavHostController.navigateAfterLevel(
     val destination = if (next == null) {
         Screen.Completion.createRoute(levelId)
     } else {
-        when (next.type) {
-            "chat_battle" -> Screen.ChatBattle.createRoute(next.id)
-            "match_pairs" -> Screen.MatchPairs.createRoute(next.id)
-            "order_sequence" -> Screen.OrderSequence.createRoute(next.id)
-            "lesson" -> Screen.Lesson.createRoute(next.id)
-            else -> Screen.Quiz.createRoute(next.id)
-        }
+        exerciseRoute(next)
     }
     navigate(destination) { popUpTo(currentRoute) { inclusive = true } }
 }
@@ -319,7 +327,7 @@ fun AppNavigation(
                     onChatOpen = { userId -> navController.navigate(Screen.ChatThread.createRoute(userId)) },
                     isLeader = session?.role.equals("LEADER", ignoreCase = true),
                     onLevelClick = { levelId ->
-                        navController.navigate(Screen.Lesson.createRoute(levelId))
+                        contentRepository.getLevel(levelId)?.let { navController.navigate(openLevelRoute(it)) }
                     },
                     onMemberClick = { memberId ->
                         navController.navigate(Screen.TeamMember.createRoute(memberId))
@@ -446,7 +454,8 @@ fun AppNavigation(
                     },
                     // The lesson was removed from the back stack so Back returns home; reopen it to review.
                     onReview = {
-                        navController.navigate(Screen.Lesson.createRoute(levelId)) {
+                        val level = contentRepository.getLevel(levelId) ?: return@CompletionScreen
+                        navController.navigate(openLevelRoute(level)) {
                             popUpTo(Screen.Completion.route) { inclusive = true }
                         }
                     },
