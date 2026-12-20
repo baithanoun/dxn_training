@@ -142,6 +142,36 @@ async function openLevel(page: Page, title: string) {
   await tree(page).getByText(title).click();
 }
 
+test("a draft level is published with one button and the tree follows", async ({ page }) => {
+  await openLevel(page, "الإدغام");
+  const puts: { path: string; body: Record<string, unknown> }[] = [];
+  let status = "draft";
+  const tree2 = () => [{ ...TREE[0], skills: [{ ...TREE[0].skills[0], levels: [level("2", "الإدغام", { status })] }] }];
+  await page.route(/\/api\/admin\/(levels\/2|content\/tree)/, async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    if (request.method() === "PUT") {
+      const body = request.postDataJSON();
+      puts.push({ path, body });
+      if (body.status) status = body.status;
+    }
+    const body = path.endsWith("/tree") ? tree2() : { ...DETAIL, status };
+    await route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
+  });
+
+  await details(page).getByRole("button", { name: "نشر المستوى" }).click();
+
+  await expect(details(page).getByText("✔ المستوى منشور ويظهر للمتدربين.")).toBeVisible();
+  await expect(details(page).getByRole("button", { name: "نشر المستوى" })).toHaveCount(0);
+  // The content is saved before publishing, because the server checks it.
+  expect(puts.map((p) => [p.path, p.body.status])).toEqual([
+    ["/api/admin/levels/2", "draft"],
+    ["/api/admin/levels/2/cards", undefined],
+    ["/api/admin/levels/2", "published"],
+  ]);
+  await expect(tree(page).getByText("الإدغام").locator("..")).toContainText("منشور");
+});
+
 test.describe("Level preview", () => {
   test("shows unsaved card text and moves between cards", async ({ page }) => {
     await openLevel(page, "الإدغام");

@@ -622,6 +622,7 @@ export default function Content() {
                 <LevelPanel
                   key={selectedLevel}
                   onDirtyChange={(d) => (levelDirty.current = d)}
+                  onSaved={() => void load()}
                   onDuplicate={() =>
                     void run(async () => {
                       const copy = await api<{ id: string }>(`/api/admin/levels/${selectedLevel}/duplicate`, { method: "POST" })
@@ -1048,7 +1049,9 @@ function LevelPanel({
   onEditSection,
   onDirtyChange,
   onDuplicate,
+  onSaved,
 }: {
+  onSaved?: () => void
   onDirtyChange?: (dirty: boolean) => void
   onDuplicate?: () => void
   id: string
@@ -1175,15 +1178,15 @@ function LevelPanel({
   const editsQuestions = f.type !== "lesson" && f.type === detail?.type
   const problems = f.type === "lesson" ? (cards.length === 0 ? ["أضف بطاقة تعليمية واحدة على الأقل"] : []) : editsQuestions ? questionProblems(f.type, questions) : []
 
-  const save = async () => {
+  const save = async (status: ContentStatus) => {
     setSaveProgress('idle')
-    const publishing = f.status === "published" && detail?.status !== "published"
+    const publishing = status === "published" && detail?.status !== "published"
     if (publishing && problems.length > 0) throw new Error("لا يمكن النشر بعد: " + problems[0])
     try {
       // 1) Settings. Publishing waits until the content is saved, since the server checks it.
       await api(`/api/admin/levels/${id}`, {
         method: "PUT",
-        json: { ...f, status: publishing ? detail!.status : f.status, passThreshold: Number(f.passThreshold), xpReward: Number(f.xpReward) },
+        json: { ...f, status: publishing ? detail!.status : status, passThreshold: Number(f.passThreshold), xpReward: Number(f.xpReward) },
       })
       setSaveProgress('settings')
       // 2) Content.
@@ -1213,9 +1216,26 @@ function LevelPanel({
       if (publishing) await api(`/api/admin/levels/${id}`, { method: "PUT", json: { status: "published" } })
       apply(await api<LevelDetail>(`/api/admin/levels/${id}`))
       setSaveProgress('done')
+      onSaved?.()
     } catch (e) {
       setSaveProgress('error')
       throw e
+    }
+  }
+
+  const submit = async (status: ContentStatus) => {
+    setSaveError(null)
+    setNotice(null)
+    setSaving(true)
+    try {
+      await save(status)
+      setNotice("✔ تم حفظ التغييرات")
+      toast("✔ تم حفظ التغييرات")
+    } catch (e) {
+      setSaveError(errMessage(e))
+      toast("لم يتم الحفظ: " + errMessage(e), "error")
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -1273,6 +1293,13 @@ function LevelPanel({
             <option value="published">منشور (يظهر للمتدربين)</option>
           </select>
         </Field>
+        {detail.status === "draft" && (
+          <div className="flex items-end">
+            <Button type="button" className="w-full" disabled={busy || saving} title="يحفظ التعديلات ثم ينشر المستوى للمتدربين" onClick={() => void submit("published")}>
+              نشر المستوى
+            </Button>
+          </div>
+        )}
       </div>
       {f.type !== detail.type && (
         <p className="text-sm text-semantic-warning">تغيير النوع يحذف المحتوى الحالي للمستوى بعد الحفظ.</p>
@@ -1468,21 +1495,7 @@ function LevelPanel({
           }}>
             إلغاء
           </Button>
-          <Button disabled={busy || saving} onClick={async () => {
-            setSaveError(null)
-            setNotice(null)
-            setSaving(true)
-            try {
-              await save()
-              setNotice("✔ تم حفظ التغييرات")
-              toast("✔ تم حفظ التغييرات")
-            } catch (e) {
-              setSaveError(errMessage(e))
-              toast("لم يتم الحفظ: " + errMessage(e), "error")
-            } finally {
-              setSaving(false)
-            }
-          }}>
+          <Button disabled={busy || saving} onClick={() => void submit(f.status)}>
             {saving ? "جارٍ الحفظ..." : "حفظ التغييرات"}
           </Button>
         </div>
