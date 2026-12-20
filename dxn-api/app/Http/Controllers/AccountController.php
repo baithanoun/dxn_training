@@ -28,6 +28,7 @@ class AccountController extends Controller
             // Remove personal progress and certificates; keep aggregate analytics intact? Plan: delete.
             DB::table('analytics_events')->where('user_id', $user->id)->delete();
             DB::table('user_level_progress')->where('user_id', $user->id)->delete();
+            DB::table('review_items')->where('user_id', $user->id)->delete();
             $user->certificates()->delete();
             DB::table('team_conversations')
                 ->where(fn ($query) => $query->where('participant_a_id', $user->id)->orWhere('participant_b_id', $user->id))

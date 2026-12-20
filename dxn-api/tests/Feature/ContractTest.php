@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Level;
+use App\Models\ReviewItem;
 use App\Models\Section;
 use App\Models\Skill;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -112,5 +114,34 @@ class ContractTest extends TestCase
         $body = $this->contract('conversation-start.request');
         $body['participantId'] = (string) $leader->id;
         $this->assertContains($this->postJson('/api/team/conversations', $body)->status(), [200, 201]);
+    }
+
+    public function test_review_matches_the_contract(): void
+    {
+        Carbon::setTestNow('2026-12-21 09:00:00');
+        $levels = $this->content()->skills->first()->levels->keyBy('type');
+        $user = $this->actingAsRole('trainee');
+        $due = fn (string $type) => ReviewItem::create([
+            'user_id' => $user->id, 'round_id' => $levels[$type]->rounds->first()->id, 'next_review_at' => now()->startOfDay(),
+        ])->round;
+
+        $round = $due('quiz');
+        $actual = $this->getJson('/api/review/due')->assertOk()->json();
+        usort($actual['items'][0]['options'], fn ($a, $b) => (int) $a['id'] <=> (int) $b['id']);
+        $this->assertSame($this->withoutIds($this->contract('review-due')), $this->withoutIds($actual));
+
+        $body = $this->contract('review-answer.request');
+        $body['roundId'] = (string) $round->id;
+        $body['optionId'] = (string) $round->options->first()->id;
+        $expected = $this->contract('review-answer');
+        $expected['correctOptionIds'] = [$body['optionId']];
+        $this->assertSame($expected, $this->postJson('/api/review/answers', $body)->assertOk()->json());
+
+        $round = $due('order_sequence');
+        $body = $this->contract('review-answer-order.request');
+        $body['roundId'] = (string) $round->id;
+        $body['orderedOptionIds'] = $round->options->map(fn ($o) => (string) $o->id)->all();
+        $this->postJson('/api/review/answers', $body)->assertOk()->assertJsonPath('correct', true);
+        Carbon::setTestNow();
     }
 }

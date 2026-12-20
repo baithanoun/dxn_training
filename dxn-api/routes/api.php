@@ -21,6 +21,7 @@ use App\Http\Controllers\Mobile\EventController;
 use App\Http\Controllers\Mobile\LeaderMemberController;
 use App\Http\Controllers\Mobile\LeaderTeamController;
 use App\Http\Controllers\Mobile\ProgressController;
+use App\Http\Controllers\Mobile\ReviewController;
 use App\Http\Controllers\Mobile\TeamConversationController;
 use App\Http\Controllers\Mobile\TeamMeetingController;
 use App\Http\Controllers\Mobile\TeamMessageController;
@@ -52,6 +53,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/users/{userId}/sections-progress', [ProgressController::class, 'sectionsProgress']);
             Route::get('/users/{userId}/profile', [ProgressController::class, 'profile']);
             Route::post('/levels/{levelId}/complete', CompletionController::class)->middleware('throttle:completion');
+            Route::get('/review/due', [ReviewController::class, 'due']);
+            Route::post('/review/answers', [ReviewController::class, 'answer'])->middleware('throttle:60,1');
             Route::get('/leader/team', LeaderTeamController::class);
             Route::put('/leader/members/{id}', [LeaderMemberController::class, 'update']);
             Route::post('/leader/members/{id}/password', [LeaderMemberController::class, 'password'])->middleware('throttle:10,1');

@@ -1,0 +1,21 @@
+{
+  "dueCount": 1,
+  "items": [
+    {
+      "roundId": "1",
+      "levelType": "quiz",
+      "skillTitle": "مهارة",
+      "prompt": "سؤال",
+      "options": [
+        {
+          "id": "1",
+          "text": "أ"
+        },
+        {
+          "id": "2",
+          "text": "ب"
+        }
+      ]
+    }
+  ]
+}

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Super;
 
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Models\ReviewItem;
 use App\Models\User;
 use App\Services\ProgressService;
 use App\Support\CurrentTenant;
@@ -43,6 +44,8 @@ class UserController extends AdminUserController
                 // Members led by this user stay in the old tenant, so their link is cut too.
                 User::where('sponsor_id', $user->id)->update(['sponsor_id' => null]);
                 $user->tokens()->delete();
+                // Their review questions belong to the old tenant's content.
+                ReviewItem::where('user_id', $user->id)->delete();
             }
             $request->request->remove('tenantId');
             if ($request->except('tenantId') === []) {
