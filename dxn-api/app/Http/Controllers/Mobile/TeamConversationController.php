@@ -19,7 +19,8 @@ class TeamConversationController extends Controller
             $q->where('participant_a_id', $user->id)
                 ->orWhere('participant_b_id', $user->id);
         })
-            ->with(['messages' => fn ($q) => $q->latest()->limit(1)])
+            // Timestamps have second precision, so break ties by id: the newest insert wins.
+            ->with(['messages' => fn ($q) => $q->orderByDesc('created_at')->orderByDesc('id')->limit(1)])
             ->latest('updated_at')
             ->get();
 

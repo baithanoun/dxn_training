@@ -153,6 +153,30 @@ class TeamConversationControllerTest extends TestCase
         $this->actingAs($leader, 'sanctum')->postJson("/api/team/conversations/{$id}/read")->assertNoContent();
     }
 
+    public function test_last_message_is_the_newest_even_when_timestamps_tie(): void
+    {
+        $leader = User::factory()->create(['role' => 'leader']);
+        $member = User::factory()->create(['role' => 'trainee', 'sponsor_id' => $leader->id]);
+
+        $id = (int) $this->actingAs($member, 'sanctum')->getJson('/api/team/conversations')
+            ->assertOk()->assertJsonCount(1)->json('0.id');
+
+        // Messages sent within the same second share created_at; the newest must win.
+        $timestamp = now()->startOfSecond();
+        foreach (['first', 'second'] as $body) {
+            DB::table('team_messages')->insert([
+                'conversation_id' => $id,
+                'sender_id' => $leader->id,
+                'body' => $body,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ]);
+        }
+
+        $this->actingAs($member, 'sanctum')->getJson('/api/team/conversations')
+            ->assertJsonPath('0.lastMessage', 'second');
+    }
+
     public function test_app_camel_case_participant_id_starts_conversation(): void
     {
         $leader = User::factory()->create(['role' => 'leader']);
