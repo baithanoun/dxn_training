@@ -33,6 +33,8 @@ class HomeViewModel(
         val offlineFallback: Boolean = false
     )
 
+    val pendingCount: StateFlow<Int> = contentRepository.pendingCount
+
     private val _isLoading = MutableStateFlow(false)
     private val _error = MutableStateFlow<String?>(null)
 

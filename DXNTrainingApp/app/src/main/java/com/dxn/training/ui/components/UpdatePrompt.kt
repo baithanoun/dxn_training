@@ -22,6 +22,8 @@ fun isUpdateAvailable(installedVersionCode: Int, latestVersionCode: Int?, downlo
  */
 @Composable
 fun UpdatePrompt(config: AppConfigResponse?) {
+    // Google Play updates its own build and forbids updates from anywhere else.
+    if (!BuildConfig.SELF_UPDATE) return
     val url = config?.appDownloadUrl
     if (!isUpdateAvailable(BuildConfig.VERSION_CODE, config?.appVersionCode, url)) return
 

@@ -7,6 +7,7 @@ use App\Models\Setting;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 #[Signature('analytics:prune {--days= : Override the retention window in days}')]
 #[Description('Delete analytics events older than the configured retention window')]
@@ -20,6 +21,9 @@ class PruneAnalyticsEvents extends Command
 
         $cutoff = now()->subDays($days);
         $deleted = AnalyticsEvent::where('created_at', '<', $cutoff)->delete();
+
+        // Replies kept for resent answers; a phone that was offline this long starts over anyway.
+        DB::table('completion_attempts')->where('created_at', '<', now()->subDays(90))->delete();
 
         $this->info("Pruned {$deleted} analytics events older than {$days} days (before {$cutoff->toDateString()}).");
 

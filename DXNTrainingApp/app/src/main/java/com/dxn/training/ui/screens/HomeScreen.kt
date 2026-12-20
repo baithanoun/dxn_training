@@ -1,5 +1,7 @@
 package com.dxn.training.ui.screens
 
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Check
@@ -26,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dxn.training.data.local.downloadable
 import com.dxn.training.data.model.*
 import com.dxn.training.ui.components.DxButton
 import com.dxn.training.ui.components.DxCard
@@ -35,6 +39,9 @@ import com.dxn.training.ui.theme.*
 import com.dxn.training.ui.text.daysLabel
 import com.dxn.training.ui.text.g
 import com.dxn.training.ui.text.questionsLabel
+import com.dxn.training.ui.text.levelsLabel
+import com.dxn.training.ui.viewmodel.DownloadState
+import com.dxn.training.ui.viewmodel.DownloadViewModel
 import com.dxn.training.ui.viewmodel.HomeViewModel
 import com.dxn.training.ui.viewmodel.skillProgress
 
@@ -43,9 +50,11 @@ fun HomeScreen(
     viewModel: HomeViewModel,
     onLevelClick: (String) -> Unit,
     dueReviews: Int = 0,
-    onStartReview: () -> Unit = {}
+    onStartReview: () -> Unit = {},
+    downloads: DownloadViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val pendingCount by viewModel.pendingCount.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
     Scaffold(
@@ -70,7 +79,7 @@ fun HomeScreen(
         }
 
         // الشجرة المحلية للعرض فقط؛ التقدّم لا يُحسب محلياً.
-        if (uiState.offlineFallback && !uiState.isLoading) {
+        if ((uiState.offlineFallback || pendingCount > 0) && !uiState.isLoading) {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -79,7 +88,8 @@ fun HomeScreen(
                 border = androidx.compose.foundation.BorderStroke(1.dp, Warning)
             ) {
                 Text(
-                    text = "وضع غير متصل — المحتوى للعرض فقط",
+                    text = if (pendingCount > 0) "بانتظار الإرسال: ${levelsLabel(pendingCount)}. تُرسل تلقائياً عند الاتصال."
+                    else "وضع غير متصل. تُحفظ إجاباتك وتُرسل عند عودة الاتصال.",
                     color = WarningText,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(12.dp)
@@ -174,7 +184,7 @@ fun HomeScreen(
                     )
                 }
                 section.skills.forEach { skill ->
-                    if (skill.levels.isNotEmpty()) SkillHeader(skill, uiState.progress)
+                    if (skill.levels.isNotEmpty()) SkillHeader(skill, uiState.progress, downloads)
                     skill.levels.forEach { level ->
                         SkillNode(
                             level = level,
@@ -323,21 +333,71 @@ private fun SectionCard(
 }
 
 @Composable
-private fun SkillHeader(skill: Skill, progress: Map<String, UserProgress>) {
+private fun SkillHeader(skill: Skill, progress: Map<String, UserProgress>, downloads: DownloadViewModel) {
     val (done, total) = skillProgress(skill, progress)
     Column(modifier = Modifier.padding(start = 32.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
-        Row(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = skill.title,
                 style = MaterialTheme.typography.titleMedium,
                 color = BrandPlum700,
                 modifier = Modifier.weight(1f)
             )
+            DownloadButton(skill, downloads)
             Text(text = "$done من $total", style = MaterialTheme.typography.bodyMedium, color = TextMuted)
         }
         Spacer(modifier = Modifier.height(6.dp))
         DxProgressBar(progress = done.toFloat() / total, modifier = Modifier.height(6.dp), color = Leaf)
     }
+}
+
+/** Keeps a skill's pictures, sound and documents on the device. Hidden when there is nothing to keep. */
+@Composable
+private fun DownloadButton(skill: Skill, downloads: DownloadViewModel) {
+    if (remember(skill) { skill.downloadable(true) }.isEmpty()) return
+    val states by downloads.states.collectAsState()
+    val state = states[skill.id]
+    val downloaded = remember(skill, states) { downloads.isDownloaded(skill) }
+    var asking by remember { mutableStateOf(false) }
+
+    if (state is DownloadState.Running) {
+        Text("${state.done} / ${state.total}", style = MaterialTheme.typography.bodySmall, color = TextMuted, modifier = Modifier.padding(horizontal = 12.dp))
+        return
+    }
+    IconButton(onClick = { asking = true }) {
+        Icon(
+            if (downloaded) Icons.Rounded.DownloadDone else Icons.Rounded.Download,
+            contentDescription = (if (downloaded) "تم تنزيل" else "تنزيل") + " مهارة ${skill.title}",
+            tint = if (state is DownloadState.Failed) Error else if (downloaded) Leaf else BrandPlum700
+        )
+    }
+    if (!asking) return
+
+    val hasVideo = remember(skill) { skill.downloadable(true).any { it.isVideo } }
+    var withVideo by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = { asking = false },
+        title = { Text(if (downloaded) "المهارة على جهازك" else "تنزيل المهارة") },
+        text = {
+            Column {
+                if (state is DownloadState.Failed) Text("تعذّر تنزيل بعض الملفات (${state.missing}). أعد المحاولة.", color = Error)
+                Text("تبقى الصور والصوت والمستندات على الجهاز لتتعلّم دون إنترنت. فيديوهات يوتيوب تحتاج اتصالاً.")
+                if (hasVideo) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { withVideo = !withVideo }) {
+                        Checkbox(checked = withVideo, onCheckedChange = { withVideo = it })
+                        Text("تنزيل الفيديو أيضاً (حجمه كبير)")
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (!downloaded || hasVideo) TextButton(onClick = { asking = false; downloads.download(skill, withVideo) }) { Text("تنزيل") }
+        },
+        dismissButton = {
+            if (downloaded) TextButton(onClick = { asking = false; downloads.delete(skill) }) { Text("حذف من الجهاز", color = Error) }
+            else TextButton(onClick = { asking = false }) { Text("إلغاء") }
+        }
+    )
 }
 
 @Composable

@@ -1,10 +1,14 @@
 package com.dxn.training.ui.navigation
 
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -22,7 +26,10 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.dxn.training.BuildConfig
 import com.dxn.training.data.local.ContentCache
+import com.dxn.training.data.local.PendingCompletions
+import com.dxn.training.data.local.ProgressCache
 import com.dxn.training.data.local.SessionStore
 import com.dxn.training.data.model.Level
 import com.dxn.training.data.remote.ApiClient
@@ -41,7 +48,10 @@ import com.dxn.training.ui.text.LocalGender
 import com.dxn.training.ui.text.toGender
 import com.dxn.training.ui.theme.BrandPlum
 import com.dxn.training.ui.viewmodel.*
+import java.io.File
 import kotlinx.coroutines.flow.first
+
+private const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=${BuildConfig.APPLICATION_ID}"
 
 /** Clears a deep-linked invite id only when an existing session ends, not while logged out. */
 internal fun shouldClearPendingLeaderDxnId(previousUserId: String?, currentUserId: String?): Boolean =
@@ -157,7 +167,15 @@ fun AppNavigation(
     val sessionStore = remember { ApiClient.getSessionStore() ?: SessionStore(context.applicationContext) }
     val userRepository = remember { UserRepository(api) }
     val contentCache = remember { ContentCache(context.applicationContext) }
-    val contentRepository = remember { ContentRepository.getInstance(api, sessionStore, userRepository, contentCache) }
+    val contentRepository = remember { 
+        val dir = context.applicationContext.filesDir
+        ContentRepository.getInstance(
+            api, sessionStore, userRepository, contentCache,
+            PendingCompletions(File(dir, "pending-completions.json")),
+            ProgressCache(File(dir, "progress-cache.json")),
+            mediaFiles(context.applicationContext)
+        )
+    }
     val appConfigRepository = remember { AppConfigRepository(ApiClient.api, context.applicationContext) }
     var appConfig by remember { mutableStateOf<AppConfigResponse?>(null) }
     val completionViewModel: CompletionViewModel = viewModel(
@@ -200,6 +218,18 @@ fun AppNavigation(
         if (currentSession != null) {
             EventSender.send("app_opened")
         }
+    }
+    // Back online: send what waited and replace the saved content with fresh content.
+    DisposableEffect(Unit) {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                val needed = contentRepository.pendingCount.value > 0 || !contentRepository.loadedFromNetwork.value
+                if (needed && !contentRepository.isLoading.value) homeViewModel.refresh()
+            }
+        }
+        connectivity.registerDefaultNetworkCallback(callback)
+        onDispose { connectivity.unregisterNetworkCallback(callback) }
     }
     LaunchedEffect(Unit) {
         ApiClient.logoutEvents.collect {
@@ -463,7 +493,7 @@ fun AppNavigation(
                         navController.navigate(Screen.Certificate.createRoute(sectionId))
                     },
                     contentRepository = contentRepository,
-                    appDownloadUrl = appConfig?.appDownloadUrl,
+                    appDownloadUrl = if (BuildConfig.SELF_UPDATE) appConfig?.appDownloadUrl else PLAY_STORE_URL,
                     userName = profile.fullName
                 )
             }

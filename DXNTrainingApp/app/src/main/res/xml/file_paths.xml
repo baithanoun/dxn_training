@@ -4,6 +4,10 @@
     <files-path
         name="certificates"
         path="certificates/" />
+    <!-- The same documents when the skill was downloaded for offline use. -->
+    <files-path
+        name="saved_media"
+        path="media/" />
     <!-- Lesson-card documents (PDF/Word) downloaded for in-app preview/opening. -->
     <cache-path
         name="card_media"

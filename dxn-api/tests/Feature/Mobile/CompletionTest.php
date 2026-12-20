@@ -449,4 +449,48 @@ class CompletionTest extends TestCase
         $this->complete($user, $first, ['answers' => $this->answers($first)])->assertOk()->assertJsonPath('certificateIssued', false);
         $this->complete($user, $second, ['answers' => $this->answers($second)])->assertOk()->assertJsonPath('certificateIssued', true);
     }
+
+    public function test_resending_the_same_attempt_returns_the_first_reply_and_counts_once(): void
+    {
+        $level = $this->quizWithTwoRounds();
+        $user = $this->trainee();
+        $body = ['answers' => $this->answers($level), 'attemptId' => 'phone-1'];
+
+        $first = $this->complete($user, $level, $body)->assertOk()->json();
+        $this->assertGreaterThan(0, $first['xpAwarded']);
+        // MySQL stores JSON with its own key order.
+        $this->assertEquals($first, $this->complete($user, $level, $body)->assertOk()->json());
+
+        $this->assertSame(1, (int) UserLevelProgress::where('user_id', $user->id)->value('attempts'));
+        $this->assertSame($first['totalXp'], (int) $user->fresh()->total_xp);
+
+        // Another attempt, and the same id from another user, are counted normally.
+        $this->complete($user, $level, ['attemptId' => 'phone-2'] + $body)->assertOk()->assertJsonPath('xpAwarded', 0);
+        $this->assertSame(2, (int) UserLevelProgress::where('user_id', $user->id)->value('attempts'));
+        $this->complete($this->trainee(), $level, $body)->assertOk()->assertJsonPath('xpAwarded', $first['xpAwarded']);
+    }
+
+    public function test_a_locked_attempt_can_be_sent_again_once_the_level_opens(): void
+    {
+        $level = $this->quizWithTwoRounds();
+        $before = Level::create(['skill_id' => $level->skill_id, 'title' => 'First', 'type' => 'lesson', 'pass_threshold' => 0, 'order_index' => 0, 'status' => 'published']);
+        $user = $this->trainee();
+        $body = ['answers' => $this->answers($level), 'attemptId' => 'a'];
+
+        $this->complete($user, $level, $body)->assertStatus(409);
+        $this->complete($user, $before, ['answers' => []])->assertOk();
+        $this->complete($user, $level, $body)->assertOk()->assertJsonPath('passed', true);
+    }
+
+    public function test_attempt_id_is_validated_and_old_ones_are_removed(): void
+    {
+        $level = $this->quizWithTwoRounds();
+        $user = $this->trainee();
+        $this->complete($user, $level, ['answers' => $this->answers($level), 'attemptId' => str_repeat('x', 65)])->assertStatus(422);
+
+        $this->complete($user, $level, ['answers' => $this->answers($level), 'attemptId' => 'old'])->assertOk();
+        $this->travel(91)->days();
+        $this->artisan('analytics:prune')->assertExitCode(0);
+        $this->assertSame(0, DB::table('completion_attempts')->count());
+    }
 }

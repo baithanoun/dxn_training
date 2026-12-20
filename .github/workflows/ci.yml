@@ -137,7 +137,7 @@ jobs:
         run: chmod +x DXNTrainingApp/gradlew
       - name: Build and test debug
         working-directory: DXNTrainingApp
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug
+        run: ./gradlew :app:testDirectDebugUnitTest :app:assembleDirectDebug :app:assemblePlayDebug
 
   docker:
     name: Docker image (build only)

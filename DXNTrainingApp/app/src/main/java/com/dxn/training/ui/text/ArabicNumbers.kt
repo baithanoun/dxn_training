@@ -16,3 +16,11 @@ fun questionsLabel(count: Int): String = when {
     count % 100 in 3..10 -> "$count أسئلة"
     else -> "$count سؤالاً"
 }
+
+/** "مستوى واحد", "مستويان", "3 مستويات", "11 مستوى". */
+fun levelsLabel(count: Int): String = when {
+    count == 1 -> "مستوى واحد"
+    count == 2 -> "مستويان"
+    count % 100 in 3..10 -> "$count مستويات"
+    else -> "$count مستوى"
+}

@@ -4,7 +4,7 @@
   link and the in-app update prompt pick it up after the next deploy.
 
 .DESCRIPTION
-  1. Builds :app:assembleRelease with DXN_RELEASE_BASE_URL.
+  1. Builds :app:assembleDirectRelease with DXN_RELEASE_BASE_URL.
   2. Copies the APK to dxn-api/public/downloads/hikaya-tamayoz-<versionName>.apk
      and deletes older APKs there (only the latest build is kept).
   3. Writes dxn-api/public/downloads/latest.json (versionCode, versionName, file, sha256).
@@ -39,7 +39,7 @@ Push-Location $appDir
 try {
     # Gradle logs to stderr; under "Stop", Windows PowerShell 5.1 would abort on that.
     $ErrorActionPreference = "Continue"
-    & .\gradlew.bat :app:assembleRelease --no-daemon 2>&1 | ForEach-Object { "$_" }
+    & .\gradlew.bat :app:assembleDirectRelease --no-daemon 2>&1 | ForEach-Object { "$_" }
     $gradleExit = $LASTEXITCODE
     $ErrorActionPreference = "Stop"
     if ($gradleExit -ne 0) { throw "Gradle release build failed (exit $gradleExit)." }
@@ -47,7 +47,7 @@ try {
     Pop-Location
 }
 
-$outDir = Join-Path $appDir "app\build\outputs\apk\release"
+$outDir = Join-Path $appDir "app\build\outputs\apk\direct\release"
 $meta = Get-Content (Join-Path $outDir "output-metadata.json") -Raw | ConvertFrom-Json
 $element = $meta.elements[0]
 $versionCode = [int]$element.versionCode

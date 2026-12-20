@@ -178,6 +178,20 @@ fun CompletionScreen(
                         )
                     }
 
+                    result is CompletionResult.Offline -> {
+                        Text(
+                            text = "حُفظت إجاباتك على الجهاز",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = BrandPlum700
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "ستُرسل تلقائياً عند عودة الاتصال، ثم تظهر النتيجة والنقاط.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextMuted
+                        )
+                    }
+
                     else -> {
                         ResultBadge(false)
                         Spacer(modifier = Modifier.height(16.dp))
@@ -206,7 +220,10 @@ fun CompletionScreen(
                     onClick = if (result.response.passed) onNextLevel else onReview
                 )
             }
-            is CompletionResult.Offline, is CompletionResult.Failed -> {
+            is CompletionResult.Offline -> {
+                DxButton(text = "العودة إلى الرئيسية", onClick = onNextLevel)
+            }
+            is CompletionResult.Failed -> {
                 DxButton(text = g("أعد المحاولة", "أعيدي المحاولة"), onClick = { completionViewModel.retry() })
             }
             is CompletionResult.Locked -> {

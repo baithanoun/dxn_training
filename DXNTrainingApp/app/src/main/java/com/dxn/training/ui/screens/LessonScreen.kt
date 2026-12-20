@@ -47,12 +47,12 @@ import com.dxn.training.data.repository.ContentRepository
 import com.dxn.training.ui.components.*
 import com.dxn.training.ui.theme.*
 import com.dxn.training.ui.text.g
+import com.dxn.training.ui.viewmodel.mediaFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.net.URL
 
 @Composable
 fun LessonScreen(
@@ -118,9 +118,9 @@ fun LessonScreen(
             card.displayMedia.forEachIndexed { index, item ->
                 if (index > 0) Spacer(modifier = Modifier.height(12.dp))
                 if (item.isVideo) {
-                    CardVideoPlayer(url = item.url)
+                    CardVideoPlayer(url = mediaSource(item.url))
                 } else if (item.isAudio) {
-                    CardAudioPlayer(url = item.url)
+                    CardAudioPlayer(url = mediaSource(item.url))
                 } else if (item.isPdf) {
                     CardPdfMedia(url = item.url)
                 } else if (item.isYoutube) {
@@ -144,7 +144,7 @@ fun LessonScreen(
                             .background(BrandIvory)
                     ) {
                         AsyncImage(
-                            model = item.url,
+                            model = mediaSource(item.url).let { if (it.startsWith("/")) File(it) else it },
                             contentDescription = card.title,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()
@@ -200,6 +200,13 @@ fun LessonScreen(
     }
 }
 
+/** The downloaded file of a medium when there is one, else its address. */
+@Composable
+private fun mediaSource(url: String): String {
+    val context = LocalContext.current
+    return remember(url) { mediaFiles(context).source(url) }
+}
+
 /** Inline video player (no auto-play) for a card's video media. */
 @Composable
 private fun CardVideoPlayer(url: String) {
@@ -225,17 +232,8 @@ private fun CardVideoPlayer(url: String) {
     }
 }
 
-/** Downloads a remote media file into the app cache (idempotent by file name). */
-private suspend fun downloadMediaFile(context: Context, url: String): File = withContext(Dispatchers.IO) {
-    val dir = File(context.cacheDir, "cardmedia").apply { mkdirs() }
-    val rawName = Uri.parse(url).lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "media"
-    val safeName = rawName.replace(Regex("[^A-Za-z0-9._-]"), "_")
-    val file = File(dir, safeName)
-    if (!(file.exists() && file.length() > 0)) {
-        URL(url).openStream().use { input -> file.outputStream().use { output -> input.copyTo(output) } }
-    }
-    file
-}
+/** Fetches a document unless it is already on the device. */
+private suspend fun downloadMediaFile(context: Context, url: String): File = withContext(Dispatchers.IO) { mediaFiles(context).open(url) }
 
 /** Opens a downloaded document with the system viewer (PDF/Word apps). */
 private fun openMediaFile(context: Context, file: File, mime: String) {

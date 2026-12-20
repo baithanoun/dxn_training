@@ -3,6 +3,12 @@ package com.dxn.training.data.repository
 import com.dxn.training.notify.Reminders
 import android.util.Log
 import com.dxn.training.data.local.ContentCache
+import com.dxn.training.data.local.Delivery
+import com.dxn.training.data.local.MediaFiles
+import com.dxn.training.data.local.PendingCompletion
+import com.dxn.training.data.local.PendingCompletions
+import com.dxn.training.data.local.ProgressCache
+import com.dxn.training.data.local.SavedProgress
 import com.dxn.training.data.local.SessionStore
 import com.dxn.training.data.model.*
 import com.dxn.training.data.remote.ApiClient
@@ -15,6 +21,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 
 private const val TAG = "ContentRepository"
 
@@ -36,7 +44,10 @@ class ContentRepository private constructor(
     private val api: ApiService,
     private val sessionStore: SessionStore?,
     private val userRepository: UserRepository,
-    private val contentCache: ContentCache? = null
+    private val contentCache: ContentCache? = null,
+    private val pending: PendingCompletions? = null,
+    private val progressCache: ProgressCache? = null,
+    private val media: MediaFiles? = null
 ) {
     companion object {
         @Volatile
@@ -46,14 +57,20 @@ class ContentRepository private constructor(
             api: ApiService? = null,
             sessionStore: SessionStore? = ApiClient.getSessionStore(),
             userRepository: UserRepository? = null,
-            contentCache: ContentCache? = null
+            contentCache: ContentCache? = null,
+            pending: PendingCompletions? = null,
+            progressCache: ProgressCache? = null,
+            media: MediaFiles? = null
         ): ContentRepository {
             return instance ?: synchronized(this) {
                 instance ?: ContentRepository(
                     api = api ?: ApiClient.api,
                     sessionStore = sessionStore ?: ApiClient.getSessionStore(),
                     userRepository = userRepository ?: UserRepository(),
-                    contentCache = contentCache
+                    contentCache = contentCache,
+                    pending = pending,
+                    progressCache = progressCache,
+                    media = media
                 ).also { instance = it }
             }
         }
@@ -71,6 +88,11 @@ class ContentRepository private constructor(
 
     private val _sectionProgress = MutableStateFlow(emptyMap<String, SectionProgress>())
     val sectionProgress: StateFlow<Map<String, SectionProgress>> = _sectionProgress.asStateFlow()
+
+    /** Finished levels waiting for a connection. */
+    private val _pendingCount = MutableStateFlow(0)
+    val pendingCount: StateFlow<Int> = _pendingCount.asStateFlow()
+    private val results = ConcurrentHashMap<String, CompletionResult>()
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -127,6 +149,8 @@ class ContentRepository private constructor(
         _loadedFromNetwork.value = false
 
         var sectionsLoadedFromNetwork = false
+        // First, so the progress fetched below already includes these answers.
+        sendPending(userId)
 
         try {
             // 1) الأقسام
@@ -138,7 +162,10 @@ class ContentRepository private constructor(
                     val sections = body.map { it.toDomain() }
                     _sections.value = sections
                     sectionsLoadedFromNetwork = true
-                    withContext(Dispatchers.IO) { contentCache?.save(sections) }
+                    withContext(Dispatchers.IO) {
+                        contentCache?.save(sections)
+                        media?.keepOnly(sections)
+                    }
                 }
             } else {
                 Log.w(TAG, "getSectionsTree failed with HTTP ${sectionsResponse.code()}")
@@ -171,6 +198,9 @@ class ContentRepository private constructor(
             } else {
                 logError("getSectionProgress", sectionProgressResponse.code())
             }
+            if (progressResponse.isSuccessful && sectionProgressResponse.isSuccessful) {
+                withContext(Dispatchers.IO) { progressCache?.save(SavedProgress(userId, _progress.value, _sectionProgress.value)) }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -181,6 +211,12 @@ class ContentRepository private constructor(
             _isLoading.value = false
         }
 
+        if (_sectionProgress.value.isEmpty()) {
+            withContext(Dispatchers.IO) { progressCache?.load(userId) }?.let {
+                _progress.value = it.levels
+                _sectionProgress.value = it.sections
+            }
+        }
         _loadedFromNetwork.value = sectionsLoadedFromNetwork
         return sectionsLoadedFromNetwork
     }
@@ -190,6 +226,7 @@ class ContentRepository private constructor(
     /** Drops cached content (used when the tenant changes at login). */
     fun clearCache() {
         contentCache?.clear()
+        progressCache?.clear()
         _sections.value = emptyList()
         _progress.value = emptyMap()
         _sectionProgress.value = emptyMap()
@@ -199,43 +236,67 @@ class ContentRepository private constructor(
 
     /**
      * إرسال إجابات المستوى إلى السيرفر. النتيجة والXP والشهادة كلها من الاستجابة؛
-     * لا يُحدَّث أي تقدّم محلي قبل نجاح الطلب.
+     * لا يُحدَّث أي تقدّم محلي قبل نجاح الطلب. تُحفظ الإجابات على الجهاز أولاً، فإن تعذّر
+     * الإرسال ([CompletionResult.Offline]) تُرسل تلقائياً مع أول تحميل ناجح.
      */
     suspend fun submitLevelCompletion(
         levelId: String,
-        answers: List<AnswerDto>
+        answers: List<AnswerDto>,
+        attemptId: String
     ): CompletionResult {
-        val userId = sessionStore?.session?.first()?.userId ?: return CompletionResult.Offline
+        val userId = sessionStore?.session?.first()?.userId ?: return CompletionResult.Failed("انتهت الجلسة")
         _currentUserId.value = userId
-        return try {
-            val response = api.completeLevel(levelId, LevelCompletionRequest(answers))
-            if (response.isSuccessful) {
-                val body = response.body()
-                if (body != null && body.success) {
-                    userRepository.applyCompletionResult(body)
-                    Reminders.markActiveToday()
-                    refreshAll(userId)
-                    CompletionResult.Ok(body)
-                } else {
-                    CompletionResult.Failed("تعذر حفظ النتيجة")
-                }
-            } else {
-                val raw = response.errorBody()?.string()
-                when (response.code()) {
-                    409 -> CompletionResult.Locked(errorMessage(raw) ?: "المستوى مقفل")
-                    422 -> CompletionResult.Failed(errorMessage(raw) ?: "بيانات غير صالحة")
-                    else -> {
-                        logError("completeLevel", response.code())
-                        CompletionResult.Failed("خطأ في الخادم (${response.code()})")
-                    }
+        val item = PendingCompletion(attemptId, userId, levelId, answers)
+        if (pending == null) {
+            send(item)
+        } else {
+            withContext(Dispatchers.IO) { pending.add(item) }
+            sendPending(userId)
+        }
+        // Missing when an older attempt is still waiting in front of this one.
+        val result = results.remove(attemptId) ?: CompletionResult.Offline
+        if (result is CompletionResult.Ok) {
+            userRepository.applyCompletionResult(result.response)
+            Reminders.markActiveToday()
+            refreshAll(userId)
+        }
+        return result
+    }
+
+    private suspend fun sendPending(userId: String) {
+        val queue = pending ?: return
+        withContext(Dispatchers.IO) {
+            queue.flush(userId, ::send)
+            _pendingCount.value = queue.count(userId)
+        }
+    }
+
+    private suspend fun send(item: PendingCompletion): Delivery {
+        val (delivery, result) = try {
+            val response = api.completeLevel(item.levelId, LevelCompletionRequest(item.answers, item.attemptId))
+            val body = response.body()
+            val code = response.code()
+            when {
+                response.isSuccessful && body?.success == true -> Delivery.DONE to CompletionResult.Ok(body)
+                response.isSuccessful || code == 500 -> Delivery.SERVER_ERROR to CompletionResult.Failed("خطأ في الخادم ($code)")
+                // Signed out, suspended, too many requests or maintenance: the answers are still good later.
+                code == 401 || code == 403 || code == 408 || code == 429 || code > 500 -> Delivery.RETRY to CompletionResult.Offline
+                else -> {
+                    val message = errorMessage(response.errorBody()?.string())
+                    Delivery.DONE to if (code == 409) CompletionResult.Locked(message ?: "المستوى مقفل")
+                    else CompletionResult.Failed(message ?: "بيانات غير صالحة")
                 }
             }
         } catch (e: CancellationException) {
             throw e
+        } catch (e: IOException) {
+            Delivery.RETRY to CompletionResult.Offline
         } catch (e: Exception) {
-            Log.e(TAG, "Network error while completing level", e)
-            CompletionResult.Offline
+            Log.e(TAG, "Unable to complete level ${item.levelId}", e)
+            Delivery.SERVER_ERROR to CompletionResult.Failed("تعذر حفظ النتيجة")
         }
+        results[item.attemptId] = result
+        return delivery
     }
 
     // ===================  مساعدون  ===================

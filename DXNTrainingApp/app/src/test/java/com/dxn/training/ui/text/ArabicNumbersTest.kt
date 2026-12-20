@@ -17,6 +17,11 @@ class ArabicNumbersTest {
     }
 
     @Test
+    fun levelsAgreeWithTheCount() {
+        assertEquals(listOf("مستوى واحد", "مستويان", "3 مستويات", "11 مستوى"), listOf(1, 2, 3, 11).map(::levelsLabel))
+    }
+
+    @Test
     fun questionsAgreeWithTheCount() {
         assertEquals(
             listOf("سؤال واحد", "سؤالان", "3 أسئلة", "10 أسئلة", "11 سؤالاً", "103 أسئلة"),

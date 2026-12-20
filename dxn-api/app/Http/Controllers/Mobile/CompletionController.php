@@ -26,13 +26,14 @@ class CompletionController extends Controller
 
         $user = $request->user();
         $answers = $request->validated('answers') ?? [];
+        $attemptId = $request->validated('attemptId');
         $score = $scoring->score($level, $answers);
         $passed = $scoring->passed($level, $score);
 
         $xpFirst = (float) Setting::get('xp_first_try_multiplier', Setting::DEFAULTS['xp_first_try_multiplier']);
         $xpReplay = (float) Setting::get('xp_replay_ratio', Setting::DEFAULTS['xp_replay_ratio']);
 
-        $result = DB::transaction(function () use ($user, $level, $answers, $score, $passed, $progress, $scoring, $review, $xpFirst, $xpReplay) {
+        $result = DB::transaction(function () use ($user, $level, $answers, $attemptId, $score, $passed, $progress, $scoring, $review, $xpFirst, $xpReplay) {
             $row = UserLevelProgress::where('user_id', $user->id)
                 ->where('level_id', $level->id)
                 ->lockForUpdate()
@@ -42,6 +43,12 @@ class CompletionController extends Controller
             // pre-check only preserves 409-before-validation).
             if (! $progress->isUnlocked($user, $level)) {
                 return ['locked' => true];
+            }
+
+            $attempt = $attemptId === null ? null : ['user_id' => $user->id, 'attempt_id' => $attemptId];
+            // The insert waits for a twin request that is still running, then finds its reply.
+            if ($attempt && ! DB::table('completion_attempts')->insertOrIgnore($attempt + ['created_at' => now()])) {
+                return json_decode(DB::table('completion_attempts')->where($attempt)->lockForUpdate()->value('response'), true);
             }
 
             // I-1: first ever attempt gets the multiplier; a first pass after a
@@ -124,7 +131,10 @@ class CompletionController extends Controller
                 'created_at' => now(),
             ]);
 
-            return [
+            $response = [
+                'success' => true,
+                'score' => $score,
+                'passed' => $passed,
                 'xpAwarded' => $xpAwarded,
                 'totalXp' => $user->total_xp,
                 'currentStreak' => $user->current_streak,
@@ -132,22 +142,17 @@ class CompletionController extends Controller
                 'certificateTitle' => $certificateTitle,
                 'certificateId' => $certificateId,
             ];
+            if ($attempt) {
+                DB::table('completion_attempts')->where($attempt)->update(['response' => json_encode($response)]);
+            }
+
+            return $response;
         });
 
         if (! empty($result['locked'])) {
             return response()->json(['message' => 'المستوى مقفل'], 409);
         }
 
-        return response()->json([
-            'success' => true,
-            'score' => $score,
-            'passed' => $passed,
-            'xpAwarded' => $result['xpAwarded'],
-            'totalXp' => $result['totalXp'],
-            'currentStreak' => $result['currentStreak'],
-            'certificateIssued' => $result['certificateIssued'],
-            'certificateTitle' => $result['certificateTitle'],
-            'certificateId' => $result['certificateId'],
-        ]);
+        return response()->json($result);
     }
 }

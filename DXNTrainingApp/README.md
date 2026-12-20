@@ -46,10 +46,10 @@
 ```powershell
 $env:JAVA_HOME = "<path-to-local-jdk-17>"
 cd DXNTrainingApp
-.\gradlew.bat :app:assembleDebug --no-daemon
+.\gradlew.bat :app:assembleDirectDebug --no-daemon
 ```
 
-ملف APK الناتج في `app/build/outputs/apk/debug/` (مُستبعد من Git).
+ملف APK الناتج في `app/build/outputs/apk/direct/debug/` (مُستبعد من Git).
 
 ## المصادقة والجلسة
 

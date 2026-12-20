@@ -58,11 +58,11 @@ class ContractTest {
         assertEquals(contract("review-answer-order.request"), gson.toJsonTree(ReviewAnswerRequest("1", orderedOptionIds = listOf("1", "2"))))
         assertEquals(
             contract("level-complete.request"),
-            gson.toJsonTree(LevelCompletionRequest(listOf(AnswerDto(roundId = "1", optionId = "1"))))
+            gson.toJsonTree(LevelCompletionRequest(listOf(AnswerDto(roundId = "1", optionId = "1")), "attempt-1"))
         )
         assertEquals(
             contract("level-complete-order.request"),
-            gson.toJsonTree(LevelCompletionRequest(listOf(AnswerDto(roundId = "1", orderedOptionIds = listOf("1", "2")))))
+            gson.toJsonTree(LevelCompletionRequest(listOf(AnswerDto(roundId = "1", orderedOptionIds = listOf("1", "2"))), "attempt-1"))
         )
         assertEquals(
             contract("meeting-create.request"),

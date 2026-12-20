@@ -19,7 +19,9 @@ data class AnswerDto(
 )
 
 data class LevelCompletionRequest(
-    val answers: List<AnswerDto>
+    val answers: List<AnswerDto>,
+    /** Lets the server recognise a resend and answer it without counting it twice. */
+    val attemptId: String? = null
 )
 
 data class LevelCompletionResponse(
