@@ -60,22 +60,35 @@ class RoundsRequest extends AdminRequest
                 }
             }
 
-            foreach ($this->input('rounds', []) as $i => $r) {
-                foreach (is_array($r['options'] ?? null) ? $r['options'] : [] as $j => $o) {
-                    if (($o['isCorrect'] ?? false) === true && ($o['isNeutral'] ?? false) === true) {
-                        $v->errors()->add("rounds.$i.options.$j.isNeutral", 'لا يمكن أن يكون الخيار صحيحاً ومحايداً معاً.');
-                    }
-                }
-            }
-            if (! in_array($type, ['quiz', 'chat_battle', 'match_pairs'])) {
-                return;
-            }
-            foreach ($this->input('rounds', []) as $i => $r) {
-                $opts = is_array($r['options'] ?? null) ? $r['options'] : [];
-                if (! collect($opts)->contains(fn ($o) => ($o['isCorrect'] ?? false) === true)) {
-                    $v->errors()->add("rounds.$i.options", 'حدّد إجابة صحيحة واحدة على الأقل لكل سؤال.');
-                }
+            foreach (self::answerErrors($type, $this->input('rounds', [])) as $key => $message) {
+                $v->errors()->add($key, $message);
             }
         }];
+    }
+
+    /**
+     * Rules about right answers, shared with the section import.
+     *
+     * @return array<string, string> error key => message
+     */
+    public static function answerErrors(string $type, array $rounds): array
+    {
+        if ($type === 'lesson') {
+            return $rounds === [] ? [] : ['rounds' => 'مستوى الدرس لا يحتوي على أسئلة.'];
+        }
+        $errors = [];
+        foreach ($rounds as $i => $r) {
+            $options = is_array($r['options'] ?? null) ? $r['options'] : [];
+            foreach ($options as $j => $o) {
+                if (($o['isCorrect'] ?? false) === true && ($o['isNeutral'] ?? false) === true) {
+                    $errors["rounds.$i.options.$j.isNeutral"] = 'لا يمكن أن يكون الخيار صحيحاً ومحايداً معاً.';
+                }
+            }
+            if ($type !== 'order_sequence' && ! collect($options)->contains(fn ($o) => ($o['isCorrect'] ?? false) === true)) {
+                $errors["rounds.$i.options"] = 'حدّد إجابة صحيحة واحدة على الأقل لكل سؤال.';
+            }
+        }
+
+        return $errors;
     }
 }

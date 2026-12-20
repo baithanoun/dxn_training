@@ -13,6 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class AuditAdminActions
 {
+    private const MAX_BYTES = 64 * 1024;
+
     private const MUTATING = ['POST', 'PUT', 'PATCH', 'DELETE'];
 
     /** Request keys that must never be written to the audit trail. */
@@ -43,7 +45,10 @@ class AuditAdminActions
             'path' => mb_substr($request->path(), 0, 255),
             'route' => $route ? mb_substr($route->uri(), 0, 255) : null,
             'target_id' => $targetId,
-            'payload' => $this->sanitize($request->all()),
+            // A whole imported section would bloat the log; its size is enough.
+            'payload' => strlen($request->getContent()) > self::MAX_BYTES
+                ? ['omitted' => strlen($request->getContent()).' bytes']
+                : $this->sanitize($request->all()),
             'status' => $response->getStatusCode(),
             'ip' => $request->ip(),
             'created_at' => now(),

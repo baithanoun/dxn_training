@@ -11,6 +11,7 @@ use App\Models\CardMedia;
 use App\Models\LessonCard;
 use App\Models\Level;
 use App\Models\Skill;
+use App\Services\ContentCopier;
 use App\Services\MediaService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -36,36 +37,10 @@ class LevelController extends Controller
         return (new LevelResource($l))->response()->setStatusCode(201);
     }
 
-    /** Copy a level with its cards (and media) or rounds (and options) as a new draft right after it. */
-    public function duplicate(string $id)
+    /** Copy a level with its content as a new draft right after it. */
+    public function duplicate(string $id, ContentCopier $copier)
     {
-        $src = Level::with(['cards.media', 'rounds.options'])->findOrFail($id);
-
-        $copy = DB::transaction(function () use ($src) {
-            Level::where('skill_id', $src->skill_id)->where('order_index', '>', $src->order_index)->increment('order_index');
-            $copy = $src->replicate(['cards_count', 'rounds_count']);
-            $copy->title = $src->title.' (نسخة)';
-            $copy->status = 'draft';
-            $copy->is_final_quiz = false;
-            $copy->order_index = $src->order_index + 1;
-            $copy->save();
-            foreach ($src->cards as $card) {
-                $newCard = $copy->cards()->create($card->only(['title', 'body', 'tip', 'media_url', 'order_index']));
-                foreach ($card->media as $m) {
-                    $newCard->media()->create($m->only(['type', 'url', 'order_index']));
-                }
-            }
-            foreach ($src->rounds as $round) {
-                $newRound = $copy->rounds()->create($round->only(['title', 'prompt', 'initial_trust', 'order_index']));
-                foreach ($round->options as $o) {
-                    $newRound->options()->create($o->only(['text', 'is_correct', 'is_neutral', 'trust_impact', 'feedback', 'xp_bonus', 'order_index']));
-                }
-            }
-
-            return $copy;
-        });
-
-        return (new LevelResource($copy))->response()->setStatusCode(201);
+        return (new LevelResource($copier->duplicateLevel(Level::findOrFail($id))))->response()->setStatusCode(201);
     }
 
     public function update(LevelRequest $request, string $id)
@@ -124,13 +99,10 @@ class LevelController extends Controller
                 // canonical embed URL the app plays in its WebView.
                 foreach ($items as $j => $m) {
                     if (($m['type'] ?? null) === CardMedia::TYPE_YOUTUBE) {
-                        $videoId = self::extractYouTubeId($m['url']);
-                        if ($videoId === null) {
-                            throw ValidationException::withMessages([
+                        $items[$j]['url'] = MediaService::youTubeEmbedUrl($m['url'])
+                            ?? throw ValidationException::withMessages([
                                 "cards.{$i}.media.{$j}.url" => 'رابط يوتيوب غير صالح. الصق رابط فيديو صحيح من يوتيوب.',
                             ]);
-                        }
-                        $items[$j]['url'] = 'https://www.youtube-nocookie.com/embed/'.$videoId;
                     }
                 }
 
@@ -138,13 +110,7 @@ class LevelController extends Controller
                     'title' => $c['title'],
                     'body' => $c['body'],
                     'tip' => $c['tip'] ?? null,
-                    // Legacy single-image column: first image if any, else the
-                    // first video/audio — documents and YouTube links have no
-                    // legacy-column value. Keeps older app versions working.
-                    'media_url' => collect($items)->firstWhere('type', CardMedia::TYPE_IMAGE)['url']
-                        ?? collect($items)->firstWhere('type', CardMedia::TYPE_VIDEO)['url']
-                        ?? collect($items)->firstWhere('type', CardMedia::TYPE_AUDIO)['url']
-                        ?? null,
+                    'media_url' => MediaService::legacyUrl($items),
                     'order_index' => $i + 1,
                 ]);
 
@@ -174,35 +140,6 @@ class LevelController extends Controller
         }
 
         return $this->detail($l);
-    }
-
-    /** Extract a YouTube video id from watch/shorts/live/embed/youtu.be URLs. */
-    private static function extractYouTubeId(string $url): ?string
-    {
-        $parts = parse_url(trim($url));
-        if ($parts === false || empty($parts['host'])) {
-            return null;
-        }
-
-        $host = strtolower($parts['host']);
-        $path = trim($parts['path'] ?? '', '/');
-        $candidate = null;
-
-        if ($host === 'youtu.be') {
-            $candidate = explode('/', $path)[0] ?? null;
-        } elseif (in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'www.youtube-nocookie.com', 'youtube-nocookie.com'], true)) {
-            if ($path === 'watch') {
-                parse_str($parts['query'] ?? '', $query);
-                $candidate = $query['v'] ?? null;
-            } else {
-                $segments = explode('/', $path);
-                if (count($segments) >= 2 && in_array($segments[0], ['embed', 'shorts', 'live', 'v'], true)) {
-                    $candidate = $segments[1];
-                }
-            }
-        }
-
-        return $candidate !== null && preg_match('/^[A-Za-z0-9_-]{6,20}$/', $candidate) ? $candidate : null;
     }
 
     /** Only one final quiz per section. */

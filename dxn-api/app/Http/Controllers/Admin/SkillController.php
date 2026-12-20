@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SkillRequest;
 use App\Http\Resources\Admin\SkillResource;
 use App\Models\Skill;
+use App\Services\ContentCopier;
 
 class SkillController extends Controller
 {
@@ -23,6 +24,12 @@ class SkillController extends Controller
         $k->update($request->columns());
 
         return new SkillResource($k);
+    }
+
+    /** Copy a skill with all its levels as a new draft right after it. */
+    public function duplicate(string $id, ContentCopier $copier)
+    {
+        return (new SkillResource($copier->duplicateSkill(Skill::findOrFail($id))))->response()->setStatusCode(201);
     }
 
     public function destroy(string $id)

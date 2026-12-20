@@ -1,0 +1,169 @@
+{
+    "formatVersion": 1,
+    "section": {
+        "title": "أساسيات النجاح مع DXN",
+        "description": "الشركة وشعارها ومعنى الألوان، فكرة استثمار الاستهلاك، التسجيل، ثلاثية النجاح، والمنتجات الأساسية.",
+        "bagId": 1,
+        "certificateTitle": "شهادة أساسيات DXN",
+        "skills": [
+            {
+                "title": "الشركة وهويتها",
+                "icon": null,
+                "levels": [
+                    {
+                        "title": "شعار DXN ومعنى الألوان",
+                        "type": "quiz",
+                        "passThreshold": 80,
+                        "xpReward": 40,
+                        "isFinalQuiz": false,
+                        "cards": [
+                            {
+                                "title": "شعار DXN ومعنى الألوان",
+                                "body": "الأحمر يمثل النار والشمس — الإصرار والطموح. الأخضر يمثل الأشجار والجانوديرما — النمو والتوسع. الأزرق الداكن يمثل الماء والأساس.",
+                                "tip": "تأسست DXN عام 1993 على يد الدكتور ليم سيو سين.",
+                                "media": []
+                            },
+                            {
+                                "title": "فلسفة DXN",
+                                "body": "DXN تقوم على مبدأ استثمار الاستهلاك: حوّل ما تنفقه شهرياً إلى فرصة استثمارية.",
+                                "tip": "الجودة والاستدامة هما أساس المنتجات.",
+                                "media": []
+                            }
+                        ],
+                        "rounds": [
+                            {
+                                "title": null,
+                                "prompt": "متى تأسست شركة DXN ومن مؤسسها؟",
+                                "initialTrust": 50,
+                                "options": [
+                                    {
+                                        "text": "1990 — د. أحمد",
+                                        "isCorrect": false,
+                                        "isNeutral": false,
+                                        "trustImpact": -10,
+                                        "feedback": "ليست الإجابة الصحيحة.",
+                                        "xpBonus": 0
+                                    },
+                                    {
+                                        "text": "1993 — د. ليم سيو سين",
+                                        "isCorrect": true,
+                                        "isNeutral": false,
+                                        "trustImpact": 25,
+                                        "feedback": "إجابة صحيحة!",
+                                        "xpBonus": 0
+                                    },
+                                    {
+                                        "text": "2000 — د. محمد",
+                                        "isCorrect": false,
+                                        "isNeutral": false,
+                                        "trustImpact": -10,
+                                        "feedback": "ليست الإجابة الصحيحة.",
+                                        "xpBonus": 0
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "title": "التسجيل وثلاثية النجاح",
+                "icon": null,
+                "levels": [
+                    {
+                        "title": "استخدام المنتجات والتسجيل",
+                        "type": "chat_battle",
+                        "passThreshold": 80,
+                        "xpReward": 40,
+                        "isFinalQuiz": false,
+                        "cards": [
+                            {
+                                "title": "ثلاثية النجاح",
+                                "body": "استخدم المنتجات شخصياً، شارك الفكرة، وابنِ فريقك. هذه هي السلسلة الذهبية.",
+                                "tip": "المصداقية تأتي من التجربة الشخصية.",
+                                "media": []
+                            }
+                        ],
+                        "rounds": [
+                            {
+                                "title": null,
+                                "prompt": "ما عناصر ثلاثية النجاح في DXN؟",
+                                "initialTrust": 50,
+                                "options": [
+                                    {
+                                        "text": "استخدام، مشاركة، بناء فريق",
+                                        "isCorrect": true,
+                                        "isNeutral": false,
+                                        "trustImpact": 30,
+                                        "feedback": "صحيح!",
+                                        "xpBonus": 0
+                                    },
+                                    {
+                                        "text": "شراء، بيع، ربح فقط",
+                                        "isCorrect": false,
+                                        "isNeutral": false,
+                                        "trustImpact": -10,
+                                        "feedback": "غير صحيح، النجاح يحتاج بناء علاقات.",
+                                        "xpBonus": 0
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "title": "المنتجات الأساسية",
+                "icon": null,
+                "levels": [
+                    {
+                        "title": "الريشي والسبايرولينا والمورنزي",
+                        "type": "match_pairs",
+                        "passThreshold": 80,
+                        "xpReward": 60,
+                        "isFinalQuiz": true,
+                        "cards": [
+                            {
+                                "title": "فطر الريشي",
+                                "body": "الريشي (جانوديرما) يدعم الخلايا ويساعد على طرد السموم.",
+                                "tip": "يُعرف باسم فطر الخلود في الطب التقليدي.",
+                                "media": []
+                            },
+                            {
+                                "title": "السبايرولينا والمورنزي",
+                                "body": "السبايرولينا غذاء كامل غني بالبروتين. عصير المورنزي غني بمضادات الأكسدة.",
+                                "tip": "الطريقة الصحيحة للاستخدام تضاعف الفائدة.",
+                                "media": []
+                            }
+                        ],
+                        "rounds": [
+                            {
+                                "title": null,
+                                "prompt": "اربط المنتج بالفائدة:",
+                                "initialTrust": 50,
+                                "options": [
+                                    {
+                                        "text": "الريشي — طرد السموم",
+                                        "isCorrect": true,
+                                        "isNeutral": false,
+                                        "trustImpact": 25,
+                                        "feedback": "صحيح!",
+                                        "xpBonus": 0
+                                    },
+                                    {
+                                        "text": "المورنزي — بروتين نباتي",
+                                        "isCorrect": false,
+                                        "isNeutral": false,
+                                        "trustImpact": -10,
+                                        "feedback": "خطأ، المورنزي غني بمضادات الأكسدة.",
+                                        "xpBonus": 0
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}
