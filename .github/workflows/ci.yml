@@ -72,7 +72,7 @@ jobs:
           php artisan key:generate
       - name: Create the test database
         run: |
-          php -r "new PDO('mysql:host=127.0.0.1;port=3306', 'root', 'password')->exec('CREATE DATABASE dxn_ci_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');"
+          php -r "(new PDO('mysql:host=127.0.0.1;port=3306', 'root', 'password'))->exec('CREATE DATABASE dxn_ci_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');"
       - name: Migrate the previous release
         env:
           DB_DATABASE: dxn_ci_upgrade
