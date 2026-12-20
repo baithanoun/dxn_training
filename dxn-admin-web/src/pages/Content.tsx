@@ -32,6 +32,7 @@ import { toast } from "@/components/Toaster"
 import { cn } from "@/lib/utils"
 import { api, ApiError } from "@/lib/api"
 import { LevelQuestions, questionProblems, questionsFromRounds, roundsPayload, type Question } from "@/components/LevelQuestions"
+import { filterTree, isEmptyLevel, type ContentFilter } from "@/lib/contentFilter"
 import type { CardMediaType, ContentStatus, LevelDetail, LevelType, Section, Skill } from "@/lib/types"
 
 const typeIcons: Record<LevelType, React.ElementType> = {
@@ -100,18 +101,27 @@ const move = <T,>(arr: T[], i: number, d: number) => {
   return a
 }
 
-function Arrows({ i, n, onMove }: { i: number; n: number; onMove: (d: number) => void }) {
+function Arrows({ i, n, onMove, disabled = false }: { i: number; n: number; onMove: (d: number) => void; disabled?: boolean }) {
   return (
     <span className="flex shrink-0">
-      <button disabled={i === 0} onClick={(e) => { e.stopPropagation(); onMove(-1) }} className="p-0.5 disabled:opacity-20 hover:text-brand-plum-500" aria-label="أعلى">
+      <button disabled={disabled || i === 0} onClick={(e) => { e.stopPropagation(); onMove(-1) }} className="p-0.5 disabled:opacity-20 hover:text-brand-plum-500" aria-label="أعلى">
         <ChevronUp size={14} />
       </button>
-      <button disabled={i === n - 1} onClick={(e) => { e.stopPropagation(); onMove(1) }} className="p-0.5 disabled:opacity-20 hover:text-brand-plum-500" aria-label="أسفل">
+      <button disabled={disabled || i === n - 1} onClick={(e) => { e.stopPropagation(); onMove(1) }} className="p-0.5 disabled:opacity-20 hover:text-brand-plum-500" aria-label="أسفل">
         <ChevronDown size={14} />
       </button>
     </span>
   )
 }
+
+const FILTERS: [ContentFilter, string][] = [
+  ["all", "الكل"],
+  ["draft", "مسودة"],
+  ["published", "منشور"],
+  ["empty", "فارغة"],
+]
+
+type PublishResult = { publishedLevels: number; skipped: { levelId: string; title: string; reason: string }[] }
 
 type Creating = { kind: "section" } | { kind: "skill"; sectionId: string } | { kind: "level"; skillId: string } | null
 
@@ -126,6 +136,9 @@ export default function Content() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [creating, setCreating] = useState<Creating>(null)
   const [editing, setEditing] = useState(false)
+  const [filter, setFilter] = useState<ContentFilter>("all")
+  const [query, setQuery] = useState("")
+  const [publishResult, setPublishResult] = useState<PublishResult | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -160,6 +173,9 @@ export default function Content() {
   }
 
   const sections = tree ?? []
+  // Only the tree is filtered: the open item is looked up in `sections`, so a search never closes the editor.
+  const filtering = filter !== "all" || query.trim() !== ""
+  const shown = filtering ? filterTree(sections, filter, query) : sections
   const activeSection = sections.find((s) => s.id === selectedSection)
   const activeSkill = activeSection?.skills?.find((s) => s.id === selectedSkill)
   const sectionTitle = (id: string | null) => sections.find((s) => s.id === id)?.title
@@ -182,7 +198,11 @@ export default function Content() {
     setSelectedLevel(level)
     setCreating(null)
     setEditing(false)
+    setPublishResult(null)
   }
+
+  const publishSection = (id: string) =>
+    run(async () => setPublishResult(await api<PublishResult>(`/api/admin/sections/${id}/publish`, { method: "POST" })))
 
   const toggle = (id: string) => setExpanded((p) => ({ ...p, [id]: !p[id] }))
 
@@ -248,11 +268,26 @@ export default function Content() {
               <CardDescription>
                 {sections.length} حقائب · {counts.skills} مهارات · {counts.levels} مستويات
               </CardDescription>
+              <Input type="search" aria-label="بحث في المحتوى" placeholder="ابحث عن قسم أو مهارة أو مستوى" value={query} onChange={(e) => setQuery(e.target.value)} />
+              <div className="flex flex-wrap gap-1" role="group" aria-label="تصفية المستويات">
+                {FILTERS.map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={filter === key}
+                    onClick={() => setFilter(key)}
+                    className={cn("rounded-full border px-3 py-1 text-xs", filter === key ? "border-brand-plum-500 bg-brand-plum-500 text-white" : "text-gray-600 hover:bg-gray-50")}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </CardHeader>
             <CardContent className="flex-1 overflow-y-auto">
               <div className="space-y-1">
-                {sections.map((section, si) => {
-                  const isOpen = expanded[section.id]
+                {filtering && shown.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">لا نتائج مطابقة</p>}
+                {shown.map((section, si) => {
+                  const isOpen = filtering || expanded[section.id]
                   const isLocked = !!section.requiredSectionId
                   const skills = section.skills ?? []
                   return (
@@ -289,7 +324,7 @@ export default function Content() {
                         >
                           <Edit3 size={14} />
                         </button>
-                        <Arrows i={si} n={sections.length} onMove={(d) => reorder("sections", move(sections, si, d).map((s) => s.id))} />
+                        <Arrows disabled={filtering} i={si} n={shown.length} onMove={(d) => reorder("sections", move(sections, si, d).map((s) => s.id))} />
                       </div>
 
                       <div className="mr-6 pr-2 flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
@@ -314,7 +349,7 @@ export default function Content() {
                       {isOpen && (
                         <div className="mr-6 mt-1 space-y-1 border-r-2 border-gray-100 pr-2">
                           {skills.map((skill, ki) => {
-                            const skillOpen = expanded[skill.id]
+                            const skillOpen = filtering || expanded[skill.id]
                             const levels = skill.levels ?? []
                             return (
                               <div key={skill.id}>
@@ -335,7 +370,7 @@ export default function Content() {
                                   <Badge variant={statusColors[skill.status]} className="mr-auto">
                                     {statusLabel(skill.status)}
                                   </Badge>
-                                  <Arrows i={ki} n={skills.length} onMove={(d) => reorder("skills", move(skills, ki, d).map((s) => s.id), section.id)} />
+                                  <Arrows disabled={filtering} i={ki} n={skills.length} onMove={(d) => reorder("skills", move(skills, ki, d).map((s) => s.id), section.id)} />
                                 </div>
 
                                 {skillOpen && (
@@ -355,14 +390,14 @@ export default function Content() {
                                         >
                                           <Icon size={14} />
                                           {level.title}
-                                          {(level.type === "lesson" ? level.cardsCount : level.roundsCount) === 0 && (
+                                          {isEmptyLevel(level) && (
                                             <span className="text-xs text-semantic-warning" title="لا يوجد محتوى بعد">⚠ بلا محتوى</span>
                                           )}
                                           <span className="mr-auto text-xs text-muted-foreground">{level.xpReward} XP</span>
                                           <Badge variant={statusColors[level.status]} className="mr-auto shrink-0">
                                             {statusLabel(level.status)}
                                           </Badge>
-                                          <Arrows i={li} n={levels.length} onMove={(d) => reorder("levels", move(levels, li, d).map((l) => l.id), skill.id)} />
+                                          <Arrows disabled={filtering} i={li} n={levels.length} onMove={(d) => reorder("levels", move(levels, li, d).map((l) => l.id), skill.id)} />
                                         </div>
                                       )
                                     })}
@@ -447,21 +482,29 @@ export default function Content() {
                   </CardDescription>
                 </div>
                 {!creating && !selectedLevel && (activeSection || activeSkill) && (
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => {
-                        const item = activeSkill ?? activeSection!
-                        const status: ContentStatus = item.status === "published" ? "draft" : "published"
-                        const base = activeSkill ? `/api/admin/skills/${item.id}` : `/api/admin/sections/${item.id}`
-                        void run(() => api(base, { method: "PUT", json: { title: item.title, status } }))
-                      }}
-                    >
-                      {(activeSkill ?? activeSection)!.status === "published" ? "إلغاء النشر" : "نشر"}
-                    </Button>
-                    <Button size="sm" className="gap-2" onClick={() => setEditing((v) => !v)}>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {!activeSkill && (
+                      <Button size="sm" disabled={busy} title="ينشر القسم ومهاراته وكل مستوى فيه محتوى" onClick={() => void publishSection(activeSection!.id)}>
+                        نشر الحقيبة
+                      </Button>
+                    )}
+                    {(activeSkill || activeSection!.status === "published") && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => {
+                          const item = activeSkill ?? activeSection!
+                          const status: ContentStatus = item.status === "published" ? "draft" : "published"
+                          const base = activeSkill ? `/api/admin/skills/${item.id}` : `/api/admin/sections/${item.id}`
+                          setPublishResult(null)
+                          void run(() => api(base, { method: "PUT", json: { title: item.title, status } }))
+                        }}
+                      >
+                        {(activeSkill ?? activeSection)!.status === "published" ? "إلغاء النشر" : "نشر"}
+                      </Button>
+                    )}
+                    <Button variant="outline" size="sm" className="gap-2" onClick={() => setEditing((v) => !v)}>
                       <Edit3 size={16} />
                       تعديل
                     </Button>
@@ -485,6 +528,31 @@ export default function Content() {
             </CardHeader>
 
             <CardContent className="flex-1 p-6 overflow-y-auto">
+              {publishResult && activeSection && (
+                <div role="status" className="mb-4 space-y-2 rounded-lg bg-game-leaf-text/10 px-4 py-3 text-sm">
+                  <p className="font-medium text-game-leaf-text">✔ الحقيبة منشورة. <span>مستويات نُشرت الآن: {publishResult.publishedLevels}</span></p>
+                  {publishResult.skipped.length > 0 && (
+                    <div className="space-y-1">
+                      <p>بقيت هذه المستويات مسودة. اضغط على المستوى لإكماله:</p>
+                      {publishResult.skipped.map((l) => (
+                        <button
+                          key={l.levelId}
+                          type="button"
+                          className="block text-brand-plum-500 underline"
+                          onClick={() => {
+                            const skill = activeSection.skills?.find((k) => k.levels?.some((x) => x.id === l.levelId))
+                            if (!skill) return
+                            setExpanded((p) => ({ ...p, [activeSection.id]: true, [skill.id]: true }))
+                            select(activeSection.id, skill.id, l.levelId)
+                          }}
+                        >
+                          {l.title} — {l.reason}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
               {creating?.kind === "section" || (editing && activeSection && !activeSkill) ? (
                 <SectionForm
                   key={creating ? "new" : activeSection!.id}

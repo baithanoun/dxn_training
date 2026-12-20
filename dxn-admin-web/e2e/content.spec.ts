@@ -1,0 +1,127 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const ADMIN = { id: "1", fullName: "مدير", email: "admin@dxn.local", role: "ADMIN", tenantId: "1", tenantName: "حكاية تميّز", tenantCode: "dxn", tenantIsDefault: true, tenantLogoUrl: null };
+
+const level = (id: string, title: string, extra: object = {}) => ({
+  id, skillId: "k1", title, type: "lesson", passThreshold: 70, xpReward: 10, orderIndex: Number(id), isFinalQuiz: false, status: "draft", cardsCount: 1, roundsCount: 0, ...extra,
+});
+
+const TREE = [
+  {
+    id: "s1", title: "حقيبة التجويد", description: "", orderIndex: 1, bagId: null, certificateTitle: null, requiredSectionId: null, status: "draft",
+    skills: [
+      {
+        id: "k1", sectionId: "s1", title: "أحكام النون", icon: null, orderIndex: 1, status: "draft",
+        levels: [level("1", "الإظهار", { status: "published" }), level("2", "الإدغام"), level("3", "الإخفاء", { type: "quiz", cardsCount: 0 })],
+      },
+    ],
+  },
+  { id: "s2", title: "حقيبة المبيعات", description: "", orderIndex: 2, bagId: null, certificateTitle: null, requiredSectionId: null, status: "published", skills: [] },
+];
+
+const DETAIL = {
+  ...level("2", "الإدغام"),
+  cards: [
+    { id: "c1", title: "البطاقة الأولى", body: "نص أول", tip: null, mediaUrl: null, media: [], orderIndex: 1 },
+    { id: "c2", title: "البطاقة الثانية", body: "نص ثانٍ", tip: null, mediaUrl: null, media: [], orderIndex: 2 },
+  ],
+  rounds: [],
+};
+
+const option = (id: string, text: string, isCorrect: boolean) => ({ id, text, isCorrect, isNeutral: false, trustImpact: 0, feedback: isCorrect ? "أحسنت" : "راجع الدرس", xpBonus: 0, orderIndex: Number(id) });
+const QUIZ = {
+  ...level("3", "الإخفاء", { type: "quiz", cardsCount: 0, roundsCount: 1 }),
+  cards: [],
+  rounds: [{ id: "r1", title: null, prompt: "كم حرفاً للإخفاء؟", initialTrust: 50, orderIndex: 1, options: [option("1", "خمسة عشر", true), option("2", "ستة", false)] }],
+};
+
+async function open(page: Page, onPost?: (path: string) => { status?: number; body: unknown } | undefined) {
+  await page.route("**/api/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const fulfill = (body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+    if (route.request().method() !== "GET") {
+      const answer = onPost?.(path);
+      return fulfill(answer?.body ?? {}, answer?.status ?? 200);
+    }
+    if (path === "/api/auth/me") return fulfill({ data: ADMIN });
+    if (path === "/api/admin/content/tree") return fulfill(TREE);
+    if (path === "/api/admin/levels/2") return fulfill(DETAIL);
+    if (path === "/api/admin/levels/3") return fulfill(QUIZ);
+    return fulfill({ data: [] });
+  });
+  await page.goto("/admin/login");
+  await page.evaluate(() => localStorage.setItem("dxn_admin_token", "test-token"));
+  await page.goto("/admin/content");
+  await expect(page.getByText("شجرة المحتوى")).toBeVisible();
+}
+
+const tree = (page: Page) => page.locator("#content-tree");
+const details = (page: Page) => page.locator("#content-details");
+
+test.describe("Content tree", () => {
+  test("publishes a whole section and links to the skipped level", async ({ page }) => {
+    const posts: string[] = [];
+    await open(page, (path) => {
+      posts.push(path);
+      return { body: { publishedLevels: 6, skipped: [{ levelId: "3", title: "الإخفاء", reason: "بلا أسئلة" }] } };
+    });
+
+    await tree(page).getByText("حقيبة التجويد").click();
+    await details(page).getByRole("button", { name: "نشر الحقيبة" }).click();
+
+    await expect(details(page).getByText("مستويات نُشرت الآن: 6")).toBeVisible();
+    expect(posts).toEqual(["/api/admin/sections/s1/publish"]);
+
+    await details(page).getByRole("button", { name: "الإخفاء — بلا أسئلة" }).click();
+    await expect(details(page).getByText("تفاصيل المستوى")).toBeVisible();
+    await expect(details(page).getByPlaceholder("مثال: ما فائدة فطر الريشي؟")).toHaveValue("كم حرفاً للإخفاء؟");
+  });
+
+  test("shows the server reason when nothing can be published", async ({ page }) => {
+    await open(page, () => ({ status: 422, body: { message: "لا يوجد في الحقيبة أي مستوى فيه محتوى." } }));
+    await tree(page).getByText("حقيبة المبيعات").click();
+    await details(page).getByRole("button", { name: "نشر الحقيبة" }).click();
+    await expect(page.getByRole("alert").getByText("لا يوجد في الحقيبة أي مستوى فيه محتوى.")).toBeVisible();
+  });
+
+  test("filters levels by status and searches with their path", async ({ page }) => {
+    await open(page);
+    await tree(page).getByRole("button", { name: "مسودة", exact: true }).click();
+    await expect(tree(page).getByText("الإدغام")).toBeVisible();
+    await expect(tree(page).getByText("الإظهار")).toHaveCount(0);
+    await expect(tree(page).getByText("حقيبة المبيعات")).toHaveCount(0);
+
+    await tree(page).getByRole("button", { name: "فارغة", exact: true }).click();
+    await expect(tree(page).getByText("الإخفاء")).toBeVisible();
+    await expect(tree(page).getByText("الإدغام")).toHaveCount(0);
+
+    await tree(page).getByRole("button", { name: "الكل", exact: true }).click();
+    await tree(page).getByLabel("بحث في المحتوى").fill("إظهار");
+    await expect(tree(page).getByText("حقيبة التجويد")).toBeVisible();
+    await expect(tree(page).getByText("أحكام النون")).toBeVisible();
+    await expect(tree(page).getByText("الإظهار")).toBeVisible();
+    await expect(tree(page).getByText("الإدغام")).toHaveCount(0);
+
+    await tree(page).getByLabel("بحث في المحتوى").fill("لا شيء كهذا");
+    await expect(tree(page).getByText("لا نتائج مطابقة")).toBeVisible();
+  });
+
+  test("reordering is disabled while the list is filtered", async ({ page }) => {
+    await open(page);
+    const down = tree(page).getByRole("button", { name: "أسفل" }).first();
+    await expect(down).toBeEnabled();
+    await tree(page).getByLabel("بحث في المحتوى").fill("حقيبة");
+    await expect(down).toBeDisabled();
+  });
+
+  test("searching keeps the open level and its unsaved text", async ({ page }) => {
+    await open(page);
+    await tree(page).getByText("حقيبة التجويد").click();
+    await tree(page).getByText("أحكام النون").click();
+    await tree(page).getByText("الإدغام").click();
+    await details(page).getByPlaceholder("عنوان البطاقة").first().fill("عنوان لم يُحفظ");
+    await tree(page).getByLabel("بحث في المحتوى").fill("المبيعات");
+    await expect(tree(page).getByText("الإدغام")).toHaveCount(0);
+    await expect(details(page).getByPlaceholder("عنوان البطاقة").first()).toHaveValue("عنوان لم يُحفظ");
+  });
+});
