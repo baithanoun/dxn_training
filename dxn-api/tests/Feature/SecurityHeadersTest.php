@@ -24,18 +24,40 @@ class SecurityHeadersTest extends TestCase
 
     public function test_admin_spa_has_csp(): void
     {
-        $response = $this->get('/admin/');
+        $index = public_path('admin/index.html');
+        $createdIndex = false;
+        $createdDirectory = false;
 
-        $response->assertOk();
-        $csp = (string) $response->headers->get('Content-Security-Policy');
-        $this->assertStringContainsString("default-src 'self'", $csp);
-        $this->assertStringContainsString("frame-ancestors 'none'", $csp);
-        $this->assertStringContainsString("style-src 'self' 'unsafe-inline'", $csp);
-        $this->assertStringContainsString("object-src 'none'", $csp);
-        $this->assertStringContainsString("frame-src 'none'", $csp);
-        $this->assertStringContainsString("form-action 'self'", $csp);
-        // The test request is plain HTTP, so no upgrade directive.
-        $this->assertStringNotContainsString('upgrade-insecure-requests', $csp);
+        if (! is_file($index)) {
+            if (! is_dir(dirname($index))) {
+                mkdir(dirname($index), 0755, true);
+                $createdDirectory = true;
+            }
+            file_put_contents($index, '<!doctype html><html><body></body></html>');
+            $createdIndex = true;
+        }
+
+        try {
+            $response = $this->get('/admin/');
+
+            $response->assertOk();
+            $csp = (string) $response->headers->get('Content-Security-Policy');
+            $this->assertStringContainsString("default-src 'self'", $csp);
+            $this->assertStringContainsString("frame-ancestors 'none'", $csp);
+            $this->assertStringContainsString("style-src 'self' 'unsafe-inline'", $csp);
+            $this->assertStringContainsString("object-src 'none'", $csp);
+            $this->assertStringContainsString("frame-src 'none'", $csp);
+            $this->assertStringContainsString("form-action 'self'", $csp);
+            // The test request is plain HTTP, so no upgrade directive.
+            $this->assertStringNotContainsString('upgrade-insecure-requests', $csp);
+        } finally {
+            if ($createdIndex) {
+                unlink($index);
+            }
+            if ($createdDirectory) {
+                rmdir(dirname($index));
+            }
+        }
     }
 
     public function test_admin_csp_adds_upgrade_directive_over_https(): void

@@ -177,7 +177,7 @@ test.describe("Tenants (super admin)", () => {
       .poll(() => patchBody)
       .toMatchObject({ name: "حكاية مميزة", manager_id: 5, manager_password: "newsecret456" });
     await expect(dialog).toHaveCount(0);
-    await expect(page.getByText("تم حفظ تعديلات الجهة بنجاح")).toBeVisible();
+    await expect(page.getByText("تم حفظ تعديلات الجهة بنجاح", { exact: true })).toBeVisible();
   });
 
   test("admin cannot open tenants page", async ({ page }) => {

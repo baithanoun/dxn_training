@@ -66,7 +66,7 @@ test.describe("Tenant branding", () => {
     await signIn(page);
 
     await page.goto("/admin/users");
-    await expect(page.locator("aside").getByText("دار التجويد")).toBeVisible();
+    await expect(page.locator("aside").getByText("دار التجويد", { exact: true })).toBeVisible();
     await expect(page.getByText("DXN", { exact: true })).toHaveCount(0);
 
     await page.getByRole("button", { name: "إضافة مستخدم" }).click();
@@ -83,7 +83,7 @@ test.describe("Tenant branding", () => {
     await signIn(page);
 
     await page.goto("/admin/users");
-    await expect(page.locator("aside").getByText("حكاية تميّز")).toBeVisible();
+    await expect(page.locator("aside").getByText("حكاية تميّز", { exact: true })).toBeVisible();
     await expect(page.locator("aside").getByText("DXN", { exact: true })).toBeVisible();
 
     await page.getByRole("button", { name: "إضافة مستخدم" }).click();
