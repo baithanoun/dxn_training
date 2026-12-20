@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Certificate;
 use App\Models\Level;
 use App\Models\Section;
+use App\Models\TeamConversation;
+use App\Models\TeamMessage;
 use App\Models\User;
 use Database\Seeders\ContentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -114,6 +116,35 @@ class AccountDeletionTest extends TestCase
         $this->withHeader('Authorization', 'Bearer '.$token)
             ->deleteJson('/api/account', ['password' => 'secret123'])
             ->assertStatus(422);
+    }
+
+    public function test_deleting_account_removes_its_conversations_and_messages(): void
+    {
+        $leader = User::factory()->create(['role' => 'leader']);
+        $member = User::factory()->create(['role' => 'trainee', 'sponsor_id' => $leader->id, 'password' => 'secret123']);
+        $otherMember = User::factory()->create(['role' => 'trainee', 'sponsor_id' => $leader->id]);
+
+        $firstConversation = TeamConversation::create([
+            'participant_a_id' => min($leader->id, $member->id),
+            'participant_b_id' => max($leader->id, $member->id),
+        ]);
+        TeamMessage::create(['conversation_id' => $firstConversation->id, 'sender_id' => $leader->id, 'body' => 'from leader']);
+        TeamMessage::create(['conversation_id' => $firstConversation->id, 'sender_id' => $member->id, 'body' => 'from member']);
+
+        $secondConversation = TeamConversation::create([
+            'participant_a_id' => min($leader->id, $otherMember->id),
+            'participant_b_id' => max($leader->id, $otherMember->id),
+        ]);
+        TeamMessage::create(['conversation_id' => $secondConversation->id, 'sender_id' => $leader->id, 'body' => 'other thread']);
+
+        $this->actingAs($member, 'sanctum')
+            ->deleteJson('/api/account', ['password' => 'secret123'])
+            ->assertNoContent();
+
+        $this->assertSame(1, TeamConversation::count());
+        $this->assertTrue(TeamConversation::whereKey($secondConversation->id)->exists());
+        $this->assertSame(1, TeamMessage::count());
+        $this->assertTrue(TeamMessage::where('conversation_id', $secondConversation->id)->exists());
     }
 
     public function test_leader_team_excludes_deleted_member(): void
