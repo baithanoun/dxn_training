@@ -27,7 +27,8 @@ class EventsTest extends TestCase
 
         $this->assertSame(2, AnalyticsEvent::where('user_id', $user->id)->count());
         $this->assertSame(1, AnalyticsEvent::where('user_id', $user->id)->where('event_name', 'app_opened')->count());
-        $this->assertSame(
+        // MySQL stores JSON columns normalized, so object key order is not preserved.
+        $this->assertEquals(
             ['roundId' => 1, 'correct' => true],
             AnalyticsEvent::where('event_name', 'question_answered')->firstOrFail()->payload
         );
