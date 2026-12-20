@@ -99,8 +99,8 @@ class CompletionController extends Controller
             $certificateTitle = null;
             $certificateId = null;
             $section = $level->skill->section;
-            $finalLevel = app(ProgressService::class)->finalLevel($section);
-            if ($passed && $finalLevel && $finalLevel->id === $level->id) {
+            // Any level can be the last missing one when the order is free, or was free before.
+            if ($passed && $progress->certificateEarned($user, $section)) {
                 $existing = Certificate::where('user_id', $user->id)->where('section_id', $section->id)->first();
                 if (! $existing) {
                     $cert = Certificate::create([

@@ -16,7 +16,7 @@ class AuditAdminActions
     private const MUTATING = ['POST', 'PUT', 'PATCH', 'DELETE'];
 
     /** Request keys that must never be written to the audit trail. */
-    private const REDACTED = ['password', 'password_confirmation', 'current_password', 'token'];
+    private const REDACTED = ['password', 'password_confirmation', 'current_password', 'currentPassword', 'newPassword', 'manager_password', 'token'];
 
     public function handle(Request $request, Closure $next): Response
     {

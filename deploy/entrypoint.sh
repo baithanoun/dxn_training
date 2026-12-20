@@ -24,4 +24,13 @@ fi
 # The symlink may already exist when storage is on a persistent volume.
 php artisan storage:link || true
 
+# Runs the daily cleanups (analytics:prune, audit:prune). A loop instead of schedule:work, which keeps a
+# PHP process in memory all day. As www-data, so the files it writes stay writable for Apache.
+(
+  while :; do
+    sleep $((60 - $(date +%s) % 60))
+    su -s /bin/sh www-data -c 'php artisan schedule:run --no-interaction' >/dev/null 2>&1 || true
+  done
+) &
+
 exec apache2-foreground

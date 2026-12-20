@@ -96,4 +96,13 @@ class AuditLogTest extends TestCase
         $trainee = User::factory()->create(['role' => 'trainee']);
         $this->actingAs($trainee, 'sanctum')->getJson('/api/admin/audit-logs')->assertForbidden();
     }
+
+    public function test_every_password_field_is_redacted(): void
+    {
+        $this->actingAs($this->admin(), 'sanctum')->putJson('/api/admin/settings', [
+            'currentPassword' => 'secret-a', 'newPassword' => 'secret-b', 'manager_password' => 'secret-c',
+        ])->assertStatus(422);
+
+        $this->assertStringNotContainsString('secret-', json_encode(AuditLog::firstOrFail()->payload));
+    }
 }

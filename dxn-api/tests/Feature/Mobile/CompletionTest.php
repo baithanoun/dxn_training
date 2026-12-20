@@ -385,4 +385,68 @@ class CompletionTest extends TestCase
             ->assertJsonPath("{$section->id}.status", 'UNLOCKED')
             ->assertJsonPath("{$dependent->id}.status", 'LOCKED');
     }
+
+    /** @return array{0: Section, 1: Level, 2: Level, 3: Level} a section with lesson, quiz and final quiz */
+    private function sectionWithFinal(): array
+    {
+        $first = $this->quizWithTwoRounds();
+        $section = $first->skill->section;
+        $levels = [$first];
+        foreach ([2 => false, 3 => true] as $order => $final) {
+            $level = $first->replicate()->fill(['title' => "L$order", 'order_index' => $order, 'is_final_quiz' => $final]);
+            $level->save();
+            $round = $level->rounds()->create(['prompt' => 'Q', 'initial_trust' => 50, 'order_index' => 1]);
+            $round->options()->create(['text' => 'yes', 'is_correct' => true, 'order_index' => 1]);
+            $round->options()->create(['text' => 'no', 'is_correct' => false, 'order_index' => 2]);
+            $levels[] = $level;
+        }
+
+        return [$section, ...$levels];
+    }
+
+    public function test_free_mode_opens_every_level_but_not_a_section_with_a_prerequisite(): void
+    {
+        Setting::put('unlock_mode', 'free');
+        [$section, $first, $second, $final] = $this->sectionWithFinal();
+        $next = Section::create(['title' => 'Next', 'order_index' => 100, 'status' => 'published', 'required_section_id' => $section->id]);
+        $skill = Skill::create(['section_id' => $next->id, 'title' => 'K', 'order_index' => 1, 'status' => 'published']);
+        $locked = Level::create(['skill_id' => $skill->id, 'title' => 'L', 'type' => 'lesson', 'order_index' => 1, 'status' => 'published']);
+        $user = $this->trainee();
+
+        $progress = $this->actingAs($user, 'sanctum')->getJson("/api/users/{$user->id}/progress")->assertOk();
+        foreach ([$first, $second, $final] as $level) {
+            $progress->assertJsonPath("{$level->id}.status", 'UNLOCKED');
+        }
+        $progress->assertJsonPath("{$locked->id}.status", 'LOCKED');
+        $this->complete($user, $locked, ['answers' => []])->assertStatus(409);
+    }
+
+    public function test_free_mode_certificate_waits_for_every_level(): void
+    {
+        Setting::put('unlock_mode', 'free');
+        [$section, $first, $second, $final] = $this->sectionWithFinal();
+        $user = $this->trainee();
+
+        $this->complete($user, $final, ['answers' => $this->answers($final)])->assertOk()->assertJsonPath('certificateIssued', false);
+        $this->complete($user, $first, ['answers' => $this->answers($first)])->assertOk()->assertJsonPath('certificateIssued', false);
+        $this->complete($user, $second, ['answers' => $this->answers($second, false)])->assertOk()->assertJsonPath('certificateIssued', false);
+        $this->assertSame(0, Certificate::count());
+
+        $this->complete($user, $second, ['answers' => $this->answers($second)])->assertOk()->assertJsonPath('certificateIssued', true);
+        $this->complete($user, $second, ['answers' => $this->answers($second)])->assertOk()->assertJsonPath('certificateIssued', false);
+        $this->assertSame(1, Certificate::where('user_id', $user->id)->where('section_id', $section->id)->count());
+    }
+
+    public function test_switching_back_to_sequential_does_not_strand_the_certificate(): void
+    {
+        Setting::put('unlock_mode', 'free');
+        [, $first, $second, $final] = $this->sectionWithFinal();
+        $user = $this->trainee();
+        $this->complete($user, $final, ['answers' => $this->answers($final)])->assertOk()->assertJsonPath('certificateIssued', false);
+
+        Setting::put('unlock_mode', 'sequential');
+        $this->complete($user, $second, ['answers' => $this->answers($second)])->assertStatus(409);
+        $this->complete($user, $first, ['answers' => $this->answers($first)])->assertOk()->assertJsonPath('certificateIssued', false);
+        $this->complete($user, $second, ['answers' => $this->answers($second)])->assertOk()->assertJsonPath('certificateIssued', true);
+    }
 }

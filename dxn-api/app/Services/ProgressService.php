@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Certificate;
 use App\Models\Level;
 use App\Models\Section;
+use App\Models\Setting;
 use App\Models\User;
 use App\Models\UserLevelProgress;
 use Illuminate\Support\Collection;
@@ -41,10 +42,34 @@ class ProgressService
         return $flagged ?? $levels->last();
     }
 
+    /** Whether the tenant lets trainees take a section's levels in any order. */
+    private function freeOrder(): bool
+    {
+        return Setting::get('unlock_mode', Setting::DEFAULTS['unlock_mode']) === 'free';
+    }
+
+    /**
+     * Whether the section's certificate is earned: the final level and all levels before it, or every
+     * level when they can be taken in any order.
+     */
+    public function certificateEarned(User $user, Section $section): bool
+    {
+        $levels = $this->orderedLevels($section);
+        $final = $this->finalLevel($section);
+        if ($final === null) {
+            return false;
+        }
+        $needed = $this->freeOrder() ? $levels : $levels->takeUntil(fn (Level $l) => $l->id === $final->id)->push($final);
+
+        return UserLevelProgress::where('user_id', $user->id)->where('status', 'completed')
+            ->whereIn('level_id', $needed->pluck('id'))->count() === $needed->count();
+    }
+
     /** Per-level status map for a user. */
     public function levelStatuses(User $user): array
     {
         $progress = UserLevelProgress::where('user_id', $user->id)->get()->keyBy('level_id');
+        $free = $this->freeOrder();
         $result = [];
         foreach (Section::where('status', 'published')->orderBy('order_index')->get() as $section) {
             $levels = $this->orderedLevels($section);
@@ -64,7 +89,7 @@ class ProgressService
                     $result[$level->id] = 'UNLOCKED';
                     $prevCompleted = false;
                 } else {
-                    if ($prevCompleted) {
+                    if ($free || $prevCompleted) {
                         $result[$level->id] = 'UNLOCKED';
                         $prevCompleted = false;
                     } else {

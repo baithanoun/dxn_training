@@ -150,8 +150,8 @@ class DashboardTest extends TestCase
             ->assertOk()->json();
 
         $this->assertSame([
-            ['id' => (string) $r2->id, 'question' => $r2->prompt, 'attempts' => 2, 'errorRate' => 100, 'avgTime' => '6 ث'],
-            ['id' => (string) $r1->id, 'question' => $r1->prompt, 'attempts' => 4, 'errorRate' => 50, 'avgTime' => '15 ث'],
+            ['id' => (string) $r2->id, 'question' => $r2->prompt, 'attempts' => 2, 'errorRate' => 100, 'avgTime' => '6 ث', 'skillTitle' => $r2->level->skill->title],
+            ['id' => (string) $r1->id, 'question' => $r1->prompt, 'attempts' => 4, 'errorRate' => 50, 'avgTime' => '15 ث', 'skillTitle' => $r1->level->skill->title],
         ], $analytics['failedQuestions']);
     }
 

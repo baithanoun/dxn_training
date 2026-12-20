@@ -462,7 +462,7 @@ class DashboardController extends Controller
         foreach ($answers as $event) {
             $groups[(string) $event->payload['roundId']][] = $event;
         }
-        $rounds = GameRound::whereIn('id', array_keys($groups))->get()->keyBy('id');
+        $rounds = GameRound::with('level.skill')->whereIn('id', array_keys($groups))->get()->keyBy('id');
 
         $result = [];
         foreach ($groups as $roundId => $events) {
@@ -485,6 +485,7 @@ class DashboardController extends Controller
                 'attempts' => $attempts,
                 'errorRate' => $attempts > 0 ? round($errors / $attempts * 100) : 0,
                 'avgTime' => $timed > 0 ? $this->formatSeconds($totalMs / $timed / 1000) : '—',
+                'skillTitle' => $rounds->get($roundId)?->level?->skill?->title ?? '—',
             ];
         }
         usort($result, fn ($a, $b) => [$b['errorRate'], $b['attempts']] <=> [$a['errorRate'], $a['attempts']]);
