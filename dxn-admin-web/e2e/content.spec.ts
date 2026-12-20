@@ -183,7 +183,7 @@ test("a draft level is published with one button and the tree follows", async ({
   await details(page).getByRole("button", { name: "نشر", exact: true }).click();
 
   await expect(page.getByText("تم نشر المستوى").first()).toBeVisible();
-  expect(await tree(page).getByText("الإدغام").locator("..").textContent()).toContain("منشور");
+  expect(await tree(page).getByText("الإدغام").textContent()).toContain("منشور");
   await expect(details(page).getByText("✔ المستوى منشور ويظهر للمتدربين.")).toBeVisible();
   // The content is saved before publishing, because the server checks it.
   expect(puts.map((p) => [p.path, p.body.status])).toEqual([
@@ -191,7 +191,7 @@ test("a draft level is published with one button and the tree follows", async ({
     ["/api/admin/levels/2/cards", undefined],
     ["/api/admin/levels/2", "published"],
   ]);
-  await expect(tree(page).getByText("الإدغام").locator("..")).toContainText("منشور");
+  await expect(tree(page).getByText("الإدغام")).toContainText("منشور");
 
   // The button stays and turns into "unpublish", without touching text that is not saved yet.
   await details(page).getByPlaceholder("عنوان البطاقة").first().fill("عنوان لم يُحفظ");
