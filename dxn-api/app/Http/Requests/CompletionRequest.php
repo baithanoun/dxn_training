@@ -34,6 +34,8 @@ class CompletionRequest extends FormRequest
         $type = $this->level()?->type;
         $rules = [
             'answers' => $type === 'lesson' ? ['nullable', 'array'] : ['required', 'array', 'min:1'],
+            // Set by the app so a resend after a lost connection is not counted twice.
+            'attemptId' => ['nullable', 'string', 'max:64'],
             'answers.*' => ['array'],
             'answers.*.roundId' => ['required', 'string'],
         ];

@@ -22,7 +22,7 @@ class RoundsRequest extends AdminRequest
             'rounds.*.options.*.isCorrect' => ['required', 'boolean'],
             'rounds.*.options.*.isNeutral' => ['required', 'boolean'],
             'rounds.*.options.*.trustImpact' => ['required', 'integer', 'between:-100,100'],
-            'rounds.*.options.*.feedback' => ['nullable', 'string'],
+            'rounds.*.options.*.feedback' => ['nullable', 'string', 'max:5000'],
             'rounds.*.options.*.xpBonus' => ['nullable', 'integer', 'between:0,100'],
         ];
     }

@@ -10,7 +10,7 @@ class CardsRequest extends AdminRequest
             'cards' => ['present', 'array'],
             'cards.*.title' => ['required', 'string', 'max:255'],
             'cards.*.body' => ['required', 'string', 'max:5000'],
-            'cards.*.tip' => ['nullable', 'string'],
+            'cards.*.tip' => ['nullable', 'string', 'max:5000'],
             'cards.*.mediaUrl' => ['nullable', 'string', 'max:255'],
             'cards.*.media' => ['nullable', 'array'],
             'cards.*.media.*.type' => ['sometimes', 'in:image,video,audio,pdf,word,youtube'],

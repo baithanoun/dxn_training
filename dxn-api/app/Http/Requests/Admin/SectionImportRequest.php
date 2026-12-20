@@ -24,7 +24,7 @@ class SectionImportRequest extends AdminRequest
             'formatVersion' => ['required', Rule::in([ContentCopier::FORMAT_VERSION])],
             'section' => ['required', 'array'],
             'section.title' => ['required', 'string', 'max:255'],
-            'section.description' => ['nullable', 'string'],
+            'section.description' => ['nullable', 'string', 'max:5000'],
             'section.bagId' => ['nullable', 'integer', 'between:1,99'],
             'section.certificateTitle' => ['nullable', 'string', 'max:255'],
             'section.skills' => ['present', 'array', 'max:50'],

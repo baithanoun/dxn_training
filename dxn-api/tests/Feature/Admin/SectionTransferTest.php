@@ -141,6 +141,7 @@ class SectionTransferTest extends TestCase
         $cases['no right answer'] = [$change($level.'rounds.0.options.0.isCorrect', false), $level.'rounds.0.options'];
         $cases['one option'] = [$change($level.'rounds.0.options', [['text' => 'x', 'isCorrect' => true, 'isNeutral' => false, 'trustImpact' => 0]]), $level.'rounds.0.options'];
         $cases['questions in a lesson'] = [$change($level.'type', 'lesson'), $level.'rounds'];
+        $cases['text longer than its column'] = [$change('section.description', str_repeat('ا', 5001)), 'section.description'];
         $cases['skills is text'] = [$change('section.skills', 'x'), 'section.skills'];
         $cases['skill is text'] = [$change('section.skills', ['x']), 'section.skills.0.title'];
 
@@ -169,7 +170,8 @@ class SectionTransferTest extends TestCase
     {
         $this->admin();
         $file = $this->export($this->section());
-        $file['section']['description'] = str_repeat('a', 70 * 1024);
+        $card = $file['section']['skills'][0]['levels'][0]['cards'][0];
+        $file['section']['skills'][0]['levels'][0]['cards'] = array_fill(0, 20, ['body' => str_repeat('ا', 5000)] + $card);
         $this->postJson('/api/admin/sections/import', $file)->assertCreated();
         $this->assertSame(['omitted'], array_keys(AuditLog::latest('id')->firstOrFail()->payload));
 
