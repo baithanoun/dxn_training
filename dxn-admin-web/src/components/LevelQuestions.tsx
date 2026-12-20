@@ -14,6 +14,8 @@ export type OptionKind = "correct" | "neutral" | "wrong"
 
 export interface QOption {
   key: number
+  /** Server id, kept so an existing option is updated instead of recreated. */
+  id?: string
   text: string
   kind: OptionKind
   feedback: string
@@ -25,6 +27,8 @@ export interface QOption {
 
 export interface Question {
   key: number
+  /** Server id, kept so an existing question is updated instead of recreated. */
+  id?: string
   prompt: string
   options: QOption[]
 }
@@ -40,11 +44,13 @@ export function questionsFromRounds(rounds: Round[]): Question[] {
     .sort((a, b) => a.orderIndex - b.orderIndex)
     .map((r) => ({
       key: nextKey(),
+      id: r.id,
       prompt: r.prompt,
       options: [...r.options]
         .sort((a, b) => a.orderIndex - b.orderIndex)
         .map((o) => ({
           key: nextKey(),
+          id: o.id,
           text: o.text,
           kind: kindOf(o),
           feedback: o.feedback ?? "",
@@ -59,10 +65,12 @@ const DEFAULT_TRUST: Record<OptionKind, number> = { correct: 20, neutral: 0, wro
 
 export function roundsPayload(questions: Question[], initialTrust: number) {
   return questions.map((q) => ({
+    ...(q.id ? { id: q.id } : {}),
     title: null,
     prompt: q.prompt.trim(),
     initialTrust,
     options: q.options.map((o) => ({
+      ...(o.id ? { id: o.id } : {}),
       text: o.text.trim(),
       isCorrect: o.kind === "correct",
       isNeutral: o.kind === "neutral",

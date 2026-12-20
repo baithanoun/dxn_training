@@ -71,11 +71,17 @@ const fromApiRound = (r: ApiRound): Round => ({
   })),
 })
 
-const toApiRound = (r: Round) => ({
+/**
+ * Sends an id only when it came from the loaded level. Local ids (`r…`, `o…`) and ids
+ * imported from a file of another level are omitted, so the server creates them fresh.
+ */
+const toApiRound = (r: Round, serverIds: Set<string>) => ({
+  ...(serverIds.has(r.id) ? { id: r.id } : {}),
   title: r.title,
   prompt: r.message,
   initialTrust: r.initialTrust,
   options: r.options.map((o) => ({
+    ...(serverIds.has(o.id) ? { id: o.id } : {}),
     text: o.text,
     isCorrect: o.type === "correct",
     isNeutral: o.type === "neutral",
@@ -192,6 +198,8 @@ export default function ScenarioBuilder() {
   const [rounds, setRounds] = useState<Round[]>([])
   const [selectedRound, setSelectedRound] = useState<string | null>(null)
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  // Round and option ids that exist on the server for the loaded level; only these are sent back.
+  const serverIdsRef = useRef<Set<string>>(new Set())
   const [previewRound, setPreviewRound] = useState<string | null>(null)
   const [previewTrust, setPreviewTrust] = useState(50)
   const [previewHearts, setPreviewHearts] = useState(3)
@@ -296,6 +304,7 @@ export default function ScenarioBuilder() {
     setStatus(d.status)
     setPassThreshold(d.passThreshold)
     const loaded = d.rounds.map(fromApiRound)
+    serverIdsRef.current = new Set(d.rounds.flatMap((r) => [r.id, ...r.options.map((o) => o.id)]))
     setRounds(loaded)
     const firstId = loaded[0]?.id ?? null
     setSelectedRound(firstId)
@@ -449,7 +458,7 @@ export default function ScenarioBuilder() {
       })
       const detail = await api<LevelDetail>(`/api/admin/levels/${levelId}/rounds`, {
         method: "PUT",
-        json: { rounds: rounds.map(toApiRound) },
+        json: { rounds: rounds.map((r) => toApiRound(r, serverIdsRef.current)) },
       })
       applyLevel(detail)
       setSaveMessage("تم الحفظ")
