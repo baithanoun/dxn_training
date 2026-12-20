@@ -136,7 +136,10 @@ fun HomeScreen(
         uiState.sections.forEachIndexed { index, section ->
             val requiredTitle = uiState.sections
                 .find { it.id == section.requiredSectionId }?.title ?: "القسم السابق"
-            val lockedSectionText = g(
+            // No prerequisite but still locked means its status did not load, not that work is missing.
+            val lockedSectionText = if (section.requiredSectionId == null) {
+                "تعذّر تحميل حالة هذا القسم. تحقق من الاتصال ثم أعد فتح التطبيق."
+            } else g(
                 "يجب أن تُكمل $requiredTitle وتحصل على شهادته لفتح هذا القسم",
                 "يجب أن تُكملي $requiredTitle وتحصلي على شهادته لفتح هذا القسم"
             )
@@ -162,6 +165,14 @@ fun HomeScreen(
 
             val sectionStatus = uiState.sectionProgress[section.id]?.status ?: SectionStatus.LOCKED
             if (sectionStatus != SectionStatus.LOCKED) {
+                if (section.skills.all { it.levels.isEmpty() }) {
+                    Text(
+                        text = "لا توجد مستويات منشورة في هذا القسم بعد.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextMuted,
+                        modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp)
+                    )
+                }
                 section.skills.forEach { skill ->
                     if (skill.levels.isNotEmpty()) SkillHeader(skill, uiState.progress)
                     skill.levels.forEach { level ->

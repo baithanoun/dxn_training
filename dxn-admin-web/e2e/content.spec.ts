@@ -77,6 +77,15 @@ test.describe("Content tree", () => {
     await expect(details(page).getByPlaceholder("مثال: ما فائدة فطر الريشي؟")).toHaveValue("كم حرفاً للإخفاء؟");
   });
 
+  test("warns that a published section still has draft levels", async ({ page }) => {
+    TREE[0].status = "published";
+    await open(page);
+    await tree(page).getByText("حقيبة التجويد").click();
+    await expect(details(page).getByRole("alert")).toContainText("مستويات ما زالت مسودة ولا يراها المتدربون: 2");
+    await expect(details(page).getByText("3 مستويات · منها 2 مسودة")).toBeVisible();
+    TREE[0].status = "draft";
+  });
+
   test("shows the server reason when nothing can be published", async ({ page }) => {
     await open(page, () => ({ status: 422, body: { message: "لا يوجد في الحقيبة أي مستوى فيه محتوى." } }));
     await tree(page).getByText("حقيبة المبيعات").click();

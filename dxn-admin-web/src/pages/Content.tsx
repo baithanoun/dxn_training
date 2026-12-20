@@ -830,8 +830,14 @@ function NewLevelForm({ busy, onSave, onCancel }: { busy: boolean; onSave: (d: o
 }
 
 function SectionView({ section, requiredTitle, onPick, onEditSection, onAddSkill }: { section: Section; requiredTitle?: string; onPick: (id: string) => void; onEditSection?: () => void; onAddSkill: () => void }) {
+  const drafts = (section.skills ?? []).flatMap((k) => k.levels ?? []).filter((l) => l.status === "draft").length
   return (
     <div className="space-y-6">
+      {section.status === "published" && drafts > 0 && (
+        <p role="alert" className="rounded-lg bg-semantic-warning/10 px-4 py-3 text-sm text-semantic-warning">
+          ⚠ مستويات ما زالت مسودة ولا يراها المتدربون: {drafts}. اضغط «نشر الحقيبة» لنشر ما فيه محتوى.
+        </p>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="border-0 shadow-sm">
           <CardContent className="p-4 space-y-1">
@@ -895,7 +901,7 @@ function SectionView({ section, requiredTitle, onPick, onEditSection, onAddSkill
               </div>
               <div className="flex-1">
                 <p className="font-medium">{skill.title}</p>
-                <p className="text-sm text-muted-foreground">{skill.levels?.length ?? 0} مستويات</p>
+                <p className="text-sm text-muted-foreground">{skill.levels?.length ?? 0} مستويات{skill.levels?.some((l) => l.status === "draft") && ` · منها ${skill.levels.filter((l) => l.status === "draft").length} مسودة`}</p>
               </div>
               <Badge variant={statusColors[skill.status]}>{statusLabel(skill.status)}</Badge>
               <ChevronLeft size={16} className="text-muted-foreground" />
@@ -931,6 +937,7 @@ function SkillView({ skill, onPick, onAddLevel }: { skill: Skill; onPick: (id: s
               <p className="text-sm text-muted-foreground">{typeLabels[level.type]}</p>
             </div>
             <Badge variant="secondary">{level.xpReward} XP</Badge>
+            <Badge variant={statusColors[level.status]}>{statusLabel(level.status)}</Badge>
             <ChevronLeft size={16} className="text-muted-foreground" />
           </div>
         )

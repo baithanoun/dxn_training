@@ -371,4 +371,18 @@ class CompletionTest extends TestCase
 
         $this->assertSame(0, ReviewItem::count());
     }
+
+    public function test_section_without_a_prerequisite_is_open_even_when_its_levels_are_drafts(): void
+    {
+        $level = $this->quizWithTwoRounds();
+        $level->update(['status' => 'draft']);
+        $section = $level->skill->section;
+        $dependent = Section::create(['title' => 'After', 'order_index' => 100, 'status' => 'published', 'required_section_id' => $section->id]);
+        $user = $this->trainee();
+
+        $this->actingAs($user, 'sanctum')->getJson("/api/users/{$user->id}/sections-progress")
+            ->assertOk()
+            ->assertJsonPath("{$section->id}.status", 'UNLOCKED')
+            ->assertJsonPath("{$dependent->id}.status", 'LOCKED');
+    }
 }

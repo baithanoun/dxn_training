@@ -80,8 +80,7 @@ class ProgressService
     /** Per-section status map for a user. */
     public function sectionStatuses(User $user): array
     {
-        // M-1: load level statuses and all certificates once for the whole section loop.
-        $statuses = $this->levelStatuses($user);
+        // M-1: load all certificates once for the whole section loop.
         $certificates = Certificate::where('user_id', $user->id)
             ->get(['section_id', 'code', 'issued_at'])->keyBy('section_id');
 
@@ -104,11 +103,10 @@ class ProgressService
 
                 continue;
             }
-            $levels = $this->orderedLevels($section);
-            $hasUnlocked = $levels->contains(fn ($l) => ($statuses[$l->id] ?? 'LOCKED') !== 'LOCKED');
+            // Open even with no published level yet: "locked" tells the user to finish a previous section.
             // M-2: without a certificate the section is never COMPLETED, even if every level is done.
             $result[$section->id] = [
-                'status' => $hasUnlocked ? 'UNLOCKED' : 'LOCKED',
+                'status' => 'UNLOCKED',
                 'certificateIssued' => false,
                 'certificateId' => null,
                 'completedAt' => null,
