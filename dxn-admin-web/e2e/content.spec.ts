@@ -67,7 +67,7 @@ test.describe("Content tree", () => {
     });
 
     await tree(page).getByText("حقيبة التجويد").click();
-    await details(page).getByRole("button", { name: "نشر الحقيبة" }).click();
+    await details(page).getByRole("button", { name: "نشر", exact: true }).click();
 
     await expect(details(page).getByText("مستويات نُشرت الآن: 6")).toBeVisible();
     expect(posts).toEqual(["/api/admin/sections/s1/publish"]);
@@ -79,17 +79,36 @@ test.describe("Content tree", () => {
 
   test("warns that a published section still has draft levels", async ({ page }) => {
     TREE[0].status = "published";
-    await open(page);
+    const posts: string[] = [];
+    await open(page, (path) => {
+      posts.push(path);
+      return { body: { publishedLevels: 1, skipped: [] } };
+    });
     await tree(page).getByText("حقيبة التجويد").click();
     await expect(details(page).getByRole("alert")).toContainText("مستويات ما زالت مسودة ولا يراها المتدربون: 2");
     await expect(details(page).getByText("3 مستويات · منها 2 مسودة")).toBeVisible();
+    await expect(details(page).getByRole("button", { name: "إلغاء النشر" })).toBeVisible();
+    await details(page).getByRole("button", { name: "نشر المسودات" }).click();
+    await expect.poll(() => posts).toEqual(["/api/admin/sections/s1/publish"]);
     TREE[0].status = "draft";
+  });
+
+  test("a skill has the same publish button and publishes through its own path", async ({ page }) => {
+    const posts: string[] = [];
+    await open(page, (path) => {
+      posts.push(path);
+      return { body: { publishedLevels: 1, skipped: [] } };
+    });
+    await tree(page).getByText("حقيبة التجويد").click();
+    await tree(page).getByText("أحكام النون").click();
+    await details(page).getByRole("button", { name: "نشر", exact: true }).click();
+    await expect.poll(() => posts).toEqual(["/api/admin/skills/k1/publish"]);
   });
 
   test("shows the server reason when nothing can be published", async ({ page }) => {
     await open(page, () => ({ status: 422, body: { message: "لا يوجد في الحقيبة أي مستوى فيه محتوى." } }));
-    await tree(page).getByText("حقيبة المبيعات").click();
-    await details(page).getByRole("button", { name: "نشر الحقيبة" }).click();
+    await tree(page).getByText("حقيبة التجويد").click();
+    await details(page).getByRole("button", { name: "نشر", exact: true }).click();
     await expect(page.getByRole("alert").getByText("لا يوجد في الحقيبة أي مستوى فيه محتوى.")).toBeVisible();
   });
 
@@ -159,10 +178,9 @@ test("a draft level is published with one button and the tree follows", async ({
     await route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
   });
 
-  await details(page).getByRole("button", { name: "نشر المستوى" }).click();
+  await details(page).getByRole("button", { name: "نشر", exact: true }).click();
 
   await expect(details(page).getByText("✔ المستوى منشور ويظهر للمتدربين.")).toBeVisible();
-  await expect(details(page).getByRole("button", { name: "نشر المستوى" })).toHaveCount(0);
   // The content is saved before publishing, because the server checks it.
   expect(puts.map((p) => [p.path, p.body.status])).toEqual([
     ["/api/admin/levels/2", "draft"],
@@ -170,6 +188,14 @@ test("a draft level is published with one button and the tree follows", async ({
     ["/api/admin/levels/2", "published"],
   ]);
   await expect(tree(page).getByText("الإدغام").locator("..")).toContainText("منشور");
+
+  // The button stays and turns into "unpublish", without touching text that is not saved yet.
+  await details(page).getByPlaceholder("عنوان البطاقة").first().fill("عنوان لم يُحفظ");
+  await details(page).getByRole("button", { name: "إلغاء النشر" }).click();
+  await expect(details(page).getByRole("button", { name: "نشر", exact: true })).toBeVisible();
+  expect(puts.at(-1)).toEqual({ path: "/api/admin/levels/2", body: { status: "draft" } });
+  await expect(details(page).getByPlaceholder("عنوان البطاقة").first()).toHaveValue("عنوان لم يُحفظ");
+  await expect(details(page).getByText("لديك تعديلات غير محفوظة").or(details(page).getByText("تم إلغاء نشر المستوى"))).toBeVisible();
 });
 
 test.describe("Level preview", () => {

@@ -10,7 +10,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class PublishSectionTest extends TestCase
+class PublishTest extends TestCase
 {
     use RefreshDatabase;
 
@@ -154,6 +154,47 @@ class PublishSectionTest extends TestCase
         ])->assertStatus(422)->assertJsonValidationErrors('status');
 
         $this->assertSame(0, Level::count());
+    }
+
+    public function test_skill_publishes_only_its_own_levels(): void
+    {
+        $s = $this->section(['status' => 'published']);
+        $k = $this->skill($s);
+        $sibling = $this->skill($s, ['order_index' => 2]);
+        $ready = $this->level($k);
+        $empty = $this->level($k, 'quiz', false, ['order_index' => 2]);
+        $other = $this->level($sibling);
+
+        $this->admin()->postJson("/api/admin/skills/{$k->id}/publish")
+            ->assertOk()
+            ->assertExactJson(['publishedLevels' => 1, 'skipped' => [
+                ['levelId' => (string) $empty->id, 'title' => 'L quiz', 'reason' => 'بلا أسئلة'],
+            ]]);
+
+        $this->assertStatus('published', $k, $ready);
+        $this->assertStatus('draft', $empty, $sibling, $other);
+    }
+
+    public function test_skill_without_content_or_under_a_draft_section_is_422_and_unchanged(): void
+    {
+        $empty = $this->skill($this->section(['status' => 'published']));
+        $this->admin()->postJson("/api/admin/skills/{$empty->id}/publish")->assertStatus(422)
+            ->assertJsonPath('message', 'لا يوجد في المهارة أي مستوى فيه محتوى. أضف بطاقة أو سؤالاً أولاً.');
+
+        $hidden = $this->skill($this->section());
+        $level = $this->level($hidden);
+        $this->postJson("/api/admin/skills/{$hidden->id}/publish")->assertStatus(422)
+            ->assertJsonPath('message', 'انشر القسم أولاً، فالمهارة لا تظهر للمتدربين داخل قسم مسودة.');
+
+        $this->assertStatus('draft', $empty, $hidden, $level);
+    }
+
+    public function test_other_tenant_skill_is_404(): void
+    {
+        $k = $this->skill($this->section(['status' => 'published']));
+        $k->forceFill(['tenant_id' => Tenant::create(['name' => 'Other', 'code' => 'other', 'status' => 'active'])->id])->save();
+
+        $this->admin()->postJson("/api/admin/skills/{$k->id}/publish")->assertNotFound();
     }
 
     public function test_publish_requires_admin(): void

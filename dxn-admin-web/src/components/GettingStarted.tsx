@@ -32,7 +32,7 @@ export function GettingStarted() {
   const steps = [
     { done: tree.length > 0, title: "أضف أول قسم (حقيبة)", hint: "القسم يجمع مهارات ومستويات تحت عنوان واحد.", to: "/content" },
     { done: hasContent, title: "أضف مستوى ومحتواه", hint: "درس ببطاقات، أو اختبار بأسئلة.", to: "/content" },
-    { done: hasPublished, title: "انشر المستوى", hint: "اختر «منشور» للقسم والمهارة والمستوى ليظهر للمتدربين.", to: "/content" },
+    { done: hasPublished, title: "انشر المستوى", hint: "اضغط «نشر» أعلى القسم لنشره مع كل ما فيه محتوى، أو أعلى مستوى واحد لنشره وحده.", to: "/content" },
     { done: trainees > 0, title: "ادعُ متدربيك", hint: "شارك رابط الدعوة؛ يكتبون كود الجهة عند التسجيل.", to: null },
   ]
   if (steps.every((s) => s.done)) return null

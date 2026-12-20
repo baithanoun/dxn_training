@@ -36,7 +36,7 @@ import { api, ApiError } from "@/lib/api"
 import { LevelQuestions, questionProblems, questionsFromRounds, roundsPayload, type Question } from "@/components/LevelQuestions"
 import { LevelPreview } from "@/components/LevelPreview"
 import { filterTree, isEmptyLevel, type ContentFilter } from "@/lib/contentFilter"
-import type { CardMediaType, CardRow, ContentStatus, LevelDetail, LevelType, Section, Skill } from "@/lib/types"
+import type { CardMediaType, CardRow, ContentStatus, Level, LevelDetail, LevelType, Section, Skill } from "@/lib/types"
 
 const typeIcons: Record<LevelType, React.ElementType> = {
   lesson: BookOpen,
@@ -124,6 +124,15 @@ const FILTERS: [ContentFilter, string][] = [
   ["empty", "فارغة"],
 ]
 
+/** The one publish control of sections, skills and levels: same place, same look, and it stays after a click. */
+function PublishButton({ status, disabled, onPublish, onUnpublish }: { status: ContentStatus; disabled: boolean; onPublish: () => void; onUnpublish: () => void }) {
+  return status === "published" ? (
+    <Button variant="outline" size="sm" disabled={disabled} onClick={onUnpublish}>إلغاء النشر</Button>
+  ) : (
+    <Button size="sm" disabled={disabled} onClick={onPublish}>نشر</Button>
+  )
+}
+
 type PublishResult = { publishedLevels: number; skipped: { levelId: string; title: string; reason: string }[] }
 
 type Creating = { kind: "section" } | { kind: "skill"; sectionId: string } | { kind: "level"; skillId: string } | null
@@ -142,6 +151,8 @@ export default function Content() {
   const [filter, setFilter] = useState<ContentFilter>("all")
   const [query, setQuery] = useState("")
   const [publishResult, setPublishResult] = useState<PublishResult | null>(null)
+  // Where an open level puts its publish and delete buttons, so they sit where a section's do.
+  const [levelActions, setLevelActions] = useState<HTMLDivElement | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -204,8 +215,15 @@ export default function Content() {
     setPublishResult(null)
   }
 
-  const publishSection = (id: string) =>
-    run(async () => setPublishResult(await api<PublishResult>(`/api/admin/sections/${id}/publish`, { method: "POST" })))
+  // The open section, or the open skill inside it.
+  const activeItem = activeSkill ?? activeSection
+  const activePath = activeSkill ? `/api/admin/skills/${activeSkill.id}` : `/api/admin/sections/${activeSection?.id}`
+  const publishActive = () =>
+    void run(async () => setPublishResult(await api<PublishResult>(`${activePath}/publish`, { method: "POST" })))
+  const unpublishActive = () => {
+    setPublishResult(null)
+    void run(() => api(activePath, { method: "PUT", json: { title: activeItem!.title, status: "draft" } }))
+  }
 
   const toggle = (id: string) => setExpanded((p) => ({ ...p, [id]: !p[id] }))
 
@@ -484,29 +502,10 @@ export default function Content() {
                       : "اختر قسماً لعرض التفاصيل"}
                   </CardDescription>
                 </div>
-                {!creating && !selectedLevel && (activeSection || activeSkill) && (
+                {!creating && selectedLevel && <div ref={setLevelActions} className="flex flex-wrap justify-end gap-2" />}
+                {!creating && !selectedLevel && activeItem && (
                   <div className="flex flex-wrap justify-end gap-2">
-                    {!activeSkill && (
-                      <Button size="sm" disabled={busy} title="ينشر القسم ومهاراته وكل مستوى فيه محتوى" onClick={() => void publishSection(activeSection!.id)}>
-                        نشر الحقيبة
-                      </Button>
-                    )}
-                    {(activeSkill || activeSection!.status === "published") && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => {
-                          const item = activeSkill ?? activeSection!
-                          const status: ContentStatus = item.status === "published" ? "draft" : "published"
-                          const base = activeSkill ? `/api/admin/skills/${item.id}` : `/api/admin/sections/${item.id}`
-                          setPublishResult(null)
-                          void run(() => api(base, { method: "PUT", json: { title: item.title, status } }))
-                        }}
-                      >
-                        {(activeSkill ?? activeSection)!.status === "published" ? "إلغاء النشر" : "نشر"}
-                      </Button>
-                    )}
+                    <PublishButton status={activeItem.status} disabled={busy} onPublish={publishActive} onUnpublish={unpublishActive} />
                     <Button variant="outline" size="sm" className="gap-2" onClick={() => setEditing((v) => !v)}>
                       <Edit3 size={16} />
                       تعديل
@@ -533,7 +532,7 @@ export default function Content() {
             <CardContent className="flex-1 p-6 overflow-y-auto">
               {publishResult && activeSection && (
                 <div role="status" className="mb-4 space-y-2 rounded-lg bg-game-leaf-text/10 px-4 py-3 text-sm">
-                  <p className="font-medium text-game-leaf-text">✔ الحقيبة منشورة. <span>مستويات نُشرت الآن: {publishResult.publishedLevels}</span></p>
+                  <p className="font-medium text-game-leaf-text">✔ تم النشر. <span>مستويات نُشرت الآن: {publishResult.publishedLevels}</span></p>
                   {publishResult.skipped.length > 0 && (
                     <div className="space-y-1">
                       <p>بقيت هذه المستويات مسودة. اضغط على المستوى لإكماله:</p>
@@ -631,6 +630,7 @@ export default function Content() {
                     })
                   }
                   id={selectedLevel}
+                  actionsSlot={levelActions}
                   run={run}
                   busy={busy}
                   onDeleted={() => select(selectedSection, selectedSkill, null)}
@@ -645,9 +645,9 @@ export default function Content() {
                   }
                 />
               ) : activeSkill ? (
-                <SkillView skill={activeSkill} onPick={(id) => select(selectedSection, selectedSkill, id)} onAddLevel={() => startCreate({ kind: "level", skillId: activeSkill.id })} />
+                <SkillView skill={activeSkill} busy={busy} onPublish={publishActive} onPick={(id) => select(selectedSection, selectedSkill, id)} onAddLevel={() => startCreate({ kind: "level", skillId: activeSkill.id })} />
               ) : activeSection ? (
-                <SectionView section={activeSection} requiredTitle={sectionTitle(activeSection.requiredSectionId)} onEditSection={() => setEditing(true)} onAddSkill={() => startCreate({ kind: "skill", sectionId: activeSection.id })} onPick={(id) => {
+                <SectionView section={activeSection} busy={busy} onPublish={publishActive} requiredTitle={sectionTitle(activeSection.requiredSectionId)} onEditSection={() => setEditing(true)} onAddSkill={() => startCreate({ kind: "skill", sectionId: activeSection.id })} onPick={(id) => {
                   select(activeSection.id, id, null)
                   setExpanded((p) => ({ ...p, [id]: true }))
                 }} />
@@ -830,15 +830,22 @@ function NewLevelForm({ busy, onSave, onCancel }: { busy: boolean; onSave: (d: o
   )
 }
 
-function SectionView({ section, requiredTitle, onPick, onEditSection, onAddSkill }: { section: Section; requiredTitle?: string; onPick: (id: string) => void; onEditSection?: () => void; onAddSkill: () => void }) {
-  const drafts = (section.skills ?? []).flatMap((k) => k.levels ?? []).filter((l) => l.status === "draft").length
+/** A published parent can still hide draft levels from trainees; say so and offer to publish them. */
+function DraftLevelsNotice({ status, levels, busy, onPublish }: { status: ContentStatus; levels: Level[]; busy: boolean; onPublish: () => void }) {
+  const drafts = levels.filter((l) => l.status === "draft").length
+  if (status !== "published" || drafts === 0) return null
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-semantic-warning/10 px-4 py-3 text-sm text-semantic-warning">
+      <span>⚠ مستويات ما زالت مسودة ولا يراها المتدربون: {drafts}</span>
+      <Button size="sm" disabled={busy} onClick={onPublish}>نشر المسودات</Button>
+    </div>
+  )
+}
+
+function SectionView({ section, busy, onPublish, requiredTitle, onPick, onEditSection, onAddSkill }: { section: Section; busy: boolean; onPublish: () => void; requiredTitle?: string; onPick: (id: string) => void; onEditSection?: () => void; onAddSkill: () => void }) {
   return (
     <div className="space-y-6">
-      {section.status === "published" && drafts > 0 && (
-        <p role="alert" className="rounded-lg bg-semantic-warning/10 px-4 py-3 text-sm text-semantic-warning">
-          ⚠ مستويات ما زالت مسودة ولا يراها المتدربون: {drafts}. اضغط «نشر الحقيبة» لنشر ما فيه محتوى.
-        </p>
-      )}
+      <DraftLevelsNotice status={section.status} levels={(section.skills ?? []).flatMap((k) => k.levels ?? [])} busy={busy} onPublish={onPublish} />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="border-0 shadow-sm">
           <CardContent className="p-4 space-y-1">
@@ -914,9 +921,10 @@ function SectionView({ section, requiredTitle, onPick, onEditSection, onAddSkill
   )
 }
 
-function SkillView({ skill, onPick, onAddLevel }: { skill: Skill; onPick: (id: string) => void; onAddLevel: () => void }) {
+function SkillView({ skill, busy, onPublish, onPick, onAddLevel }: { skill: Skill; busy: boolean; onPublish: () => void; onPick: (id: string) => void; onAddLevel: () => void }) {
   return (
     <div className="space-y-4">
+      <DraftLevelsNotice status={skill.status} levels={skill.levels ?? []} busy={busy} onPublish={onPublish} />
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-semibold">مستويات المهارة</h3>
         <Button size="sm" className="gap-1" onClick={onAddLevel}>
@@ -1050,7 +1058,9 @@ function LevelPanel({
   onDirtyChange,
   onDuplicate,
   onSaved,
+  actionsSlot,
 }: {
+  actionsSlot: HTMLElement | null
   onSaved?: () => void
   onDirtyChange?: (dirty: boolean) => void
   onDuplicate?: () => void
@@ -1223,14 +1233,14 @@ function LevelPanel({
     }
   }
 
-  const submit = async (status: ContentStatus) => {
+  const perform = async (action: () => Promise<void>, done: string) => {
     setSaveError(null)
     setNotice(null)
     setSaving(true)
     try {
-      await save(status)
-      setNotice("✔ تم حفظ التغييرات")
-      toast("✔ تم حفظ التغييرات")
+      await action()
+      setNotice(done)
+      toast(done)
     } catch (e) {
       setSaveError(errMessage(e))
       toast("لم يتم الحفظ: " + errMessage(e), "error")
@@ -1239,9 +1249,32 @@ function LevelPanel({
     }
   }
 
+  // Changes the status only, so unfinished edits neither block it nor get lost.
+  const unpublish = async () => {
+    await api(`/api/admin/levels/${id}`, { method: "PUT", json: { status: "draft" } })
+    justApplied.current = !dirty
+    setDetail({ ...detail, status: "draft" })
+    setF((prev) => ({ ...prev, status: "draft" }))
+    onSaved?.()
+  }
+
 
   return (
     <div className="space-y-6">
+      {actionsSlot && createPortal(
+        <>
+          <PublishButton
+            status={detail.status}
+            disabled={busy || saving}
+            onPublish={() => void perform(() => save("published"), "✔ تم نشر المستوى")}
+            onUnpublish={() => void perform(unpublish, "✔ تم إلغاء نشر المستوى")}
+          />
+          <Button variant="outline" size="sm" className="gap-2 text-semantic-error" disabled={busy || saving} onClick={() => void remove(`/api/admin/levels/${id}`, "المستوى", onDeleted)}>
+            <Trash2 size={16} /> حذف
+          </Button>
+        </>,
+        actionsSlot,
+      )}
       {/* P2: Step indicator for the create → content → publish flow */}
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <span className="flex items-center gap-1">
@@ -1287,19 +1320,6 @@ function LevelPanel({
             ))}
           </select>
         </Field>
-        <Field label="الحالة">
-          <select className={cn(fieldCls, "h-10")} value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as ContentStatus })}>
-            <option value="draft">مسودة</option>
-            <option value="published">منشور (يظهر للمتدربين)</option>
-          </select>
-        </Field>
-        {detail.status === "draft" && (
-          <div className="flex items-end">
-            <Button type="button" className="w-full" disabled={busy || saving} title="يحفظ التعديلات ثم ينشر المستوى للمتدربين" onClick={() => void submit("published")}>
-              نشر المستوى
-            </Button>
-          </div>
-        )}
       </div>
       {f.type !== detail.type && (
         <p className="text-sm text-semantic-warning">تغيير النوع يحذف المحتوى الحالي للمستوى بعد الحفظ.</p>
@@ -1457,19 +1477,14 @@ function LevelPanel({
 
       <div className={cn("rounded-lg px-3 py-2 text-sm", problems.length === 0 ? "bg-game-leaf-text/10 text-game-leaf-text" : "bg-semantic-warning/10 text-semantic-warning")}>
         {problems.length === 0
-          ? detail.status === "published" && f.status === "published"
+          ? detail.status === "published"
             ? "✔ المستوى منشور ويظهر للمتدربين."
-            : f.status === "published"
-            ? "✔ المحتوى جاهز. اضغط «حفظ التغييرات» لنشره."
-            : "✔ المحتوى جاهز. اختر «منشور» من الحالة ثم احفظ ليظهر للمتدربين."
+            : "✔ المحتوى جاهز. اضغط «نشر» أعلى الصفحة ليظهر للمتدربين."
           : <>قبل النشر: {problems.slice(0, 3).join(" · ")}{problems.length > 3 ? " …" : ""}</>}
       </div>
 
       <div className="flex flex-wrap justify-between gap-2">
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="gap-2 text-semantic-error" disabled={busy} onClick={() => void remove(`/api/admin/levels/${id}`, "المستوى", onDeleted)}>
-            <Trash2 size={16} /> حذف المستوى
-          </Button>
           <Button variant="outline" className="gap-2" aria-expanded={showPreview} onClick={() => setShowPreview((v) => !v)}>
             <Eye size={16} /> معاينة
           </Button>
@@ -1495,7 +1510,7 @@ function LevelPanel({
           }}>
             إلغاء
           </Button>
-          <Button disabled={busy || saving} onClick={() => void submit(f.status)}>
+          <Button disabled={busy || saving} onClick={() => void perform(() => save(f.status), "✔ تم حفظ التغييرات")}>
             {saving ? "جارٍ الحفظ..." : "حفظ التغييرات"}
           </Button>
         </div>
