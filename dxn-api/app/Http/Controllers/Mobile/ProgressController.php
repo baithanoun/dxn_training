@@ -71,7 +71,7 @@ class ProgressController extends Controller
         if ($current->role === 'admin') {
             $u = User::find($userId);
 
-            return $u ?: response()->json(['message' => 'Not found'], 404);
+            return $u ?: response()->json(['message' => 'العنصر المطلوب غير موجود.'], 404);
         }
         // leader can view own team members
         if ($current->role === 'leader') {
@@ -81,6 +81,6 @@ class ProgressController extends Controller
             }
         }
 
-        return response()->json(['message' => 'Forbidden'], 403);
+        return response()->json(['message' => 'لا تملك صلاحية لهذا الإجراء.'], 403);
     }
 }

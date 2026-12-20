@@ -30,7 +30,7 @@ class SectionController extends Controller
         $dependents = Section::where('required_section_id', $s->id)->pluck('title');
         if ($dependents->isNotEmpty()) {
             return response()->json([
-                'message' => 'Cannot delete: required by section(s) '.$dependents->implode(', '),
+                'message' => 'لا يمكن الحذف، فهذا القسم مطلوب قبل: '.$dependents->implode('، '),
             ], 422);
         }
         $s->delete();

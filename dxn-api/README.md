@@ -45,7 +45,7 @@ curl -H 'Accept: application/json' -H 'Authorization: Bearer <token>' http://127
 |---|---|
 | `APP_KEY` | إلزامي لتشفير الحقول (مثل رقم العضوية) والجلسات؛ ولّده بـ `php artisan key:generate --show` وثبّته في الإنتاج. |
 | `APP_ENV` / `APP_DEBUG` / `APP_URL` | بيئة التطبيق وعنوانه؛ `false` و `production` في النشر. |
-| `APP_LOCALE=ar`, `APP_FALLBACK_LOCALE=en` | لغة الواجهة/الرسائل. |
+| `APP_FALLBACK_LOCALE=en` | لغة الرسائل الاحتياطية. اللغة الأساسية عربية دائماً. |
 | `DB_CONNECTION=mysql`, `DB_HOST`, `DB_PORT=3306`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | اتصال MySQL؛ تُحقن `DB_*` تلقائياً عند ربط قاعدة مُدارة في dockhosting. |
 | `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | `database`/`file`/`sync` حسب البيئة (انظر `deploy/.env.production.example`). |
 | `FILESYSTEM_DISK=public` | مطلوب مع `storage:link` لرفع صور المحتوى. |

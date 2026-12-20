@@ -15,7 +15,7 @@ class TeamMessageController extends Controller
         $user = $request->user();
 
         if (! $conversation->isOpenFor($user)) {
-            return response()->json(['message' => 'Forbidden'], 403);
+            return response()->json(['message' => 'لا تملك صلاحية لهذا الإجراء.'], 403);
         }
 
         $messages = $conversation->messages()
@@ -50,7 +50,7 @@ class TeamMessageController extends Controller
         $user = $request->user();
 
         if (! $conversation->isOpenFor($user)) {
-            return response()->json(['message' => 'Forbidden'], 403);
+            return response()->json(['message' => 'لا تملك صلاحية لهذا الإجراء.'], 403);
         }
 
         $data = $request->validate([

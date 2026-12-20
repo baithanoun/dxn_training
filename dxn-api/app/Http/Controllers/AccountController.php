@@ -13,13 +13,13 @@ class AccountController extends Controller
         $user = $request->user();
 
         if (in_array($user->role, ['admin', 'super_admin'], true)) {
-            return response()->json(['message' => 'Admin accounts cannot be deleted this way.'], 422);
+            return response()->json(['message' => 'لا يمكن حذف حساب المدير من هنا.'], 422);
         }
 
         $data = $request->validate(['password' => 'required|string']);
 
         if (! Hash::check($data['password'], $user->password)) {
-            return response()->json(['message' => 'Incorrect password.', 'errors' => ['password' => ['Incorrect password.']]], 422);
+            return response()->json(['message' => 'كلمة المرور غير صحيحة.', 'errors' => ['password' => ['كلمة المرور غير صحيحة.']]], 422);
         }
 
         DB::transaction(function () use ($user) {

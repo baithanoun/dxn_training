@@ -111,13 +111,13 @@ class UserController extends Controller
         ]);
 
         if (empty($data['email']) && empty($data['phone'])) {
-            return response()->json(['message' => 'Email or phone required', 'errors' => ['email' => ['Email or phone is required']]], 422);
+            return response()->json(['message' => 'أدخل البريد الإلكتروني أو رقم الهاتف', 'errors' => ['email' => ['أدخل البريد الإلكتروني أو رقم الهاتف']]], 422);
         }
 
         if (! empty($data['leaderId'])) {
             $leader = User::find($data['leaderId']);
             if (! $leader || $leader->role !== 'leader') {
-                return response()->json(['message' => 'Leader must have leader role', 'errors' => ['leaderId' => ['Must be a leader']]], 422);
+                return response()->json(['message' => 'المستخدم المختار ليس قائداً', 'errors' => ['leaderId' => ['اختر مستخدماً دوره قائد']]], 422);
             }
         }
 
@@ -170,10 +170,10 @@ class UserController extends Controller
         ]);
 
         if (isset($data['role']) && (string) $current->id === $id && $data['role'] !== $user->role) {
-            return response()->json(['message' => 'Cannot change own role', 'errors' => ['role' => ['Cannot change your own role']]], 422);
+            return response()->json(['message' => 'لا يمكنك تغيير دورك', 'errors' => ['role' => ['لا يمكنك تغيير دورك']]], 422);
         }
         if (isset($data['isActive']) && ! $data['isActive'] && (string) $current->id === $id) {
-            return response()->json(['message' => 'Cannot deactivate self', 'errors' => ['isActive' => ['Cannot deactivate yourself']]], 422);
+            return response()->json(['message' => 'لا يمكنك إيقاف حسابك', 'errors' => ['isActive' => ['لا يمكنك إيقاف حسابك']]], 422);
         }
 
         // Never leave the system without an active administrator.
@@ -184,15 +184,15 @@ class UserController extends Controller
             $field = array_key_exists('isActive', $data) && ! $data['isActive'] ? 'isActive' : 'role';
 
             return response()->json([
-                'message' => 'Cannot remove the last active admin',
-                'errors' => [$field => ['At least one active admin must remain']],
+                'message' => 'لا يمكن إزالة آخر مدير نشط',
+                'errors' => [$field => ['يجب أن يبقى مدير نشط واحد على الأقل']],
             ], 422);
         }
 
         if (isset($data['leaderId']) && $data['leaderId']) {
             $leader = User::find($data['leaderId']);
             if (! $leader || $leader->role !== 'leader') {
-                return response()->json(['message' => 'Leader must have leader role', 'errors' => ['leaderId' => ['Must be a leader']]], 422);
+                return response()->json(['message' => 'المستخدم المختار ليس قائداً', 'errors' => ['leaderId' => ['اختر مستخدماً دوره قائد']]], 422);
             }
         }
 

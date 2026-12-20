@@ -26,7 +26,7 @@ class ReorderController extends Controller
         $siblings = $model::query()->when($col, fn ($q) => $q->where($col, $parent))->pluck('id')->map(fn ($i) => (string) $i)->all();
 
         if (array_diff($ids, $siblings) || array_diff($siblings, $ids)) {
-            throw ValidationException::withMessages(['ids' => 'ids must be exactly the set of sibling ids.']);
+            throw ValidationException::withMessages(['ids' => 'تغيّرت القائمة. حدّث الصفحة ثم أعد الترتيب.']);
         }
 
         DB::transaction(function () use ($model, $ids) {

@@ -220,8 +220,8 @@ class TenantController extends Controller
 
         if (empty($data['email']) && empty($data['phone'])) {
             return response()->json([
-                'message' => 'Email or phone required',
-                'errors' => ['email' => ['Email or phone is required']],
+                'message' => 'أدخل البريد الإلكتروني أو رقم الهاتف',
+                'errors' => ['email' => ['أدخل البريد الإلكتروني أو رقم الهاتف']],
             ], 422);
         }
 

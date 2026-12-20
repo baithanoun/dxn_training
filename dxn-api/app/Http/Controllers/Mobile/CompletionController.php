@@ -20,7 +20,7 @@ class CompletionController extends Controller
     {
         $level = Level::where('status', 'published')->find($levelId);
         if (! $level) {
-            return response()->json(['message' => 'Not found'], 404);
+            return response()->json(['message' => 'العنصر المطلوب غير موجود.'], 404);
         }
 
         $user = $request->user();

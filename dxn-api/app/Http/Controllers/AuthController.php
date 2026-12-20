@@ -82,7 +82,7 @@ class AuthController extends Controller
             $seconds = RateLimiter::availableIn($throttleKey);
 
             return response()->json([
-                'message' => 'Too many login attempts. Try again later.',
+                'message' => 'محاولات دخول كثيرة. انتظر قليلاً ثم أعد المحاولة.',
             ], 429)->header('Retry-After', (string) $seconds);
         }
 
@@ -91,10 +91,10 @@ class AuthController extends Controller
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             RateLimiter::hit($throttleKey, self::LOGIN_DECAY_SECONDS);
 
-            return response()->json(['message' => 'Invalid credentials'], 401);
+            return response()->json(['message' => 'بيانات الدخول غير صحيحة'], 401);
         }
         if (! $user->is_active) {
-            return response()->json(['message' => 'Account is inactive'], 403);
+            return response()->json(['message' => 'هذا الحساب موقوف'], 403);
         }
         if ($user->role === 'super_admin' && $request->header('X-Client') === 'android') {
             return response()->json(['message' => 'حساب إدارة المنصة يعمل من لوحة الإدارة فقط'], 403);

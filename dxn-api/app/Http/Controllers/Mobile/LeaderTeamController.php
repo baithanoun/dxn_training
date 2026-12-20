@@ -15,7 +15,7 @@ class LeaderTeamController extends Controller
     {
         $leader = $request->user();
         if ($leader->role !== 'leader' && $leader->role !== 'admin') {
-            return response()->json(['message' => 'Forbidden'], 403);
+            return response()->json(['message' => 'لا تملك صلاحية لهذا الإجراء.'], 403);
         }
 
         $members = User::where('sponsor_id', $leader->id)->where('is_active', true)->get();

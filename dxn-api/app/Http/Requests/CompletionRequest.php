@@ -14,7 +14,7 @@ class CompletionRequest extends FormRequest
     {
         $level = $this->level();
         if (! $level) {
-            throw new HttpResponseException(response()->json(['message' => 'Not found'], 404));
+            throw new HttpResponseException(response()->json(['message' => 'العنصر المطلوب غير موجود.'], 404));
         }
         if (! $this->user()) {
             return true; // auth middleware owns 401

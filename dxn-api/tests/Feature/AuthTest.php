@@ -88,7 +88,7 @@ class AuthTest extends TestCase
             ->assertStatus(429);
 
         $this->assertNotNull($response->headers->get('Retry-After'));
-        $this->assertSame('Too many login attempts. Try again later.', $response->json('message'));
+        $this->assertSame('محاولات دخول كثيرة. انتظر قليلاً ثم أعد المحاولة.', $response->json('message'));
     }
 
     public function test_successful_login_resets_the_account_failure_count(): void

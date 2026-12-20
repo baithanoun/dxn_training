@@ -33,7 +33,7 @@ class RoundsRequest extends AdminRequest
             $level = Level::findOrFail($this->route('id'));
             $type = $level->type;
             if ($type === 'lesson') {
-                $v->errors()->add('rounds', 'Lesson levels have no rounds.');
+                $v->errors()->add('rounds', 'مستوى الدرس لا يحتوي على أسئلة.');
 
                 return;
             }
@@ -46,7 +46,7 @@ class RoundsRequest extends AdminRequest
             foreach ($this->input('rounds', []) as $i => $r) {
                 $roundId = isset($r['id']) ? (string) $r['id'] : null;
                 if ($roundId !== null && ! in_array($roundId, $roundIds, true)) {
-                    $v->errors()->add("rounds.$i.id", 'This round does not belong to this level.');
+                    $v->errors()->add("rounds.$i.id", 'هذا السؤال لا يتبع هذا المستوى.');
                 }
                 foreach (is_array($r['options'] ?? null) ? $r['options'] : [] as $j => $o) {
                     $optionId = isset($o['id']) ? (string) $o['id'] : null;
@@ -55,7 +55,7 @@ class RoundsRequest extends AdminRequest
                     }
                     $option = $options->get($optionId);
                     if (! $option || $roundId === null || (string) $option->round_id !== $roundId) {
-                        $v->errors()->add("rounds.$i.options.$j.id", 'This option does not belong to this round.');
+                        $v->errors()->add("rounds.$i.options.$j.id", 'هذا الخيار لا يتبع هذا السؤال.');
                     }
                 }
             }
@@ -63,7 +63,7 @@ class RoundsRequest extends AdminRequest
             foreach ($this->input('rounds', []) as $i => $r) {
                 foreach (is_array($r['options'] ?? null) ? $r['options'] : [] as $j => $o) {
                     if (($o['isCorrect'] ?? false) === true && ($o['isNeutral'] ?? false) === true) {
-                        $v->errors()->add("rounds.$i.options.$j.isNeutral", 'An option cannot be both correct and neutral.');
+                        $v->errors()->add("rounds.$i.options.$j.isNeutral", 'لا يمكن أن يكون الخيار صحيحاً ومحايداً معاً.');
                     }
                 }
             }
@@ -73,7 +73,7 @@ class RoundsRequest extends AdminRequest
             foreach ($this->input('rounds', []) as $i => $r) {
                 $opts = is_array($r['options'] ?? null) ? $r['options'] : [];
                 if (! collect($opts)->contains(fn ($o) => ($o['isCorrect'] ?? false) === true)) {
-                    $v->errors()->add("rounds.$i.options", 'Each round needs at least one correct option.');
+                    $v->errors()->add("rounds.$i.options", 'حدّد إجابة صحيحة واحدة على الأقل لكل سؤال.');
                 }
             }
         }];

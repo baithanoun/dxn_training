@@ -67,7 +67,7 @@ class TeamConversationController extends Controller
 
         if (! TeamConversation::allowed($user, $participant)) {
             return response()->json([
-                'message' => 'You cannot start a conversation with this user.',
+                'message' => 'لا يمكنك بدء محادثة مع هذا المستخدم.',
             ], 403);
         }
 
@@ -94,7 +94,7 @@ class TeamConversationController extends Controller
     {
         $user = $request->user();
         if (! $conversation->isOpenFor($user)) {
-            return response()->json(['message' => 'Forbidden'], 403);
+            return response()->json(['message' => 'لا تملك صلاحية لهذا الإجراء.'], 403);
         }
         $conversation->messages()
             ->where('sender_id', '!=', $user->id)
