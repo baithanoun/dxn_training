@@ -35,6 +35,7 @@ import com.dxn.training.ui.theme.*
 import com.dxn.training.ui.text.daysLabel
 import com.dxn.training.ui.text.g
 import com.dxn.training.ui.viewmodel.HomeViewModel
+import com.dxn.training.ui.viewmodel.skillProgress
 
 @Composable
 fun HomeScreen(
@@ -150,9 +151,9 @@ fun HomeScreen(
             val sectionStatus = uiState.sectionProgress[section.id]?.status ?: SectionStatus.LOCKED
             if (sectionStatus != SectionStatus.LOCKED) {
                 section.skills.forEach { skill ->
+                    if (skill.levels.isNotEmpty()) SkillHeader(skill, uiState.progress)
                     skill.levels.forEach { level ->
                         SkillNode(
-                            skill = skill,
                             level = level,
                             progress = uiState.progress,
                             onLevelClick = onLevelClick
@@ -299,8 +300,25 @@ private fun SectionCard(
 }
 
 @Composable
+private fun SkillHeader(skill: Skill, progress: Map<String, UserProgress>) {
+    val (done, total) = skillProgress(skill, progress)
+    Column(modifier = Modifier.padding(start = 32.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                text = skill.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = BrandPlum700,
+                modifier = Modifier.weight(1f)
+            )
+            Text(text = "$done من $total", style = MaterialTheme.typography.bodyMedium, color = TextMuted)
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        DxProgressBar(progress = done.toFloat() / total, modifier = Modifier.height(6.dp), color = Leaf)
+    }
+}
+
+@Composable
 private fun SkillNode(
-    skill: Skill,
     level: Level,
     progress: Map<String, UserProgress>,
     onLevelClick: (String) -> Unit
@@ -351,7 +369,7 @@ private fun SkillNode(
             }
             Spacer(modifier = Modifier.width(12.dp))
             Text(
-                text = skill.title,
+                text = level.title,
                 style = MaterialTheme.typography.bodyLarge,
                 color = textColor,
                 modifier = Modifier.weight(1f)

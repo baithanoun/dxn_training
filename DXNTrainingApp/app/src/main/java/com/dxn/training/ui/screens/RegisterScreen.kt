@@ -159,6 +159,12 @@ fun RegisterScreen(
                 label = "كود الجهة *",
                 error = errorFor("joinCode") ?: if (joinCodeInvalid) "كود الجهة غير صحيح" else null
             )
+            Text(
+                text = "اطلب الكود من مدير جهتك، أو افتح رابط الدعوة ليُملأ تلقائياً. مثال: dxn",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextMuted,
+                modifier = Modifier.padding(top = 4.dp)
+            )
             when {
                 verifyingJoinCode -> Text(
                     text = "جارٍ التحقق من كود الجهة...",

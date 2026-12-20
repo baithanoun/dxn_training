@@ -21,4 +21,15 @@ class CompletedLevelCountTest {
         )
         assertEquals(1, completedLevelCount(sections, progress))
     }
+
+    @Test
+    fun skillProgressCountsItsOwnLevels() {
+        val skill = Skill("k", "s", "K", 0, listOf(level("a"), level("b"), level("c")))
+        val progress = mapOf(
+            "a" to UserProgress("u", "a", LevelStatus.COMPLETED),
+            "b" to UserProgress("u", "b", LevelStatus.UNLOCKED)
+        )
+        assertEquals(1 to 3, skillProgress(skill, progress))
+        assertEquals(0 to 0, skillProgress(Skill("e", "s", "E", 0, emptyList()), progress))
+    }
 }

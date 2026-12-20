@@ -124,7 +124,12 @@ fun completedLevelCount(
     sections: List<com.dxn.training.data.model.Section>,
     progress: Map<String, UserProgress>
 ): Int = sections.sumOf { section ->
-    section.skills.sumOf { skill ->
-        skill.levels.count { progress[it.id]?.status == com.dxn.training.data.model.LevelStatus.COMPLETED }
-    }
+    section.skills.sumOf { skillProgress(it, progress).first }
 }
+
+/** Completed and total levels of one skill. */
+fun skillProgress(
+    skill: com.dxn.training.data.model.Skill,
+    progress: Map<String, UserProgress>
+): Pair<Int, Int> =
+    skill.levels.count { progress[it.id]?.status == com.dxn.training.data.model.LevelStatus.COMPLETED } to skill.levels.size
