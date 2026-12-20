@@ -258,4 +258,20 @@ class TenantIsolationTest extends TestCase
         $this->withHeader('Authorization', "Bearer {$token}")->getJson('/api/app/config')
             ->assertOk()->assertJsonPath('teamCode', 'tajweed')->assertJsonPath('appName', 'جهة التجويد');
     }
+
+    public function test_cached_reports_are_not_shared_between_tenants(): void
+    {
+        $a = $this->makeTenantContent(null, 'قسم ألف');
+        $b = $this->makeTenantContent('tajweed', 'قسم التجويد باء');
+        app(CurrentTenant::class)->set($b['tenant']->id);
+        AnalyticsEvent::create(['user_id' => $b['trainee']->id, 'event_name' => 'level_completed', 'level_id' => $b['level']->id, 'created_at' => now()]);
+        app(CurrentTenant::class)->set(null);
+
+        // Same dates and filters, requested one right after the other while the first answer is still cached.
+        $this->actingAs($b['admin'], 'sanctum')->getJson('/api/admin/analytics')->assertOk()->assertJsonPath('funnel.2.value', 1);
+        $this->actingAs($a['admin'], 'sanctum')->getJson('/api/admin/analytics')->assertOk()->assertJsonPath('funnel.2.value', 0);
+
+        $this->actingAs($b['admin'], 'sanctum')->getJson('/api/admin/dashboard/overview')->assertOk()->assertJsonPath('bagsProgress.*.title', ['قسم التجويد باء']);
+        $this->actingAs($a['admin'], 'sanctum')->getJson('/api/admin/dashboard/overview')->assertOk()->assertJsonPath('bagsProgress.*.title', ['قسم ألف']);
+    }
 }

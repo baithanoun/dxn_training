@@ -25,10 +25,16 @@ class DashboardController extends Controller
         $to = $request->input('to', now()->toDateString());
 
         return response()->json(Cache::remember(
-            "dashboard:overview:{$from}:{$to}",
+            $this->cacheKey("overview:{$from}:{$to}"),
             now()->addSeconds(120),
             fn (): array => $this->overviewData($from, $to),
         ));
+    }
+
+    /** Reports hold one tenant's data, so the tenant is always part of the key. */
+    private function cacheKey(string $suffix): string
+    {
+        return 'dashboard:'.app(CurrentTenant::class)->idOrDefault().':'.$suffix;
     }
 
     private function overviewData(string $from, string $to): array
@@ -227,10 +233,10 @@ class DashboardController extends Controller
 
     public function analytics(Request $request)
     {
-        $cacheKey = 'dashboard:analytics:'.md5(json_encode([
+        $cacheKey = $this->cacheKey('analytics:'.md5(json_encode([
             $request->input('from'), $request->input('to'),
             $request->input('sectionId'), $request->input('leaderId'),
-        ]));
+        ])));
 
         return response()->json(Cache::remember(
             $cacheKey,
