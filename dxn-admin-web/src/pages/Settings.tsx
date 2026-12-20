@@ -37,6 +37,7 @@ const DEFAULTS: AppSettings = {
   quiz_rate_limit_per_minute: 10,
   analytics_retention_days: 180,
   requires_member_id: true,
+  unlock_mode: "sequential",
   review_enabled: true,
   review_session_size: 8,
   logo_url: null,
@@ -498,6 +499,20 @@ export default function SettingsPage() {
                       onChange={(e) => setField("xp_replay_ratio", toNumber(e.target.value, DEFAULTS.xp_replay_ratio))}
                     />
                   </div>
+                </div>
+
+                <div className="space-y-2 rounded-lg border p-3">
+                  <label htmlFor="unlock-mode" className="text-sm font-medium">ترتيب فتح المستويات</label>
+                  <select
+                    id="unlock-mode"
+                    className={fieldCls}
+                    value={settings.unlock_mode}
+                    onChange={(e) => setField("unlock_mode", e.target.value as AppSettings["unlock_mode"])}
+                  >
+                    <option value="sequential">بالترتيب: كل مستوى يفتح بعد إكمال ما قبله</option>
+                    <option value="free">حر: كل مستويات القسم مفتوحة</option>
+                  </select>
+                  <p className="text-xs text-muted-foreground">في الوضع الحر تصدر شهادة القسم بعد إكمال كل مستوياته. شرط «القسم السابق» يبقى سارياً في الحالتين.</p>
                 </div>
 
                 <div className="space-y-3 rounded-lg border p-3">

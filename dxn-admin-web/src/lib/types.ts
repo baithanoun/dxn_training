@@ -24,6 +24,7 @@ export interface AppSettings {
   quiz_rate_limit_per_minute: number
   analytics_retention_days: number
   requires_member_id: boolean
+  unlock_mode: "sequential" | "free"
   review_enabled: boolean
   review_session_size: number
   logo_url: string | null
@@ -281,6 +282,21 @@ export interface DashboardOverview {
 }
 
 // Mirrors Admin\DashboardController@analytics.
+// Mirrors Admin\AuditLogController@index.
+export interface AuditEntry {
+  id: string
+  actorId: string | null
+  actorName: string | null
+  method: string
+  path: string
+  route: string | null
+  targetId: string | null
+  payload: Record<string, unknown> | null
+  status: number
+  ip: string | null
+  createdAt: string | null
+}
+
 export interface AnalyticsSummary {
   title: string
   value: string
@@ -298,6 +314,7 @@ export interface FailedQuestion {
   attempts: number
   errorRate: number
   avgTime: string
+  skillTitle: string
 }
 
 export interface RetentionDay {

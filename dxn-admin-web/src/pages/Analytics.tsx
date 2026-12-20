@@ -75,6 +75,9 @@ function Empty({ message }: { message: string }) {
   )
 }
 
+/** Below this many answers the error rate says little about the question. */
+const MIN_ANSWERS = 5
+
 export default function AnalyticsPage() {
   const [days, setDays] = useState<7 | 30 | 90>(30)
   const [sectionId, setSectionId] = useState("")
@@ -117,6 +120,8 @@ export default function AnalyticsPage() {
       live = false
     }
   }, [])
+
+  const missed = (data?.failedQuestions ?? []).filter((q) => q.attempts >= MIN_ANSWERS && q.errorRate > 0).slice(0, 20)
 
   const exportCsv = async () => {
     setExportErr(null)
@@ -344,14 +349,14 @@ export default function AnalyticsPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card className="border-0 shadow-sm">
               <CardHeader>
-                <CardTitle className="text-lg">أكثر الأسئلة رسوباً</CardTitle>
+                <CardTitle className="text-lg">أكثر الأسئلة خطأً</CardTitle>
               </CardHeader>
               <CardContent className="h-72">
-                {data.failedQuestions.length === 0 ? (
-                  <Empty message="لا توجد أسئلة رسوب في هذه الفترة" />
+                {missed.length === 0 ? (
+                  <Empty message="لا توجد أسئلة كافية للتقرير في هذه الفترة" />
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data.failedQuestions} layout="vertical">
+                    <BarChart data={missed.slice(0, 8)} layout="vertical">
                       <CartesianGrid strokeDasharray="3 3" horizontal={false} />
                       <XAxis type="number" domain={[0, 100]} />
                       <YAxis type="category" dataKey="question" width={140} tick={{ fontSize: 11 }} />
@@ -367,7 +372,7 @@ export default function AnalyticsPage() {
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
                   <CardTitle className="text-lg">تفاصيل الأداء</CardTitle>
-                  <CardDescription>أسئلة الأداء الأسوأ</CardDescription>
+                  <CardDescription>الأسئلة التي أُجيب عنها {MIN_ANSWERS} مرات على الأقل، الأكثر خطأً أولاً</CardDescription>
                 </div>
               </CardHeader>
               <CardContent className="p-0">
@@ -375,22 +380,24 @@ export default function AnalyticsPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>السؤال</TableHead>
+                      <TableHead>المهارة</TableHead>
                       <TableHead>المحاولات</TableHead>
                       <TableHead>نسبة الخطأ</TableHead>
                       <TableHead>متوسط الوقت</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {data.failedQuestions.length === 0 ? (
+                    {missed.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={4} className="text-center text-muted-foreground py-10">
+                        <TableCell colSpan={5} className="text-center text-muted-foreground py-10">
                           لا توجد بيانات أسئلة في هذه الفترة
                         </TableCell>
                       </TableRow>
                     ) : (
-                      data.failedQuestions.map((q) => (
+                      missed.map((q) => (
                         <TableRow key={q.id}>
                           <TableCell className="font-medium">{q.question}</TableCell>
+                          <TableCell>{q.skillTitle}</TableCell>
                           <TableCell>{q.attempts}</TableCell>
                           <TableCell>
                             <Badge variant="destructive">{q.errorRate}%</Badge>

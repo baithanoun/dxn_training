@@ -12,6 +12,7 @@ import {
   X,
   HelpCircle,
   Building2,
+  History,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -25,6 +26,7 @@ const navItems = [
   { path: "/users", label: "المستخدمون", icon: Users },
   { path: "/teams", label: "الفرق", icon: UsersRound },
   { path: "/analytics", label: "التحليلات", icon: BarChart3 },
+  { path: "/audit", label: "سجل العمليات", icon: History },
   { path: "/settings", label: "الإعدادات", icon: Settings },
   { path: "/guide", label: "الدليل العملي", icon: HelpCircle },
 ]
