@@ -332,6 +332,30 @@ fun AppNavigation(
                 )
             }
 
+            composable(
+                route = Screen.TrainingSection.route,
+                arguments = listOf(navArgument("sectionId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                SectionScreen(
+                    viewModel = homeViewModel,
+                    sectionId = backStackEntry.arguments?.getString("sectionId") ?: return@composable,
+                    onSkillClick = { skillId -> navController.navigate(Screen.TrainingSkill.createRoute(skillId)) },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(
+                route = Screen.TrainingSkill.route,
+                arguments = listOf(navArgument("skillId") { type = NavType.StringType })
+            ) { backStackEntry ->
+                SkillScreen(
+                    viewModel = homeViewModel,
+                    skillId = backStackEntry.arguments?.getString("skillId") ?: return@composable,
+                    onLevelClick = { levelId -> contentRepository.getLevel(levelId)?.let { navController.navigate(openLevelRoute(it)) } },
+                    onBack = { navController.popBackStack() }
+                )
+            }
+
             composable(Screen.Review.route) {
                 ReviewScreen(
                     viewModel = reviewViewModel,
@@ -359,6 +383,7 @@ fun AppNavigation(
                     onLevelClick = { levelId ->
                         contentRepository.getLevel(levelId)?.let { navController.navigate(openLevelRoute(it)) }
                     },
+                    onSectionClick = { sectionId -> navController.navigate(Screen.TrainingSection.createRoute(sectionId)) },
                     onMemberClick = { memberId ->
                         navController.navigate(Screen.TeamMember.createRoute(memberId))
                     },

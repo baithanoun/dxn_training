@@ -1,5 +1,6 @@
 package com.dxn.training.ui.screens
 
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Lock
@@ -28,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dxn.training.data.local.downloadable
 import com.dxn.training.data.model.*
 import com.dxn.training.ui.components.DxButton
@@ -48,10 +48,9 @@ import com.dxn.training.ui.viewmodel.skillProgress
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel,
-    onLevelClick: (String) -> Unit,
+    onSectionClick: (String) -> Unit,
     dueReviews: Int = 0,
-    onStartReview: () -> Unit = {},
-    downloads: DownloadViewModel = viewModel()
+    onStartReview: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val pendingCount by viewModel.pendingCount.collectAsState()
@@ -158,42 +157,9 @@ fun HomeScreen(
                 index = index,
                 sectionProgress = uiState.sectionProgress[section.id],
                 onContinue = { shouldOpen ->
-                    if (!shouldOpen) {
-                        lockedSectionMessage = lockedSectionText
-                        return@SectionCard
-                    }
-
-                    val firstLevel = section.skills
-                        .flatMap { it.levels }
-                        .firstOrNull { l ->
-                            uiState.progress[l.id]?.status != LevelStatus.LOCKED
-                        }
-                        ?: section.skills.firstOrNull()?.levels?.firstOrNull()
-                    firstLevel?.let { onLevelClick(it.id) }
+                    if (shouldOpen) onSectionClick(section.id) else lockedSectionMessage = lockedSectionText
                 }
             )
-
-            val sectionStatus = uiState.sectionProgress[section.id]?.status ?: SectionStatus.LOCKED
-            if (sectionStatus != SectionStatus.LOCKED) {
-                if (section.skills.all { it.levels.isEmpty() }) {
-                    Text(
-                        text = "لا توجد مستويات منشورة في هذا القسم بعد.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextMuted,
-                        modifier = Modifier.padding(horizontal = 32.dp, vertical = 8.dp)
-                    )
-                }
-                section.skills.forEach { skill ->
-                    if (skill.levels.isNotEmpty()) SkillHeader(skill, uiState.progress, downloads)
-                    skill.levels.forEach { level ->
-                        SkillNode(
-                            level = level,
-                            progress = uiState.progress,
-                            onLevelClick = onLevelClick
-                        )
-                    }
-                }
-            }
         }
 
         Spacer(modifier = Modifier.height(80.dp))
@@ -333,9 +299,16 @@ private fun SectionCard(
 }
 
 @Composable
-private fun SkillHeader(skill: Skill, progress: Map<String, UserProgress>, downloads: DownloadViewModel) {
+internal fun SkillHeader(skill: Skill, progress: Map<String, UserProgress>, downloads: DownloadViewModel, onClick: () -> Unit) {
     val (done, total) = skillProgress(skill, progress)
-    Column(modifier = Modifier.padding(start = 32.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
+    Column(
+        modifier = Modifier
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Surface)
+            .clickable(onClick = onClick)
+            .padding(16.dp)
+    ) {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = skill.title,
@@ -345,6 +318,7 @@ private fun SkillHeader(skill: Skill, progress: Map<String, UserProgress>, downl
             )
             DownloadButton(skill, downloads)
             Text(text = "$done من $total", style = MaterialTheme.typography.bodyMedium, color = TextMuted)
+            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = TextMuted)
         }
         Spacer(modifier = Modifier.height(6.dp))
         DxProgressBar(progress = done.toFloat() / total, modifier = Modifier.height(6.dp), color = Leaf)
@@ -401,10 +375,11 @@ private fun DownloadButton(skill: Skill, downloads: DownloadViewModel) {
 }
 
 @Composable
-private fun SkillNode(
+internal fun SkillNode(
     level: Level,
     progress: Map<String, UserProgress>,
-    onLevelClick: (String) -> Unit
+    onLevelClick: (String) -> Unit,
+    onLocked: () -> Unit
 ) {
     val userProgress = progress[level.id]
     val status = userProgress?.status ?: LevelStatus.LOCKED
@@ -418,12 +393,8 @@ private fun SkillNode(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 32.dp, end = 16.dp, top = 4.dp, bottom = 4.dp)
-            .clickable(enabled = status != LevelStatus.LOCKED) {
-                if (status == LevelStatus.UNLOCKED || status == LevelStatus.COMPLETED) {
-                    onLevelClick(level.id)
-                }
-            },
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clickable { if (status == LevelStatus.LOCKED) onLocked() else onLevelClick(level.id) },
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = Surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)

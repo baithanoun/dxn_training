@@ -32,6 +32,7 @@ fun MainScreen(
     meetingsViewModel: TeamMeetingViewModel,
     onChatOpen: (String) -> Unit,
     onLevelClick: (String) -> Unit,
+    onSectionClick: (String) -> Unit,
     onMemberClick: (String) -> Unit,
     onAdminClick: () -> Unit,
     onCertificateClick: (String) -> Unit,
@@ -104,7 +105,7 @@ fun MainScreen(
                     viewModel = homeViewModel,
                     dueReviews = dueReviews,
                     onStartReview = onStartReview,
-                    onLevelClick = onLevelClick
+                    onSectionClick = onSectionClick
                 )
                 MainTab.LEARN -> LearnScreen(
                     viewModel = homeViewModel,
